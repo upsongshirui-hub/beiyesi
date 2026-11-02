@@ -15,7 +15,11 @@
 
 API 层在这里表示 Python 本地工具检查，包含打包边界、启动器、渲染配置、Pyodide 下载哈希边界与真实合成 PDF 页图片输出。它不证明干净系统安装、Windows Word 排版、Linux/Docker 构建或真实供应商调用。显式跨平台验收与 Docker 构建分别留证，不能把静态 Dockerfile 检查当镜像运行成功。构建资源准备见 `docs/Linux容器构建.md`；尚未完成的服务器部署见 `docs/贝叶斯实施状态.md`。
 
-首版采用 [Linux 单机原生部署](../../Linux单机部署.md) 和 [首版交付计划](../../首版交付计划.md)。`deploy/linux/` 提供一个网页、独立执行器、私有环境文件和反向代理模板；仅信任本机代理头以保留 HTTPS 资源地址。`.github/workflows/core-deployment.yml` 运行锁文件安装、相关离线回归、真实一次性 PostgreSQL 数据迁移／恢复检查和学生构建；本机检查通过与 GitHub 托管工作流真正运行分别记录。
+首版采用 Windows 原生运行，参考 [跨设备部署](../../跨设备部署.md)、[Windows＋Cloudflare 入门](../../Windows与Cloudflare入门.md) 和 [首版交付计划](../../首版交付计划.md)。保持一个网页、独立执行器、PostgreSQL 与持久文件目录；仅补验 Windows 运行账号、原生数据库服务、路径／权限、文档／浏览器／视频工具、进程托管与暂停清理、恢复后启动和公网同源入口。已有数据库／权限逻辑证据保留，不因系统选择变化重复扩大验证或重构。
+
+Cloudflare Tunnel 连接实际 Windows 后端，不使用 Pages 构建指令或输出目录。无域名时只准备配置和本机隔离检查；Quick Tunnel 是有限的短时访问测试入口，不支持 SSE，不能用于宣称视频流式状态、学生流式答疑或正式上线验收通过。命名隧道／域名要单独验证 HTTPS、Cookie、Origin、SSE 和媒体读取，默认不通过隧道发布真实私有验收数据。
+
+[Linux 单机原生部署](../../Linux单机部署.md) 与 `deploy/linux/` 中现有网页／执行器／反向代理模板保留为可选成果，不是 Windows 首发前置。模板只信任本机代理头以保留 HTTPS 资源地址。`.github/workflows/core-deployment.yml` 运行锁文件安装、相关离线回归、真实一次性 PostgreSQL 数据迁移／恢复检查和学生构建；本机检查通过与 GitHub 托管工作流真正运行分别记录，也不等于 Windows 目标服务器已通过。
 
 `tools/verification/postgresql_site_acceptance.py` 是显式验收工具，不会被普通测试自动写入任意站点：仅使用命名为 acceptance 的本机 PostgreSQL 和独立数据目录，停机 seed 合成成果后，真实 HTTP 检查角色／资源／发布；浏览器实际运行本地 Pyodide、合成 MP4、学生课件路由与正文桥。它没有调用 DSH 或真实配音。`--read-only` 仅禁止改写业务夹具，登录仍会写会话／审计，因此恢复启动前比较数据库摘要，启动后的读回单独记录。测试依赖、模拟供应商和真实供应商不相互代替。
 

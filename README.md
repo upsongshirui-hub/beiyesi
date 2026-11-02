@@ -1,6 +1,6 @@
 # 贝叶斯 · 智能教学平台
 
-> 首版目标是可维护的师生网站和别人能复现安装的开源项目。采用单机 Linux、单网页进程、独立生成执行器、PostgreSQL 和持久文件目录；不要求先完成全部 JSON 迁库。当前仍在隔离验收，原安装／私有预览仍使用 SQLite，公网和真实供应商验收另行记录。见 [首版交付计划](docs/首版交付计划.md) 和 [实施状态](docs/贝叶斯实施状态.md)。
+> 首版目标是可维护的师生网站和别人能复现安装的开源项目。优先采用单机 Windows、单网页进程、独立生成执行器、PostgreSQL 和持久文件目录，复用已验证的运行方式；不要求先完成全部 JSON 迁库。Linux／Docker 为可选路径，已有适配和验收证据保留，不作为 Windows 首发前置。当前仍在隔离验收，原安装／私有预览仍使用 SQLite，目标服务器、公网和真实供应商验收另行记录。见 [首版交付计划](docs/首版交付计划.md) 和 [实施状态](docs/贝叶斯实施状态.md)。
 
 教师端包含课件制作和独立教学视频制作；学生端提供课件学习与 AI 助教。教师发布课件版本，学生按授权学习，阅读进度回传教师班级学情。
 
@@ -9,7 +9,8 @@
 - Windows 本机：双击 `start_platform.cmd`，访问 http://127.0.0.1:8000/login，选择教师或学生入口。
 - 重启：`start_platform.cmd -Restart`。端口冲突时可用 `start_platform.cmd -Port 8010`。
 - 平台配置：`backend/.env`；DSH 和百炼配置按服务账号读取。模型接入见 [DSH 接入说明](docs/DSH接入说明.md)。
-- 首版 Linux 单机部署：见 [安装、停止、更新与备份](docs/Linux单机部署.md)。Windows 等兼容入口见 [跨设备部署](docs/跨设备部署.md)。
+- 首版 Windows 部署：安装准备见 [跨设备部署](docs/跨设备部署.md)，公网入口与验收见 [Windows＋Cloudflare 入门](docs/Windows与Cloudflare入门.md)。完整平台使用 Windows 后端和 Cloudflare Tunnel，不能仅上传到 Cloudflare Pages 运行。
+- 可选 Linux 单机路径：见 [安装、停止、更新与备份](docs/Linux单机部署.md)。Linux／Docker 的验证范围独立记录，不阻塞 Windows 首发。
 - 现有 SQLite 账号与历史记录迁入独立空 PostgreSQL：见 [PostgreSQL 迁移](docs/PostgreSQL迁移.md)，默认只读检查，显式停机确认后才能复制。
 - 可选的教材、草稿历史与讲解入库：见 [文档元数据入库](docs/文档元数据入库.md)，默认仍用 JSON，首版单机部署不要求启用，停机导入后才显式切换。
 - 讲解自动重做偏好与账本：见 [讲解偏好与账本入库](docs/讲解偏好与账本入库.md)，独立显式导入，避免并发覆盖或恢复后误读旧开关。
