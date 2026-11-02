@@ -8,6 +8,8 @@
 
 Cloudflare Pages 主要发布静态站点，Pages Functions 使用 Cloudflare Workers 运行环境。当前项目需要 FastAPI、长驻执行器、本地文件、Word 或 LibreOffice、DSH 子进程和 FFmpeg，不能把仓库连接 Pages 后仅填写构建命令就运行完整平台。
 
+Pages 项目会得到免费的 `项目名.pages.dev` 地址，但这个地址属于 Pages 项目，不能直接作为当前命名隧道的自有域名。只发布静态前端仍需要另外部署可访问的业务后端，并核对登录、同源 API 和资源路径；首发不为获取这个地址额外拆分现有平台。无域名时可使用下文的临时 Quick Tunnel 做有限测试，完整稳定入口仍按命名隧道与域名准备。
+
 本项目选择 **Windows 完整后端＋Cloudflare Tunnel**。因此在 Cloudflare 中进入 Tunnel 相关设置，而不是 Pages 的“导入 Git 仓库”页面：
 
 | 项目 | 本方案填写方式 |
@@ -34,7 +36,9 @@ Cloudflare Pages 主要发布静态站点，Pages Functions 使用 Cloudflare Wo
 
 Quick Tunnel 可以为临时运行的本机服务生成一个随机 `trycloudflare.com` HTTPS 地址，无需把 GitHub 连接 Pages。它只适合有明确范围的短时外部访问测试；地址会随新建进程变化，没有生产可用性保证。**Quick Tunnel 不支持 Server-Sent Events（SSE）**，不能据此验证视频任务的流式状态或学生流式答疑，也不能宣称完整教学平台已正式上线。
 
-本机安装官方 `cloudflared` 后，在单独终端中运行下列命令。示例端口必须改为隔离实例实际端口；执行这条命令会把该实例提供给公网，应只使用合成账号和无隐私样例，供应商功能按测试授权控制。
+先从 [官方下载页](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) 获取适合系统的 Windows 安装包。仅下载 MSI 不等于已安装；运行 MSI 并完成安装后，重新打开 cmd，执行 `cloudflared.exe --version`。如果仍提示找不到命令，找到安装生成的 `cloudflared.exe`，用带引号的实际绝对程序路径加 `--version` 验证；不要把 MSI 文件路径当成程序路径。使用便携 EXE 时也应以实际文件名和路径验证，不假定它已加入 PATH。
+
+确认本机 `cloudflared` 可运行后，在单独终端中运行下列命令。示例端口必须改为隔离实例实际端口；执行这条命令会把该实例提供给公网，应只使用合成账号和无隐私样例，供应商功能按测试授权控制。
 
 ```powershell
 cloudflared tunnel --url http://127.0.0.1:8000
@@ -52,13 +56,15 @@ cloudflared tunnel --url http://127.0.0.1:8000
 
 Cloudflare Tunnel 不替代 Windows 主机：电脑／服务器、网页、执行器和连接器必须持续运行。正式使用选择稳定主机及域名；域名转入或由 Cloudflare 管理 DNS 的具体步骤按账号控制台指引完成。
 
-1. 登录 Cloudflare 控制台，进入 **Cloudflare One／Zero Trust → Networks → Connectors／Tunnels**。界面名称可能调整，选择创建 Cloudflare Tunnel，连接器为 `cloudflared`。
+1. 登录 Cloudflare 控制台，进入 **Networking → Tunnels**，选择 **Create a tunnel**，按界面创建 Cloudflare Tunnel，连接器为 `cloudflared`。以下名称以当前已确认界面为准，Cloudflare 后续可能调整入口或按钮名称。
 2. 为隧道起一个清楚的名称，选择 Windows。按当前控制台给出的安装／启动指令，在目标 Windows 主机安装连接器。命令中的隧道 Token 是私有凭据，不粘贴到 GitHub、截图、共享文档或聊天报告。
-3. 添加 Published application／Public hostname 路由，例如子域名 `teach`、域名 `example.com`；服务类型选择 HTTP，服务地址填写实际 `127.0.0.1:8000`。如果控制台服务地址字段要求完整 URL，则填写 `http://127.0.0.1:8000`；不要填教材目录或 GitHub 仓库地址。
+3. 打开隧道详情的 **Routes** 标签，选择 **Add route → Published application**。例如子域名填写 `teach`、域名选择 `example.com`；Service URL 填写实际服务地址，例如 `http://127.0.0.1:8000`。如果界面将协议和地址分开，协议选择 HTTP，地址填写实际 `127.0.0.1:8000`；不要填教材目录或 GitHub 仓库地址。
 4. 将应用 `ALLOWED_ORIGINS` 设为最终来源，例如 `https://teach.example.com`，`COOKIE_SECURE=true`，保持 `REGISTRATION_MODE=invite`、`SMS_MODE=disabled`。供应商配置只在 Windows 私有配置中保存，网页和执行器读同一份配置。
 5. 网页监听回环地址，转发头只信任本机连接器来源。不要开放数据库端口；管理入口的远程访问按实际需要限制。Tunnel 建立不要求把本机应用端口直接开放到整个互联网。
 6. 托管 `cloudflared`、网页、执行器和 PostgreSQL，使其在重启后按同一账号／配置恢复。断开远程桌面后检查网页、文档渲染和制作工具是否仍能运行，不能只验证交互式桌面会话。
 7. 从外部网络验证最终域名的 DNS、证书、登录、教师／学生权限、资源和媒体 Range 请求、Python运行、SSE、上传下载，以及停止／重启后的任务处理。不额外触发重复付费制作来测试代理。
+
+需要轮换隧道 Token 时，进入 **Networking → Tunnels → 选择隧道 → Overview**，在右侧 **Refresh token** 区域选择 **Rotate token**，再按最新安装指令更新各连接器使用的 Token。轮换会阻止旧 Token 建立新连接，但不会自动断开已连接的副本；发生泄露时还需按 [官方 Token 处置说明](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/) 清理现有连接。不要把轮换后的 Token 写入文档或仓库。
 
 可以选择 Cloudflare Access 额外限制试用入口；平台原有管理员、教师、学生授权仍必须保留。网站登录页可访问，不等于访客获准调用运营者的模型额度。由管理员开通受邀账号，明确教师生成、配音／视频和学生AI的供应商、授权范围与费用承担方式。
 
