@@ -1,0 +1,65 @@
+import { Button } from "@/gongxiang/jichu/anniu";
+import { Avatar } from "@/gongxiang/geren/touxiang";
+import { Logo } from "@/gongxiang/jichu/pinpai";
+import { post, setCsrfToken } from "@/gongxiang/jiekou/qingqiu";
+import { useSession } from "@/yingyong/huihua";
+import { useQueryClient } from "@tanstack/react-query";
+import { GraduationCap, LogOut } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { toast } from "sonner";
+import { TutorProvider } from "@/zhujiao/peizhi";
+export default function StudentShell() {
+  const { user } = useSession();
+  const location = useLocation();
+  const qc = useQueryClient();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [showBackTop, setShowBackTop] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShowBackTop((window.scrollY || document.documentElement.scrollTop) > 240);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
+  async function logout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await post("/auth/logout");
+      setCsrfToken("");
+      await qc.cancelQueries();
+      qc.clear();
+      window.location.replace("/login?portal=student");
+    } catch (e) {
+      toast.error((e as Error).message);
+      setLoggingOut(false);
+    }
+  }
+  return (
+    <TutorProvider value={{ accountScope: JSON.stringify([user?.tenantId, user?.id]) }}>
+      <a className="tiaoguo" href="#zhuyao">跳到主要内容</a>
+      <button type="button" className="jinke-back-top" hidden={!showBackTop}
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="回到顶部" title="回到顶部">↑</button>
+      <header className="dinglan">
+        <Logo />
+        <nav aria-label="主要导航">
+          {[
+            ["/", "学习首页"],
+            ["/wode", "我的课程"],
+            ["/guangchang", "公开课程"],
+            ["/geren/banji", "我的班级"],
+          ].map(([to, label]) => <NavLink end={to === "/"} key={to} to={to}>{label}</NavLink>)}
+        </nav>
+        <div className="dinglan-you">
+          <Link to="/geren/banji?join=1" className="sousuo-rukou"><GraduationCap size={16} /><span>加入班级</span></Link>
+          <Link className="geren-rukou" to="/geren" aria-label="进入个人中心" title="个人中心">
+            <Avatar kind={user?.avatar} /><span className="yonghu-ming">{user?.name}</span>
+          </Link>
+          <Button variant="ghost" size="icon" aria-label="退出登录" title="退出登录" disabled={loggingOut} onClick={() => void logout()}><LogOut /></Button>
+        </div>
+      </header>
+      <main id="zhuyao" tabIndex={-1}><Outlet /></main>
+    </TutorProvider>
+  );
+}

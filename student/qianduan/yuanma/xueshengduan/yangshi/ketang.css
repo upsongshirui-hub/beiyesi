@@ -1,0 +1,224 @@
+.ketang-buju {
+  display: grid;
+  grid-template-columns: var(--cebian) minmax(0, 1fr);
+  max-width: 1680px;
+  margin: auto;
+  gap: 0;
+  position: relative;
+  padding-bottom: 110px;
+}
+.ketang-mulu {
+  position: sticky;
+  top: var(--dinggao);
+  height: calc(100vh - var(--dinggao));
+  overflow-y: auto;
+  padding: 24px 20px 95px 25px;
+  border-right: 1px solid var(--bianxian);
+  background: #eef1f0;
+  scrollbar-width: thin;
+}
+.ketang-mulu > .fanhu-lianjie {
+  margin-bottom: 18px;
+  font-size: 11px;
+}
+.mulu-fengmian {
+  position: relative;
+  height: 123px;
+  border-radius: 9px;
+  overflow: hidden;
+  padding: 25px 16px 14px;
+  color: #f5f0df;
+  background: #2b4e3b;
+}
+.mulu-fengmian .kecheng-tu {
+  position: absolute;
+  inset: 0;
+  opacity: 0.4;
+}
+.mulu-fengmian .tu-zhang {
+  display: none;
+}
+.mulu-fengmian h2,
+.mulu-fengmian > span {
+  position: relative;
+  z-index: 1;
+}
+.mulu-fengmian h2 {
+  font-size: 21px;
+  letter-spacing: 0.5px;
+}
+.mulu-fengmian > span {
+  display: block;
+  margin-top: 12px;
+  font-size: 11px;
+  color: #cfdbc4;
+}
+.mulu-jindu {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-top: 18px;
+  color: #5d6453;
+}
+.mulu-jindu b {
+  color: #506844;
+}
+.yuedu-shuoming { margin-top: 12px; line-height: 1.7; font-size: 11px; }
+.ketang-mulu > .jindutiao {
+  height: 3px;
+  margin-top: 8px;
+}
+.mulu-xiaobiao {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 27px 0 13px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.mulu-xiaobiao span {
+  font-weight: 400;
+  font-size: 11px;
+  color: #5f6356;
+}
+.ketang-mulu nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mulu-xiang {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 10px;
+  width: 100%;
+  background: none;
+  border: none;
+  text-align: left;
+  border-radius: 7px;
+  font-size: 11px;
+  color: #57664b;
+  min-height: 43px;
+}
+.mulu-xiang > span:not(.zhuangtai-dian) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+.mulu-xiang small {
+  font-size: 11px;
+  color: #5d6451;
+}
+.mulu-xiang:hover {
+  background: #e7ebdf;
+}
+.mulu-xiang.active {
+  background: #2f563e;
+  color: #f2efdf;
+  box-shadow: 0 3px 6px #2d513611;
+}
+.mulu-xiang.active small {
+  color: #c3d1b8;
+}
+.mulu-xiang.active .zhuangtai-dian {
+  border-color: #ced4a280;
+  color: #eee5b3;
+}
+.mulu-fenge {
+  height: 1px;
+  background: #dce1cf;
+  margin: 12px 0;
+}
+.mulu-laoshi {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid #dce1cf;
+  font-size: 11px;
+}
+.mulu-laoshi small {
+  display: block;
+  font-size: 11px;
+  color: #5e6354;
+  margin-top: 6px;
+  line-height: 1.6;
+}
+.ketang-zhu {
+  view-transition-name: jinke-course;
+  padding: 26px clamp(28px, 4vw, 70px) 50px;
+  min-width: 0;
+  max-width: 1130px;
+  width: 100%;
+  margin: 0 auto;
+}
+.ketang-mianbao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #5e6355;
+  font-size: 11px;
+  margin-bottom: 30px;
+}
+.ketang-mianbao > [data-slot="badge"] {
+  margin-left: auto;
+}
+.yuedu-zhuangtai {
+  margin-top: 9px;
+  color: var(--cizi);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.yuedu-wancheng {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--zhuse);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.published-classroom {
+  height: calc(100dvh - var(--dinggao));
+  min-height: 520px;
+  display: flex;
+  flex-direction: column;
+  background: #f7f5ee;
+}
+.published-classroom-bar {
+  min-height: 60px;
+  padding: 9px 22px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid #dde2d8;
+  background: #fff;
+}
+.published-classroom-bar .fanhu-lianjie { flex: none; }
+.published-classroom-bar strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 25%;
+  font-size: 13px;
+}
+.published-reading-location {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #52685c;
+  font-size: 12px;
+  flex: 1;
+}
+.published-reading-count { white-space: nowrap; font-size: 12px; color: #5f6a60; }
+.published-classroom-frame { flex: 1; min-height: 0; width: 100%; border: 0; background: #f7f5ee; }
+.published-reading-error { padding: 8px 22px; color: #a24232; background: #fff1eb; font-size: 12px; }
+.legacy-course-notice { margin: 0 0 18px; padding: 11px 14px; border: 1px solid #e6d6af; background: #fff5d9; color: #6a5429; font-size: 12px; line-height: 1.7; }
+@media (max-width: 700px) {
+  .published-classroom-bar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 14px; }
+  .published-classroom-bar strong { max-width: calc(100% - 110px); }
+  .published-reading-location { order: 3; flex-basis: 100%; }
+  .published-reading-count { margin-left: auto; }
+}

@@ -1,0 +1,412 @@
+{
+  "schema_version": 1,
+  "features": {
+    "textbook-confirmation": {
+      "title": "教材上传与范围确认",
+      "map": "docs/jinke-engineering/features/textbook-confirmation.md",
+      "paths": [
+        "web/course-flow.js",
+        "backend/app/source_parser*",
+        "backend/app/qmd*",
+        "backend/tests/test_source_parser.py",
+        "backend/tests/test_directory_edit.py",
+        "backend/tests/test_qmd_outline_scope.py"
+      ],
+      "unit": [
+        "tools/tests/course-flow.test.mjs"
+      ],
+      "api": [
+        "backend/tests/test_source_parser.py",
+        "backend/tests/test_directory_edit.py",
+        "backend/tests/test_qmd_outline_scope.py"
+      ],
+      "browser": true,
+      "browser_harness": "authenticated"
+    },
+    "word-authoring": {
+      "title": "DSH 制作、审核、暂停与重试",
+      "map": "docs/jinke-engineering/features/word-authoring.md",
+      "paths": [
+        "web/word-authoring*",
+        "web/course-flow.js",
+        "backend/app/word_authoring.py",
+        "backend/app/word_progress.py",
+        "tools/dsh/word_authoring/*",
+        "docs/prompts/word_authoring_v12.md",
+        "tests/test_word_authoring_frontend.mjs",
+        "backend/tests/test_word_authoring.py",
+        "backend/tests/test_word_progress.py",
+        "backend/app/runtime_readiness.py",
+        "tools/check_runtime.py",
+        "backend/tests/test_runtime_readiness.py",
+        "backend/tests/test_page_renderer.py",
+        "backend/tests/test_word_runtime_options.py",
+        "tools/dsh/word_authoring/platform_runtime.test.mjs",
+        "tools/verification/cross_platform_smoke.py",
+        "tools/verification/word_tools_smoke.mjs",
+        "tools/dsh/word_server_efficient.mjs",
+        "tools/dsh/word_runtime_efficient.mjs"
+      ],
+      "unit": [
+        "tests/test_word_authoring_frontend.mjs",
+        "tools/dsh/word_authoring/work_plan.test.mjs",
+        "tools/dsh/word_authoring/runtime_activity.test.mjs",
+        "tools/dsh/word_authoring/evidence_reuse.test.mjs",
+        "tools/dsh/word_authoring/prompt_profile.test.mjs",
+        "tools/dsh/word_authoring/platform_runtime.test.mjs",
+        "tools/dsh/word_authoring/runtime_efficient.test.mjs",
+        "tools/dsh/word_authoring/runtime_dispatcher.test.mjs"
+      ],
+      "api": [
+        "backend/tests/test_word_authoring.py",
+        "backend/tests/test_word_progress.py",
+        "backend/tests/test_runtime_readiness.py",
+        "backend/tests/test_page_renderer.py",
+        "backend/tests/test_word_runtime_options.py"
+      ],
+      "browser": true,
+      "browser_harness": "component"
+    },
+    "course-preview": {
+      "title": "完整网页预览、资源包与实验入口",
+      "map": "docs/jinke-engineering/features/course-preview.md",
+      "paths": [
+        "web/word-course-preview*",
+        "web/word-preview-runtime.js",
+        "web/lesson-*",
+        "backend/app/word_course*",
+        "backend/tests/test_word_course*",
+        "backend/tests/test_word_preview_runtime.py",
+        "tools/tests/word-course-preview.test.mjs",
+        "tools/tests/word-site-student-contract.test.mjs"
+      ],
+      "unit": [
+        "tools/tests/word-course-preview.test.mjs",
+        "tools/tests/word-site-student-contract.test.mjs",
+        "tools/tests/lesson-python.test.mjs"
+      ],
+      "api": [
+        "backend/tests/test_word_course_access.py",
+        "backend/tests/test_word_course_bridge.py",
+        "backend/tests/test_word_preview_runtime.py"
+      ],
+      "browser": true,
+      "browser_harness": "component"
+    },
+    "narration-publication": {
+      "title": "讲解制作、章节绑定与发布",
+      "map": "docs/jinke-engineering/features/narration-publication.md",
+      "paths": [
+        "web/course-flow.js",
+        "web/narration*",
+        "web/playback-state.js",
+        "web/video-studio*",
+        "backend/app/narration*",
+        "backend/app/course_publication.py",
+        "backend/app/teaching_video*",
+        "backend/tests/test_narration*",
+        "backend/tests/test_course_publication.py"
+      ],
+      "unit": [
+        "tools/tests/course-flow.test.mjs",
+        "tools/tests/narration-studio.test.mjs",
+        "tools/tests/playback-state.test.mjs"
+      ],
+      "api": [
+        "backend/tests/test_narration_confirm.py",
+        "backend/tests/test_narration_playback.py",
+        "backend/tests/test_course_publication.py",
+        "backend/tests/test_publish_review_gate.py"
+      ],
+      "browser": true,
+      "browser_harness": "authenticated"
+    },
+    "student-analytics": {
+      "title": "学生阅读、朗读与班级学情",
+      "map": "docs/jinke-engineering/features/student-analytics.md",
+      "paths": [
+        "web/learning-analytics.js",
+        "web/published-lesson*",
+        "web/word-course-reader.js",
+        "web/word-preview-runtime.js",
+        "web/ai-speech*",
+        "student/qianduan/yuanma/*",
+        "backend/app/learning_analytics.py",
+        "backend/ai_zhujiao/luyou.py",
+        "backend/tests/test_ai_zhujiao.py",
+        "backend/tests/test_ai_zhujiao_throttle.py",
+        "backend/tests/test_learning_analytics.py",
+        "backend/tests/test_student_course_access.py",
+        "tools/tests/learning-analytics.test.mjs",
+        "tools/tests/word-course-reader.test.mjs"
+      ],
+      "unit": [
+        "tools/tests/learning-analytics.test.mjs",
+        "tools/tests/word-course-reader.test.mjs",
+        "tools/tests/ai-speech.test.mjs"
+      ],
+      "api": [
+        "backend/tests/test_learning_analytics.py",
+        "backend/tests/test_student_course_access.py",
+        "backend/tests/test_ai_zhujiao.py",
+        "backend/tests/test_ai_zhujiao_throttle.py"
+      ],
+      "browser": true,
+      "browser_harness": "component"
+    },
+    "account-administration": {
+      "title": "贝叶斯品牌、注册引导与管理员账号治理",
+      "map": "docs/jinke-engineering/features/account-administration.md",
+      "paths": [
+        "web/brand.*",
+        "web/login.*",
+        "web/workspace.*",
+        "web/portal.css",
+        "backend/app/auth.py",
+        "backend/app/roster.py",
+        "backend/app/phone_auth.py",
+        "backend/app/sms.py",
+        "backend/tests/test_m1.py",
+        "backend/tests/test_phone_registration.py",
+        "tools/tests/brand-account.test.mjs",
+        "tools/verification/auth_browser_smoke.py",
+        "backend/app/cli.py",
+        "backend/app/contracts.py",
+        "backend/tests/test_account_administration.py",
+        "backend/tests/test_cli.py",
+        "backend/.env.example",
+        "deploy/server.env.example",
+        "docs/公开部署与账号开通.md"
+      ],
+      "unit": [
+        "tools/tests/brand-account.test.mjs"
+      ],
+      "api": [
+        "backend/tests/test_m1.py",
+        "backend/tests/test_phone_registration.py",
+        "backend/tests/test_account_administration.py",
+        "backend/tests/test_cli.py"
+      ],
+      "browser": true,
+      "browser_harness": "authenticated"
+    },
+    "deployment-readiness": {
+      "title": "本地制作依赖、启动与私有/公开交付边界",
+      "map": "docs/jinke-engineering/features/deployment-readiness.md",
+      "paths": [
+        "Dockerfile",
+        "compose.yaml",
+        ".gitignore",
+        ".dockerignore",
+        "backend/pyproject.toml",
+        "backend/requirements-lock.txt",
+        "tools/check_runtime.py",
+        "tools/package_source.py",
+        "tools/start_platform.py",
+        "tools/serve_platform.py",
+        "tools/tests/test_package_configuration.py",
+        "tools/tests/test_platform_launcher.py",
+        "backend/tests/test_runtime_readiness.py",
+        "backend/tests/test_page_renderer.py",
+        "docs/跨设备部署.md",
+        "docs/贝叶斯实施状态.md",
+        "README.md",
+        "tools/verification/offline_guard.py",
+        "tools/verification/test_workflow_tools.py",
+        "tools/jinke_verify.py",
+        "backend/tests/test_word_runtime_options.py",
+        "tools/dsh/word_authoring/platform_runtime.test.mjs",
+        "tools/verification/cross_platform_smoke.py",
+        "tools/verification/word_tools_smoke.mjs",
+        "tools/prepare_pyodide.py",
+        "tools/prepare_pyodide_manifest.json",
+        "tools/tests/test_container_build.py",
+        "docs/Linux容器构建.md",
+        "docs/Linux单机部署.md",
+        "docs/首版交付计划.md",
+        "docs/DSH接入说明.md",
+        "docs/第三方授权与公开范围.md",
+        "deploy/linux/*",
+        ".github/workflows/*",
+        "LICENSE",
+        "NOTICE",
+        "backend/app/pptx_template/template.pptx",
+        "tools/verification/postgresql_site_acceptance.py"
+      ],
+      "unit": [
+        "tools/tests/dsh-runtime.test.mjs",
+        "tools/dsh/word_authoring/platform_runtime.test.mjs"
+      ],
+      "api": [
+        "tools/tests/test_package_configuration.py",
+        "tools/tests/test_platform_launcher.py",
+        "backend/tests/test_runtime_readiness.py",
+        "backend/tests/test_page_renderer.py",
+        "tools/verification/test_workflow_tools.py",
+        "backend/tests/test_word_runtime_options.py",
+        "tools/tests/test_container_build.py"
+      ],
+      "browser": false
+    },
+    "database-portability": {
+      "title": "SQLite 快照与 PostgreSQL 迁移",
+      "map": "docs/jinke-engineering/features/database-portability.md",
+      "paths": [
+        "backend/alembic/*",
+        "backend/app/database_transfer.py",
+        "tools/migrate_database.py",
+        "backend/tests/test_database_transfer.py",
+        "backend/tests/test_postgresql_transfer.py",
+        "docs/PostgreSQL迁移.md"
+      ],
+      "unit": [],
+      "api": [
+        "backend/tests/test_database_transfer.py",
+        "backend/tests/test_postgresql_transfer.py"
+      ],
+      "browser": false
+    },
+    "generation-execution": {
+      "title": "数据库任务状态与独立执行器",
+      "map": "docs/jinke-engineering/features/generation-execution.md",
+      "paths": [
+        "backend/app/generation_queue.py",
+        "backend/app/budget.py",
+        "backend/app/qmd.py",
+        "backend/app/word_authoring.py",
+        "backend/app/narration.py",
+        "backend/app/video_api.py",
+        "backend/tests/test_paid_submission.py",
+        "backend/tests/test_paid_budget.py",
+        "backend/app/generation_worker.py",
+        "backend/app/generation_recovery.py",
+        "backend/app/config.py",
+        "backend/app/main.py",
+        "backend/app/db.py",
+        "backend/app/teaching_video.py",
+        "backend/app/video_authoring.py",
+        "backend/app/remote_video.py",
+        "backend/app/video_pipeline.py",
+        "tools/generation_worker.py",
+        "backend/tests/test_generation_queue.py",
+        "backend/tests/test_generation_worker_api.py",
+        "docs/独立任务执行器.md"
+      ],
+      "unit": [
+        "tools/dsh/word_authoring/platform_runtime.test.mjs"
+      ],
+      "api": [
+        "backend/tests/test_generation_queue.py",
+        "backend/tests/test_generation_worker_api.py",
+        "backend/tests/test_generation_recovery.py",
+        "backend/tests/test_paid_submission.py",
+        "backend/tests/test_paid_budget.py",
+        "backend/tests/test_teaching_video.py",
+        "backend/tests/test_video_authoring.py",
+        "backend/tests/test_video_api.py",
+        "backend/tests/test_video_block_path.py",
+        "tools/tests/test_package_configuration.py",
+        "backend/tests/test_job_restart.py"
+      ],
+      "browser": false
+    },
+    "document-persistence": {
+      "title": "教材、草稿版本与讲解数据库存储",
+      "map": "docs/jinke-engineering/features/document-persistence.md",
+      "paths": [
+        "backend/app/document_repository.py",
+        "backend/app/document_transfer.py",
+        "tools/migrate_documents.py",
+        "backend/tests/test_document_repository.py",
+        "backend/tests/test_document_postgresql.py",
+        "docs/文档元数据入库.md",
+        "backend/app/lesson_review.py",
+        "backend/app/ocr_api.py",
+        "backend/app/narration_store.py",
+        "backend/app/narration.py",
+        "backend/app/word_course_bridge.py",
+        "backend/app/audit_pack.py"
+      ],
+      "unit": [],
+      "api": [
+        "backend/tests/test_document_repository.py",
+        "backend/tests/test_document_postgresql.py",
+        "backend/tests/test_database_transfer.py",
+        "backend/tests/test_postgresql_transfer.py",
+        "backend/tests/test_directory_edit.py",
+        "backend/tests/test_narration.py",
+        "backend/tests/test_word_course_bridge.py",
+        "backend/tests/test_job_restart.py",
+        "backend/tests/test_course_publication.py",
+        "backend/tests/test_ocr_api.py",
+        "backend/tests/test_ocr_apply.py",
+        "backend/tests/test_review_draft_adoption.py",
+        "backend/tests/test_generation_worker_api.py",
+        "backend/tests/test_qmd_api.py",
+        "backend/tests/test_content_review.py"
+      ],
+      "browser": false
+    },
+    "narration-auto-persistence": {
+      "title": "讲解偏好与自动重做账本入库",
+      "map": "docs/jinke-engineering/features/narration-auto-persistence.md",
+      "paths": [
+        "backend/app/narration_auto_repository.py",
+        "backend/app/narration_auto_transfer.py",
+        "backend/app/narration_auto.py",
+        "tools/migrate_narration_auto.py",
+        "backend/tests/test_narration_auto_persistence.py",
+        "backend/tests/test_narration_auto_postgresql.py",
+        "docs/讲解偏好与账本入库.md"
+      ],
+      "unit": [],
+      "api": [
+        "backend/tests/test_narration_auto_persistence.py",
+        "backend/tests/test_narration_auto_postgresql.py",
+        "backend/tests/test_narration_auto_redo.py",
+        "backend/tests/test_document_repository.py",
+        "backend/tests/test_site_archive.py",
+        "backend/tests/test_site_archive_postgresql.py",
+        "backend/tests/test_database_transfer.py",
+        "backend/tests/test_postgresql_transfer.py",
+        "tools/tests/test_package_configuration.py"
+      ],
+      "browser": false
+    },
+    "site-recovery": {
+      "title": "数据库与文件成套备份恢复",
+      "map": "docs/jinke-engineering/features/site-recovery.md",
+      "paths": [
+        "backend/app/site_archive.py",
+        "tools/site_backup.py",
+        "backend/tests/test_site_archive.py",
+        "backend/tests/test_site_archive_postgresql.py",
+        "docs/站点备份与恢复.md"
+      ],
+      "unit": [],
+      "api": [
+        "backend/tests/test_site_archive.py",
+        "backend/tests/test_site_archive_postgresql.py",
+        "backend/tests/test_database_transfer.py",
+        "backend/tests/test_postgresql_transfer.py",
+        "backend/tests/test_generation_recovery.py",
+        "backend/tests/test_document_repository.py",
+        "tools/tests/test_package_configuration.py"
+      ],
+      "browser": false
+    }
+  },
+  "shared_paths": [
+    "web/theme-jinke.css",
+    "web/teacher.css",
+    "web/teacher.js",
+    "web/teacher.html",
+    "backend/app/main.py",
+    "backend/app/config.py"
+  ],
+  "limitations": {
+    "unit": "本地模块与控制器测试；不能代替真实浏览器或模型质量验收。",
+    "api": "临时数据库、合成教材和替代服务；不验证付费 DSH、配音或视频供应商。",
+    "browser": "教材确认、讲解发布、账号管理使用真实登录与隔离后端；其余三条使用前端组件与合成数据。不验证正式账号、真实DSH、Pyodide、配音质量或视频渲染。"
+  }
+}

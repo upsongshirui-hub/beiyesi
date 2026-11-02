@@ -1,0 +1,39 @@
+.geren-touxiang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #e4eadb;
+  color: #385d42;
+  border: 1px solid #d1dbc5;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+}
+.geren-touxiang svg {
+  width: 19px;
+  height: 19px;
+}
+.geren-touxiang.large {
+  width: 82px;
+  height: 82px;
+}
+.geren-touxiang.large svg {
+  width: 40px;
+  height: 40px;
+}
+.geren-touxiang.shan {
+  background: #e8e4d9;
+  color: #716045;
+  border-color: #dbd3c3;
+}
+.geren-touxiang.hai {
+  background: #e2eaf0;
+  color: #476778;
+  border-color: #cbdce4;
+}
+.geren-touxiang.xing {
+  background: #ece5da;
+  color: #88693b;
+  border-color: #dfd3bd;
+}

@@ -1,0 +1,248 @@
+@media (min-width: 1681px) {
+  .langdu-tiao {
+    left: calc((100vw - 1680px) / 2 + var(--cebian) + 32px);
+    right: calc((100vw - 1680px) / 2 + 32px);
+  }
+  .langdu-tiao.cebian-dakai {
+    right: calc((100vw - 1680px) / 2 + var(--tutor-width, 380px) + 25px);
+  }
+}
+@media (max-width: 1300px) {
+  .dinglan {
+    padding-inline: 25px;
+    gap: 20px;
+  }
+  .dinglan nav a {
+    padding-inline: 13px;
+  }
+  .sousuo-rukou {
+    display: none;
+  }
+  .ye-rongqi {
+    padding-inline: 30px;
+  }
+  .shouye-buju {
+    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+  .bianlan-kuai {
+    padding: 20px;
+  }
+  .jixu-wen {
+    padding-left: 25px;
+  }
+  .jixu-wen h2 {
+    font-size: 27px;
+  }
+  .jixu-ka {
+    grid-template-columns: 1fr 40%;
+  }
+  .jixu-xinxi {
+    gap: 13px;
+  }
+  .gailan-yingxiong {
+    grid-template-columns: 1fr 340px;
+    gap: 40px;
+  }
+  .gailan-buju {
+    gap: 35px;
+  }
+  .zhujiao-zhankai {
+    grid-template-columns: 215px minmax(0, 1fr) var(--tutor-width, 380px);
+  }
+  .zhujiao-zhankai .ketang-mulu {
+    padding-inline: 15px;
+  }
+  .zhujiao-zhankai .ketang-zhu {
+    padding-inline: 24px;
+  }
+  .zhujiao-zhankai .zhishi-yemei h1 {
+    font-size: 25px;
+  }
+  .zhujiao-zhankai .shiyan-lianglan {
+    grid-template-columns: 155px minmax(0, 1fr);
+  }
+  .zhujiao-zhankai .shiyan-canshu {
+    padding: 17px 12px;
+  }
+  .zhujiao-zhankai .shiyan-tubiao {
+    height: 255px;
+  }
+  .zhujiao-zhankai .tubiao-jiaozhu {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .langdu-tiao.cebian-dakai {
+    right: 335px;
+    left: 235px;
+  }
+  .cebian-dakai .langdu-duanluo {
+    display: none;
+  }
+  .zhujiao-zhankai .shiyan-yunxing {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .zhujiao-zhankai .shiyan-jieguo {
+    grid-template-columns: 1fr;
+  }
+  .zhujiao-zhankai .shiyan-jieguo .shiyan-tubiao {
+    height: 190px;
+  }
+  .jilu-kecheng article {
+    grid-template-columns: minmax(170px, 1fr) 210px 140px 125px;
+    gap: 20px;
+  }
+  .denglu-zuo {
+    padding-inline: 40px;
+  }
+  .denglu-you {
+    padding-inline: 35px;
+  }
+}
+@media (max-width: 1050px) {
+  .dinglan {
+    gap: 10px;
+    padding-inline: 20px;
+  }
+  .pinpai small {
+    display: none;
+  }
+  .pinpai > span:last-child {
+    font-size: 24px;
+  }
+  .dinglan nav a {
+    font-size: 11px;
+    padding: 9px 12px;
+  }
+  .yonghu-ming {
+    display: none;
+  }
+  .ye-rongqi {
+    padding-inline: 24px;
+  }
+  .shouye-buju {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 20px;
+  }
+  .jixu-wen h2 {
+    font-size: 25px;
+  }
+  .jixu-xinxi {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .jixu-ka {
+    grid-template-columns: 1fr 35%;
+  }
+  .jixu-di {
+    padding-inline: 20px;
+  }
+  .jixu-di > span {
+    font-size: 11px;
+  }
+  .jixu-jindu .jindutiao {
+    width: 70px;
+  }
+  .kecheng-ka-nei {
+    padding-inline: 15px;
+  }
+  .kecheng-wangge {
+    gap: 18px;
+  }
+  .gailan-buju {
+    grid-template-columns: minmax(0, 1fr) 245px;
+    gap: 24px;
+  }
+  .gailan-yingxiong {
+    grid-template-columns: 1fr 290px;
+    gap: 30px;
+  }
+  :root {
+    --cebian: 205px;
+  }
+  .ketang-mulu {
+    padding-inline: 15px;
+  }
+  .ketang-zhu {
+    padding-inline: 28px;
+  }
+  .zhishi-yemei h1 {
+    font-size: 27px;
+  }
+  .zhujiao-zhankai {
+    grid-template-columns: var(--cebian) minmax(0, 1fr);
+  }
+  .langdu-tiao.cebian-dakai {
+    right: 350px;
+    left: 225px;
+  }
+  .langdu-tiao.cebian-dakai .langdu-duanluo,
+  .langdu-tiao.cebian-dakai .yusu {
+    display: none;
+  }
+  .ceshi-buju {
+    grid-template-columns: 215px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .datika {
+    padding-inline: 16px;
+  }
+  .tihao-wangge {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .xuanze-ka {
+    padding: 24px;
+  }
+  .jilu-kecheng article {
+    grid-template-columns: 1fr 180px 110px;
+    gap: 18px;
+  }
+  .jilu-caozuo {
+    grid-column: 1/-1;
+    flex-direction: row;
+    justify-content: flex-end;
+    border-top: 1px solid #e2e7d6;
+    padding-top: 13px;
+  }
+  .banji-wangge {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .taolun-buju {
+    grid-template-columns: minmax(0, 1fr) 235px;
+    gap: 22px;
+  }
+  .chengji-gaikuang {
+    flex-wrap: wrap;
+    gap: 22px;
+  }
+  .chengji-gaikuang > [data-slot="button"] {
+    margin-left: auto;
+  }
+  .shiyan-yunxing {
+    flex-wrap: wrap;
+  }
+  .denglu-zuo {
+    padding-inline: 30px;
+  }
+  .denglu-biaodan h2 {
+    font-size: 28px;
+  }
+  .denglu-you {
+    padding-inline: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.zhishi-jie {
+  scroll-margin-top: 128px;
+}

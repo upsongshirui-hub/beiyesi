@@ -1,0 +1,172 @@
+.denglu-ye {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 52% 48%;
+  background: #fbfaf4;
+}
+.denglu-zuo {
+  padding: 40px 55px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #eaedde;
+  min-height: 100vh;
+  overflow: hidden;
+}
+.denglu-jiaozhu {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #5b6451;
+}
+.denglu-you {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 39px 50px 20px;
+}
+.shenfen-daohang {
+  display: flex;
+  background: #ecefe2;
+  border-radius: 9px;
+  padding: 4px;
+  margin-left: auto;
+}
+.shenfen-daohang a {
+  font-size: 12px;
+  color: #5a654c;
+  padding: 8px 23px;
+  border-radius: 6px;
+}
+.shenfen-daohang a.active {
+  background: #fffdf5;
+  color: #355b35;
+  box-shadow: 0 1px 7px #3947330b;
+}
+.denglu-biaodan {
+  max-width: 360px;
+  width: 100%;
+  margin: auto;
+  padding: 50px 0;
+}
+.denglu-biaodan h2 {
+  font-size: 31px;
+  margin: 14px 0 12px;
+  color: #355331;
+  line-height: 1.6;
+  letter-spacing: 1px;
+}
+.denglu-biaodan > p {
+  font-size: 12px;
+  color: #5c6450;
+  margin-bottom: 27px;
+}
+.denglu-biaodan form {
+  margin-top: 28px;
+}
+.denglu-fangshi {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--bianxian);
+}
+.denglu-fangshi button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 0 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--cizi);
+  font-size: 13px;
+  cursor: pointer;
+}
+.denglu-fangshi button[aria-pressed="true"] {
+  border-color: #31563f;
+  color: #234934;
+  font-weight: 600;
+}
+.denglu-fangshi button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.shouji-shuru {
+  position: relative;
+}
+.shouji-shuru > span {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--cizi);
+  border-right: 1px solid var(--bianxian);
+  padding-right: 12px;
+}
+.shouji-shuru input {
+  padding-left: 65px;
+}
+.denglu-biaodan small {
+  color: var(--cizi);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.denglu-biaodan form > [data-slot="button"] {
+  margin-top: 25px;
+}
+.denglu-biaodan > .hang {
+  margin-top: 14px;
+}
+.denglu-biaodan > .hang [data-slot="button"] {
+  font-size: 11px;
+  padding: 0;
+}
+.denglu-biaodan > [data-slot="alert"] {
+  margin-bottom: 23px;
+}
+.denglu-di {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: #5e6354;
+}
+.biaodan-cuowu {
+  color: #924f3a;
+  font-size: 12px;
+  line-height: 1.8;
+  padding: 12px 0;
+}
+.jiazai {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 60px auto;
+  max-width: 700px;
+  padding: 20px;
+  min-width: 200px;
+}
+.jiazai > span {
+  font-size: 12px;
+  color: #5d6452;
+}
+.cuowu {
+  max-width: 700px;
+  margin: 60px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px;
+}
+.tiaoguo {
+  position: fixed;
+  top: -90px;
+  left: 15px;
+  padding: 12px;
+  background: #fff;
+  z-index: 100;
+}
+.tiaoguo:focus {
+  top: 8px;
+}
+.xuanzhuan-zhong {
+  animation: zhuan 1s linear infinite;
+}

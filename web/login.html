@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>贝叶斯 BAYES · 登录</title>
+<link rel="stylesheet" href="/portal-assets/portal.css"><link rel="stylesheet" href="/portal-assets/login.css">
+<link rel="stylesheet" href="/portal-assets/environment.css">
+<link rel="stylesheet" href="/portal-assets/theme-jinke.css?v=20261031-bayes-phase1">
+<script type="module" src="/portal-assets/login.js?v=20261031-bayes-phase1-account2"></script>
+<link rel="icon" href="/portal-assets/brand.svg" type="image/svg+xml">
+</head>
+<body class="auth-page"><main class="auth-split">
+
+<aside class="auth-stage auth-stage--teacher" data-stage="teacher" aria-label="教师端预览" aria-hidden="true">
+  <span class="auth-stage-label"><i></i>教师端 · TEACHER</span>
+  <div class="auth-kpis" aria-hidden="true">
+    <div class="auth-kpi"><b><i data-count="12">0</i><small>+</small></b><span>本周新课件</span></div>
+    <div class="auth-kpi"><b><i data-count="121">0</i></b><span>覆盖学生</span></div>
+    <div class="auth-kpi"><b><i data-count="96">0</i><small>%</small></b><span>课件通过质检</span></div>
+  </div>
+
+  <div class="auth-float-wrap"><div class="auth-float">
+    <div class="auth-float-bar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="t">教学工作台</span><span class="live">LIVE</span></div>
+    <div class="auth-float-scr"><div class="auth-float-track">
+      <div class="auth-mini"><div class="k"><span class="lb">本周</span><span class="pl">进行中</span></div>
+        <div class="row"><div class="num">3<small>份教案</small></div><div class="num">17<small>项资源</small></div></div>
+        <div class="p">2 个班级 · 121 名学生</div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">继续制作</span><span class="pl">生成中</span></div>
+        <b>第 6 章 · 6.1 移动平均</b><div class="p">批次 5/7 · 约 4 分钟</div><div class="bar"><i style="width:62%"></i></div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">待处理</span><span class="pl">2 条</span></div>
+        <b>6.2 指数平滑 · 审查意见</b><div class="p">答案位置与解释不一致</div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">班级学情</span><span class="pl">近 7 天</span></div>
+        <div class="num">86<small>% 阅读完成</small></div><div class="p">需要关注 6 人</div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">本周</span><span class="pl">进行中</span></div>
+        <div class="row"><div class="num">3<small>份教案</small></div><div class="num">17<small>项资源</small></div></div>
+        <div class="p">2 个班级 · 121 名学生</div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">继续制作</span><span class="pl">生成中</span></div>
+        <b>第 6 章 · 6.1 移动平均</b><div class="p">批次 5/7 · 约 4 分钟</div><div class="bar"><i style="width:62%"></i></div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">待处理</span><span class="pl">2 条</span></div>
+        <b>6.2 指数平滑 · 审查意见</b><div class="p">答案位置与解释不一致</div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">班级学情</span><span class="pl">近 7 天</span></div>
+        <div class="num">86<small>% 阅读完成</small></div><div class="p">需要关注 6 人</div></div>
+    </div></div>
+  </div></div>
+  <div class="auth-flow" aria-hidden="true">
+    <span class="auth-flow-node"><b>01</b>导入</span><i></i>
+    <span class="auth-flow-node"><b>02</b>目录</span><i></i>
+    <span class="auth-flow-node"><b>03</b>编辑</span><i></i>
+    <span class="auth-flow-node"><b>04</b>讲解</span><i></i>
+    <span class="auth-flow-node"><b>05</b>发布</span>
+  </div>
+  <span class="auth-stage-hint">点击切换为教师登录</span>
+</aside>
+
+<section class="auth-mid"><div class="auth-card">
+  <a class="auth-brand" href="/login"><span class="auth-mark" aria-hidden="true"><img src="/portal-assets/brand.svg" alt="" width="40" height="40"></span>
+    <span><b>贝叶斯</b><small>BAYES · LEARNING</small></span>
+    <span class="brand-state"><i></i>服务正常</span></a>
+  <!-- environment-banner -->
+  <p class="eyebrow" style="margin-bottom:10px">WELCOME TO BAYES</p>
+  <div id="role-tabs" class="auth-tabs" aria-label="选择身份"><button type="button" data-role="teacher">教师登录</button><button type="button" data-role="student">学生登录</button></div>
+  <h1 id="heading">欢迎回来</h1><p id="description" class="muted">使用手机号和密码，开启今天的学习。</p>
+  <div id="message" role="status" class="notice hidden"></div>
+  <form id="login-form" class="stack">
+    <label id="name-field" class="hidden">姓名<input name="display_name" autocomplete="name" maxlength="120" placeholder="请输入你的姓名"></label>
+    <label><span id="account-label">手机号</span><input id="account" autofocus name="login_name" autocomplete="username" required maxlength="120" placeholder="请输入手机号或已有平台账号"></label>
+    <label id="activation-field" class="hidden">一次性激活码<input name="activation_code" autocomplete="off" maxlength="160" placeholder="请输入原账号的激活码"></label>
+    <div class="password-field"><label for="login-password" id="password-label">密码</label><input id="login-password" type="password" name="password" autocomplete="current-password" required maxlength="128" placeholder="请输入密码"></div>
+    <small id="password-help" class="hidden">8–128 位，至少包含一个英文字母和一个数字。</small>
+    <div id="code-field" class="hidden"><label for="sms-code">验证码</label><div class="code-row"><input id="sms-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="请输入 6 位验证码"><button type="button" id="send-code" class="secondary">获取验证码</button></div><p id="code-hint" class="code-hint muted" aria-live="polite"></p><p id="development-code" class="development-code hidden" role="status"></p></div>
+    <button id="submit" class="auth-submit" type="submit">登录</button>
+  </form>
+  <div class="auth-actions"><span id="switch-prompt"><span id="switch-text">还没有账号？</span> <button id="toggle" type="button" class="link-button">立即注册</button></span><button id="forgot" type="button" class="link-button muted">忘记密码？</button></div>
+  <div id="legacy-help" class="auth-legacy"><span>已有平台账号可直接登录</span><button id="activate-toggle" type="button" class="link-button">激活已有账号 →</button></div>
+  <p id="registration-note" class="auth-note">学生登录后可用老师发放的课程／班级码加入课堂。</p>
+</div><p class="auth-footer">贝叶斯 BAYES · 让每一次学习，都有据可循。</p></section>
+
+<aside class="auth-stage auth-stage--student" data-stage="student" aria-label="学生端预览" aria-hidden="true">
+  <span class="auth-stage-label"><i></i>学生端 · STUDENT</span>
+  <div class="auth-kpis" aria-hidden="true">
+    <div class="auth-kpi"><b><i data-count="42">0</i></b><span>已读小节</span></div>
+    <div class="auth-kpi"><b><i data-count="7">0</i><small>天</small></b><span>连续学习</span></div>
+    <div class="auth-kpi"><b><i data-count="88">0</i><small>%</small></b><span>测验正确率</span></div>
+  </div>
+
+  <div class="auth-float-wrap"><div class="auth-float">
+    <div class="auth-float-bar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="t">班级课堂</span><span class="live">LIVE</span></div>
+    <div class="auth-float-scr"><div class="auth-float-track">
+      <div class="auth-mini"><div class="k"><span class="lb">我的课程</span><span class="pl">学习中</span></div>
+        <b>第 6 章 · 时间序列预测</b><div class="p">6.1 移动平均 · 已读 2 / 5 节</div><div class="bar"><i style="width:40%"></i></div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">课堂阅读</span><span class="pl">6.1</span></div>
+        <b>移动平均：抹平偶然波动</b><div class="p">用<span class="hl">最近 k 期的平均值</span>代替当期观测值。</div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">随堂检验</span><span class="pl">单选</span></div>
+        <div class="p">窗口 k 变大会带来什么？</div><div class="p">● B · 更平滑，但对转折反应更慢</div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">学习助教</span><span class="pl">在线</span></div>
+        <div class="p">“窗口为什么不能一直调大？”</div><div class="p">窗口越大越平滑，但转折时旧数据会把预测往下拽。</div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">我的课程</span><span class="pl">学习中</span></div>
+        <b>第 6 章 · 时间序列预测</b><div class="p">6.1 移动平均 · 已读 2 / 5 节</div><div class="bar"><i style="width:40%"></i></div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">课堂阅读</span><span class="pl">6.1</span></div>
+        <b>移动平均：抹平偶然波动</b><div class="p">用<span class="hl">最近 k 期的平均值</span>代替当期观测值。</div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">随堂检验</span><span class="pl">单选</span></div>
+        <div class="p">窗口 k 变大会带来什么？</div><div class="p">● B · 更平滑，但对转折反应更慢</div></div>
+      <div class="auth-mini"><div class="k"><span class="lb">学习助教</span><span class="pl">在线</span></div>
+        <div class="p">“窗口为什么不能一直调大？”</div><div class="p">窗口越大越平滑，但转折时旧数据会把预测往下拽。</div></div>
+    </div></div>
+  </div></div>
+  <div class="auth-side-extra" aria-hidden="true">
+    <div class="auth-chips">
+      <span>移动平均</span><span>时间序列</span><span>指数平滑</span><span>课堂互动</span>
+    </div>
+    <div class="auth-typing">
+      <span class="auth-typing-avatar">助</span>
+      <span class="auth-typing-body"><span class="auth-typing-name">学习助教</span><span id="auth-typing-text"></span><span class="auth-typing-caret"></span></span>
+    </div>
+  </div>
+  <span class="auth-stage-hint">点击切换为学生登录</span>
+</aside>
+</main>
+<dialog id="registration-dialog" class="registration-dialog" aria-labelledby="registration-dialog-title" aria-describedby="registration-dialog-description">
+  <div class="registration-dialog-mark" aria-hidden="true">β</div>
+  <h2 id="registration-dialog-title">请联系管理员开通账号</h2>
+  <p id="registration-dialog-description">本平台暂未接入验证码注册服务。教师与学生账号由管理员创建或导入，开通后你会收到平台账号和一次性激活码。</p>
+  <p class="muted">如果你已有平台账号，可以直接登录；首次使用请选择“激活已有账号”设置密码。</p>
+  <div class="registration-dialog-actions">
+    <button type="button" class="secondary" id="registration-close">知道了</button>
+    <button type="button" class="auth-submit" id="registration-activate">激活已有账号</button>
+  </div>
+</dialog>
+<script>
+  (function () {
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var target = document.getElementById('auth-typing-text');
+    var lines = [
+      '把公式拆成三步：先看移动平均怎么抹平波动。',
+      '窗口不能一直调大——先看一个反例会更快理解。',
+      '读完这一节，我们再用一道小题检验一下。'
+    ];
+    if (target) {
+      if (reduced) { target.textContent = lines[0]; }
+      else {
+        var line = 0, pos = 0, deleting = false;
+        var tick = function () {
+          var text = lines[line];
+          if (document.hidden) { setTimeout(tick, 800); return; }
+          if (!deleting) {
+            pos++;
+            target.textContent = text.slice(0, pos);
+            if (pos >= text.length) { deleting = true; setTimeout(tick, 1900); return; }
+            setTimeout(tick, 46);
+          } else {
+            pos = 0; deleting = false; line = (line + 1) % lines.length;
+            target.textContent = '';
+            setTimeout(tick, 520);
+          }
+        };
+        setTimeout(tick, 900);
+      }
+    }
+
+    var counters = [].slice.call(document.querySelectorAll('[data-count]'));
+    if (counters.length) {
+      counters.forEach(function (el) {
+        var target = Number(el.getAttribute('data-count')) || 0;
+        if (reduced) { el.textContent = String(target); return; }
+        var start = null, duration = 1100;
+        var step = function (ts) {
+          if (!start) start = ts;
+          var p = Math.min(1, (ts - start) / duration);
+          var eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = String(Math.round(target * eased));
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+    }
+    var form = document.getElementById('login-form');
+    if (form) {
+      var setFocus = function (on) { document.body.classList.toggle('auth-focus', on); };
+      form.addEventListener('focusin', function () { setFocus(true); });
+      form.addEventListener('focusout', function (event) {
+        if (!form.contains(event.relatedTarget)) setFocus(false);
+      });
+    }
+  })();
+</script>
+<script>
+  (function () {
+    var stages = [].slice.call(document.querySelectorAll('[data-stage]'));
+    var tabs = function () { return [].slice.call(document.querySelectorAll('#role-tabs [data-role]')); };
+    function sync() {
+      stages.forEach(function (stage) {
+        var role = stage.getAttribute('data-stage');
+        var btn = tabs().filter(function (b) { return b.getAttribute('data-role') === role; })[0];
+        stage.classList.toggle('active', !!btn && btn.classList.contains('active'));
+      });
+    }
+    stages.forEach(function (stage) {
+      stage.addEventListener('click', function (event) {
+      // 演示卡片只是示意，点到卡片本体不切换身份（问题清单 UI-16），避免误触。
+      if (event.target.closest && event.target.closest('.auth-float')) return;
+        var role = stage.getAttribute('data-stage');
+        var btn = tabs().filter(function (b) { return b.getAttribute('data-role') === role; })[0];
+        if (btn) { btn.click(); sync(); }
+      });
+    });
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('#role-tabs')) setTimeout(sync, 0);
+    });
+    var tabsBox = document.getElementById('role-tabs');
+    if (tabsBox && window.MutationObserver) new MutationObserver(sync).observe(tabsBox, { subtree: true, attributes: true, childList: true });
+    sync();
+    window.authStageSync = sync;
+  })();
+</script>
+</body></html>

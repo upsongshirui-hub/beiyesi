@@ -1,0 +1,14 @@
+/* 课文朗读：当前朗读段落的标记与语速排版（仅已发布互动课件页使用）。 */
+.aiz-reading {
+  background: #fbf3dc;
+  box-shadow: 0 0 0 3px #c9a75a55;
+  border-radius: 6px;
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+.aiz-reading-on [data-aiz-read] { cursor: pointer; }
+.aiz-reading-on [data-aiz-read]:hover { background: #eef3e6; border-radius: 6px; }
+.lesson-preview.aiz-reading-on .lesson-main-scroll { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  .aiz-reading { transition: none; }
+  .lesson-preview.aiz-reading-on .lesson-main-scroll { scroll-behavior: auto; }
+}

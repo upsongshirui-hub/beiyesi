@@ -1,0 +1,80 @@
+name: Core and single-host deployment
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-postgresql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: isolated-ci-only
+          POSTGRES_DB: bayes_acceptance_control
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bayes_acceptance_control"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      BAYES_TEST_POSTGRES_URL: postgresql+psycopg://postgres:isolated-ci-only@127.0.0.1:5432/bayes_acceptance_control
+      OPENAI_API_KEY: ''
+      DEEPSEEK_API_KEY: ''
+      DASHSCOPE_API_KEY: ''
+      OPENAI_BASE_URL: http://127.0.0.1:9/v1
+      DEEPSEEK_BASE_URL: http://127.0.0.1:9/v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Install documented local tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreoffice-writer libreoffice-math ffmpeg fonts-noto-cjk fonts-liberation
+          python -m venv .venv
+          .venv/bin/python -m pip install -r backend/requirements-lock.txt
+          npm ci --no-audit --no-fund
+          npm install --global pnpm@11.19.0
+          .venv/bin/python tools/prepare_video_browser.py
+      - name: Verify isolated Python and PostgreSQL behavior
+        run: |
+          .venv/bin/python tools/jinke_verify.py doctor
+          .venv/bin/python tools/jinke_verify.py run --feature deployment-readiness --feature generation-execution --feature database-portability --feature site-recovery --feature student-analytics --layer api --output verification-artifacts/linux-api
+      - name: Verify generation and courseware controllers
+        run: |
+          .venv/bin/python tools/jinke_verify.py run --feature word-authoring --feature course-preview --feature narration-publication --feature student-analytics --layer unit --output verification-artifacts/controllers
+      - name: Build student application from locked dependencies
+        working-directory: student/qianduan
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build --manifest
+      - name: Check public source package boundary
+        run: .venv/bin/python tools/package_source.py --output verification-artifacts/public-source.zip
+      - name: Keep verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-reports
+          path: |
+            verification-artifacts/**/report.json
+            verification-artifacts/**/source-hashes.json
+          if-no-files-found: ignore

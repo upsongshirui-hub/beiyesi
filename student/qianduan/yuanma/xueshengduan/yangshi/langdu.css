@@ -1,0 +1,74 @@
+.ketang-jieshu {
+  text-align: center;
+  padding: 30px 20px 40px;
+  background: #eeefe4;
+  border-radius: 14px;
+}
+.ketang-jieshu h2 {
+  font-size: 25px;
+}
+.ketang-jieshu p {
+  font-size: 12px;
+  color: var(--cizi);
+  margin: 12px 0 22px;
+}
+.langdu-tiao {
+  position: fixed;
+  z-index: 25;
+  left: calc(var(--cebian) + 32px);
+  right: 32px;
+  bottom: 20px;
+  max-width: 1200px;
+  margin: auto;
+  padding: 13px 17px;
+  background: #faf9f1f5;
+  border: 1px solid #d7deca;
+  border-radius: 13px;
+  box-shadow: 0 6px 30px #32432c17;
+  backdrop-filter: blur(12px);
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  transition: right 0.22s;
+}
+.langdu-zhuangtai {
+  flex: 1;
+  min-width: 0;
+}
+.langdu-zhuangtai strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #45653b;
+}
+.langdu-zhuangtai small {
+  display: block;
+  font-size: 11px;
+  color: #5f6354;
+  margin-top: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.langdu-duanluo {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 11px;
+  color: #5c6453;
+}
+.yusu {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #5d6355;
+}
+.yusu select {
+  min-height: 30px;
+  background: none;
+  border: 0;
+  font-size: 12px;
+  padding: 4px;
+}

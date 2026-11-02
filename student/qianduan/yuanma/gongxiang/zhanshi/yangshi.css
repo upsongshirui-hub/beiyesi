@@ -1,0 +1,192 @@
+.denglu-ye {
+  grid-template-columns: 54% 46%;
+}
+.denglu-zuo {
+  padding: 36px clamp(32px, 4.4vw, 72px);
+  background: #e9eddf;
+}
+.denglu-lunbo {
+  margin: auto -6px;
+  padding: 44px 6px 32px;
+  min-width: 0;
+  outline-offset: 5px;
+}
+.lunbo-shichuang {
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+}
+.lunbo-guidao {
+  display: flex;
+  transition: transform 680ms cubic-bezier(0.22, 0.8, 0.22, 1);
+}
+.lunbo-yiye {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 0 2px;
+}
+.lunbo-meibiao {
+  color: #49634e;
+  font-size: 11px;
+  letter-spacing: 2px;
+  display: block;
+  margin-bottom: 20px;
+}
+.lunbo-yiye h1 {
+  white-space: pre-line;
+  color: #234934;
+  font-size: clamp(29px, 2.9vw, 45px);
+  line-height: 1.5;
+  letter-spacing: 1px;
+  margin: 0 0 20px;
+}
+.lunbo-yiye > p {
+  white-space: pre-line;
+  color: #58664e;
+  font-size: 13px;
+  line-height: 2.1;
+  margin: 0 0 30px;
+}
+.lunbo-huamian {
+  color: #335c44;
+  border-top: 1px solid #b8c5ac;
+  border-bottom: 1px solid #b8c5ac;
+  position: relative;
+}
+.huamian-biaotou,
+.huamian-jiaozhu {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  color: #56684f;
+  padding: 14px 0;
+}
+.huamian-jiaozhu {
+  border-top: 1px solid #cad3bf;
+  letter-spacing: 0.5px;
+}
+.lunbo-huamian svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 290px;
+}
+.lunbo-huamian.orbit {
+  color: #4d596b;
+}
+.lunbo-huamian.timeline {
+  color: #716043;
+}
+.lunbo-huamian.tupian {
+  height: clamp(260px, 24vw, 340px);
+  display: grid;
+  place-items: center;
+}
+.lunbo-huamian img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lunbo-kongzhi {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 22px;
+  gap: 15px;
+}
+.lunbo-dingwei,
+.lunbo-yuandian,
+.lunbo-yema {
+  display: flex;
+  align-items: center;
+}
+.lunbo-dingwei {
+  gap: 24px;
+}
+.lunbo-yema {
+  gap: 10px;
+  font-size: 11px;
+  color: #5c6952;
+  font-variant-numeric: tabular-nums;
+}
+.lunbo-yema b {
+  font-size: 20px;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  color: #2c523a;
+}
+.lunbo-yema i {
+  font-style: normal;
+  opacity: 0.5;
+}
+.lunbo-yuandian {
+  gap: 10px;
+}
+.lunbo-yuandian > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 9px;
+  background: #8e9e80;
+  transition: width 200ms;
+}
+.lunbo-yuandian > span.active {
+  width: 20px;
+  background: #31563f;
+}
+.denglu-jiaozhu {
+  border-top: 1px solid #cbd5be;
+  padding-top: 17px;
+  line-height: 1.8;
+}
+@media (max-height: 820px) and (min-width: 901px) {
+  .denglu-lunbo {
+    padding-block: 25px 20px;
+  }
+  .lunbo-yiye h1 {
+    font-size: 33px;
+    margin-bottom: 13px;
+  }
+  .lunbo-meibiao {
+    margin-bottom: 12px;
+  }
+  .lunbo-yiye > p {
+    margin-bottom: 20px;
+  }
+  .lunbo-huamian svg {
+    max-height: 215px;
+  }
+}
+@media (max-width: 900px) {
+  .denglu-ye {
+    grid-template-columns: 46% 54%;
+  }
+  .denglu-zuo {
+    padding-inline: 25px;
+  }
+  .lunbo-yiye h1 {
+    font-size: 27px;
+  }
+  .huamian-biaotou > :last-child,
+  .huamian-jiaozhu > :last-child {
+    display: none;
+  }
+  .lunbo-dingwei {
+    gap: 10px;
+  }
+}
+@media (max-width: 680px) {
+  .denglu-ye {
+    display: block;
+  }
+  .denglu-zuo {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lunbo-guidao,
+  .lunbo-yuandian > span {
+    transition: none;
+  }
+}

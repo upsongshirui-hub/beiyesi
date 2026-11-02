@@ -1,0 +1,21 @@
+{
+  "name": "interactive-courseware",
+  "label": "交互课件制作技能",
+  "version": "1.4.0",
+  "updated_at": "2026-10-19",
+  "entry": "SKILL.md",
+  "references": [
+    "references/runtime-rules.md",
+    "references/interaction-catalog.md",
+    "references/decision-rules.md",
+    "references/courseware-structure.md",
+    "references/visual-style.md",
+    "references/quality-bar.md",
+    "references/evolution.md",
+    "references/reference-examples.md",
+    "references/design-patterns.json"
+  ],
+  "rules_file": "docs/interaction-authoring-rules.md",
+  "planner_module": "backend/app/interaction_planner.py",
+  "notes": "版本只影响新生成；待建渲染器的交互不得自动交付。"
+}

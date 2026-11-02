@@ -1,0 +1,115 @@
+.jilu-shaixuan {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  padding: 19px 0;
+  margin-bottom: 25px;
+  border-block: 1px solid var(--bianxian);
+  font-size: 12px;
+  color: #5a654c;
+}
+.jilu-shaixuan label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.jilu-shaixuan select {
+  font-size: 11px;
+  max-width: 330px;
+}
+.jilu-shaixuan > span {
+  margin-left: auto;
+  font-size: 11px;
+}
+.jilu-shuzi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 22px;
+  margin-bottom: 34px;
+}
+.jilu-shuzi > div {
+  padding: 23px 25px;
+  background: #f0f2e8;
+  border: 1px solid #dfe5d2;
+  border-radius: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.jilu-shuzi > div > span {
+  font-size: 12px;
+  color: #59654b;
+}
+.jilu-shuzi b {
+  font-family: Georgia, serif;
+  font-size: 40px;
+  font-weight: 400;
+  color: #4d693a;
+  line-height: 1;
+}
+.jilu-shuzi small {
+  font-size: 11px;
+  color: #5c644f;
+}
+.jilu-kecheng {
+  margin-bottom: 35px;
+  border: 1px solid #dfe6d2;
+  background: #fffdf7;
+  border-radius: 12px;
+}
+.jilu-kecheng article {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 250px 155px 130px;
+  gap: 25px;
+  align-items: center;
+  padding: 24px 27px;
+  border-bottom: 1px solid #e3e8da;
+}
+.jilu-kecheng article:last-child {
+  border: 0;
+}
+.jilu-kecheng h3 {
+  font-size: 17px;
+  font-family: "STSong", "SimSun", serif;
+  margin: 11px 0 7px;
+}
+.jilu-kecheng p {
+  font-size: 11px;
+  color: #5b654d;
+}
+.jilu-kecheng .jindu {
+  margin: 0;
+}
+.jilu-zhengquelv {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: center;
+  font-size: 11px;
+  color: #5c644f;
+  border-left: 1px solid #e0e6d3;
+}
+.jilu-zhengquelv b {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 26px;
+  color: #50683d;
+}
+.jilu-zhengquelv small {
+  font-size: 11px;
+}
+.jilu-caozuo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.jilu-caozuo .wenzi-lianjie {
+  font-size: 11px;
+}
+.jilu-kong {
+  padding: 30px;
+}
+.jilu-shijianxian {
+  padding: 0 15px;
+}

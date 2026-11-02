@@ -1,0 +1,123 @@
+.taolun-buju {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 275px;
+  gap: 30px;
+}
+.taolun-buju > aside {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.taolun-sousuo {
+  width: 100%;
+  margin-bottom: 21px;
+}
+.huati-liebiao {
+  border: 1px solid var(--bianxian);
+  background: #fdfcf5;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.huati-hang {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+  border-bottom: 1px solid var(--bianxian);
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  padding: 26px;
+}
+.huati-hang:last-child {
+  border: 0;
+}
+.huati-hang:hover {
+  background: #f1f3e8;
+}
+.huati-hang > div {
+  flex: 1;
+  min-width: 0;
+}
+.huati-hang h3 {
+  font-size: 17px;
+  margin: 15px 0 10px;
+}
+.huati-hang p {
+  font-size: 12px;
+  color: #5b654e;
+  margin-bottom: 15px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.huati-hang .fuzhu {
+  font-size: 11px;
+}
+.huifu-jishu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #58664a;
+  font-size: 11px;
+}
+.taolun-yueding {
+  border-top: 1px solid #dfe4d1;
+  padding-top: 18px;
+  font-size: 11px;
+}
+.taolun-yueding p {
+  color: #5c6450;
+  margin-top: 11px;
+}
+.huati-xiangqing {
+  padding: 27px;
+  background: #fffdf7;
+  border: 1px solid var(--bianxian);
+  border-radius: 13px;
+  margin-top: 16px;
+}
+.huati-xiangqing h2 {
+  font-size: 26px;
+  line-height: 1.6;
+  margin: 18px 0;
+}
+.huati-yonghu {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 11px;
+  margin-bottom: 20px;
+}
+.huati-xiangqing > p {
+  font-size: 14px;
+  color: #556744;
+}
+.huifu-liebiao {
+  margin: 30px 0;
+}
+.huifu-liebiao h3 {
+  font-size: 14px;
+  border-bottom: 1px solid #e0e6d2;
+  padding-bottom: 17px;
+}
+.huifu-liebiao article {
+  padding: 22px 0;
+  border-bottom: 1px solid #e0e6d2;
+}
+.huifu-liebiao strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+.huifu-liebiao time {
+  margin-left: auto;
+  font-size: 11px;
+  color: #5d6453;
+}
+.huifu-liebiao p {
+  font-size: 13px;
+  color: #566647;
+  margin: 12px 0 0 43px;
+}

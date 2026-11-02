@@ -1,0 +1,27 @@
+@import "tailwindcss";
+@import "../gongxiang/yangshi/zhuti.css";
+@import "../gongxiang/yangshi/jichu.css";
+@import "../xueshengduan/yangshi/daohang.css";
+@import "../xueshengduan/yangshi/shouye.css";
+@import "../gongxiang/kecheng/fengmian.css";
+@import "../xueshengduan/yangshi/kecheng.css";
+@import "../xueshengduan/yangshi/ketang.css";
+@import "../gongxiang/kecheng/neirong.css";
+@import "../xueshengduan/yangshi/jiewei.css";
+@import "../gongxiang/kecheng/shipin.css";
+@import "../xueshengduan/yangshi/langdu.css";
+@import "../zhujiao/yangshi.css";
+@import "../xueshengduan/yangshi/shipin.css";
+@import "../gongxiang/shiyan/yangshi.css";
+@import "../xueshengduan/yangshi/ceshi.css";
+@import "../xueshengduan/yangshi/taolun.css";
+@import "../xueshengduan/yangshi/jilu.css";
+@import "denglu.css";
+@import "dongxiao.css";
+@import "shipei.css";
+
+@import "../gongxiang/geren/yangshi.css";
+@import "../xueshengduan/yangshi/geren.css";
+@import "../xueshengduan/yangshi/fenlei.css";
+@import "../xueshengduan/yangshi/jicheng.css";
+@import "../gongxiang/yangshi/jinke.css";

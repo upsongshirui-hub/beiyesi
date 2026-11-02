@@ -1,0 +1,33 @@
+.word-course-preview{position:relative;isolation:isolate;display:flex;flex:1;flex-direction:column;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;background:var(--paper,#f6f7f2)}
+.word-course-preview>iframe{display:block;flex:1;width:100%;height:100%;min-width:0;min-height:0;border:0;background:#fff;transition:filter 1s ease}
+.word-course-extras{flex:none;max-height:75%;overflow:auto;border-bottom:1px solid var(--line,#dce3da);padding:0 20px;background:var(--surface,#fff)}
+.word-course-extras>summary{padding:12px 0;cursor:pointer;color:var(--green,#37715d);font-weight:600;font-size:14px}
+.word-course-extras>summary span{margin-left:10px;color:var(--muted,#768478);font-weight:400;font-size:12px}
+.word-course-extra-controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 14px}
+.word-course-extra-controls label{display:flex;align-items:center;gap:8px;font-size:13px}
+.word-course-extra-controls select{max-width:55vw;padding:6px 10px;border:1px solid #dce3da;border-radius:6px;background:#fff;color:inherit}
+.word-course-extra-content{max-width:1000px;margin:0 auto 18px}
+.word-course-video{margin:12px 0}
+.word-course-video video{display:block;width:100%;max-height:48vh;background:#111;border-radius:8px}
+.word-course-video figcaption{margin:6px 0;font-size:12px;color:#647368}
+.word-course-extra-content .narration-player{margin:12px 0}
+.word-course-extras{transition:filter 1s ease}
+.word-course-preview.is-word-explaining>iframe,.word-course-preview.is-word-explaining>.word-course-extras{filter:blur(6px);pointer-events:none;user-select:none}
+.word-course-explanation[hidden]{display:none}
+.word-course-explanation{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;background:rgba(22,32,36,.45);animation:word-explanation-shade 1s ease both}
+.word-course-explanation-dialog{display:flex;flex-direction:column;box-sizing:border-box;width:min(1080px,100%);max-height:100%;min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.7);border-radius:18px;background:#fff;color:#243c34;box-shadow:0 24px 80px rgba(10,24,30,.3);animation:word-explanation-appear 1s cubic-bezier(.2,.65,.25,1) both}
+.word-course-explanation-header{display:flex;flex:none;align-items:flex-start;justify-content:space-between;gap:18px;padding:18px 22px;border-bottom:1px solid #e6eae4;background:#fbfcf9}
+.word-course-explanation-header>div{min-width:0}
+.word-course-explanation-header span{display:block;margin-bottom:5px;color:#9a4368;font-size:12px;letter-spacing:.08em}
+.word-course-explanation-header h2{margin:0;font-size:18px;line-height:1.5;overflow-wrap:anywhere}
+.word-course-explanation-close{display:flex;flex:none;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid #e3e8e1;border-radius:50%;background:#fff;color:#486257;font:26px/1 sans-serif;cursor:pointer}
+.word-course-explanation-close:hover{background:#f6e9ef;color:#923d61}
+.word-course-explanation-close:focus-visible{outline:3px solid #ce8ba8;outline-offset:3px}
+.word-course-explanation-content{padding:14px 22px 20px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.word-course-explanation-content .word-course-video{margin:0 0 18px}
+.word-course-explanation-content .word-course-video video{max-height:calc(100vh - 230px);max-height:calc(100dvh - 230px)}
+.word-course-explanation-content .narration-player{margin:0}
+@keyframes word-explanation-appear{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes word-explanation-shade{from{background:rgba(22,32,36,0)}to{background:rgba(22,32,36,.45)}}
+@media(max-width:640px){.word-course-explanation{padding:10px}.word-course-explanation-dialog{border-radius:12px}.word-course-explanation-header{padding:12px 14px;gap:10px}.word-course-explanation-header h2{font-size:15px}.word-course-explanation-content{padding:10px 12px 14px}.word-course-extra-controls select{max-width:65vw}}
+@media(prefers-reduced-motion:reduce){.word-course-explanation,.word-course-explanation-dialog{animation-duration:.01ms}.word-course-preview>iframe,.word-course-extras{transition-duration:.01ms}}

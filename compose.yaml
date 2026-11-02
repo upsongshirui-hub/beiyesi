@@ -1,0 +1,47 @@
+name: bayes
+
+x-runtime-environment: &runtime-environment
+  JINKE_MODEL_TRANSPORT: dsh
+  JINKE_TOOL_TRANSPORT: dsh
+  JINKE_MEDIA_TRANSPORT: bl
+  JINKE_DSH_CONFIG_HOME: /config/dsh
+  JINKE_BL_CONFIG_HOME: /config/bailian
+  JINKE_BL_CONFIG: default
+  JINKE_WORD_PYTHON: /app/.venv/bin/python
+  JINKE_VIDEO_PYTHON: /app/.venv/bin/python
+  JINKE_WORD_RENDERER: libreoffice
+  JINKE_WORD_BROWSER_CHANNEL: chromium
+  JINKE_GENERATION_EXECUTION: worker
+
+x-platform-common: &platform-common
+  build: .
+  image: bayes:local
+  env_file:
+    - deploy/server.env
+  environment: *runtime-environment
+  volumes:
+    - ./backend/data:/app/backend/data
+    - ./deploy/config:/config
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 30s
+
+services:
+  platform:
+    <<: *platform-common
+    ports:
+      - "8000:8000"
+  generation-worker:
+    <<: *platform-common
+    environment:
+      <<: *runtime-environment
+      JINKE_PROCESS_ROLE: worker
+    command: ["python", "-B", "tools/generation_worker.py"]
+    depends_on:
+      platform:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-B", "tools/generation_worker.py", "--check"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s

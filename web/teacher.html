@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>贝叶斯 BAYES · 教师空间</title>
+  <link rel="stylesheet" href="/portal-assets/teacher.css?v=20261018-jinke47">
+  <link rel="stylesheet" href="/portal-assets/vendor/katex/katex.min.css">
+  <script defer src="/portal-assets/vendor/katex/katex.min.js"></script>
+  <link rel="stylesheet" href="/portal-assets/narration.css?v=20261018-jinke47">
+  <link rel="stylesheet" href="/portal-assets/environment.css">
+  <link rel="stylesheet" href="/portal-assets/theme-jinke.css?v=20261031-bayes-phase1">
+  <link rel="stylesheet" href="/portal-assets/word-authoring.css?v=20261021-preview-layout">
+  <link rel="stylesheet" href="/portal-assets/word-course-preview.css?v=20261022-section-explanation">
+<link rel="icon" href="/portal-assets/brand.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳至主要内容</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="教师空间导航">
+      <a class="brand" href="#dashboard" aria-label="贝叶斯教学工作台"><span class="brand-mark" aria-hidden="true"><img src="/portal-assets/brand.svg" alt="" width="40" height="40"></span><span><span class="brand-name">贝叶斯</span><span class="brand-sub">BAYES · TEACHING</span></span></a>
+      <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-label="收起导航" title="收起导航"><span aria-hidden="true">‹</span></button>
+      <div class="nav-label">教学空间</div>
+      <nav id="teaching-nav"></nav>
+      <div class="nav-label management-label">课堂管理</div>
+      <nav id="management-nav"></nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note"><strong>把一本教材<br>变成一场探索。</strong><br>让技术留在背后，让教学发生。</div>
+        <button type="button" class="nav-item" id="help-button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 8.5a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 16h.01"/></svg>使用说明</button>
+        <div class="sidebar-footer">贝叶斯 · 为每一份热爱教学的心</div>
+      </div>
+    </aside>
+    <button type="button" class="sidebar-scrim" id="sidebar-scrim" aria-label="关闭导航" hidden></button>
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="row"><button type="button" id="menu-button" class="icon-button menu-button" aria-controls="sidebar" aria-expanded="false" aria-label="打开导航"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="breadcrumb"><a href="#dashboard">教师空间</a><span>/</span><strong id="breadcrumb-page">教学工作台</strong></div></div>
+        <div class="top-right"><span class="connection-label" id="connection-label">正在连接</span><button type="button" class="profile-button" id="profile-button" title="账号设置"><span class="avatar" id="profile-avatar">师</span><span class="profile-name"><span id="profile-name">教师</span><small>教师账号</small></span></button></div>
+      </header>
+      <main class="content" id="main-content" tabindex="-1">
+        <!-- environment-banner -->
+        <div class="notice" id="message" role="status" hidden></div>
+        <div id="page-content"><div class="loading-state"><span class="loading-dot"></span>正在打开教师空间…</div></div>
+        <footer class="page-footer"><span>让知识被理解，让学习被看见。</span><span>贝叶斯 · 智能教学平台</span></footer>
+      </main>
+    </div>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-heading"><h2 id="dialog-title"></h2><button type="button" id="dialog-close" class="icon-button" aria-label="关闭对话框">×</button></div><div id="dialog-body"></div></dialog>
+  <script type="module" src="/portal-assets/teacher.js?v=20261031-bayes-phase1"></script>
+</body>
+</html>

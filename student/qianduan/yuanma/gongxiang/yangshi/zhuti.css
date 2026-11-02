@@ -1,0 +1,48 @@
+@theme inline {
+  --color-background: var(--beijing);
+  --color-foreground: var(--wenzi);
+  --color-card: var(--zhizhang);
+  --color-card-foreground: var(--wenzi);
+  --color-primary: var(--zhuse);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #edf1f0;
+  --color-secondary-foreground: #28483f;
+  --color-muted: #eef0f2;
+  --color-muted-foreground: #626b72;
+  --color-border: var(--bianxian);
+  --color-input: #d5dade;
+  --color-ring: var(--zhuse);
+  --color-destructive: #a64d39;
+  --color-popover: #ffffff;
+  --color-popover-foreground: var(--wenzi);
+  --color-accent: #edf1f0;
+  --color-accent-foreground: var(--zhuse);
+  --radius-md: 9px;
+  --radius-lg: 14px;
+}
+:root {
+  --beijing: #f6f7f2;
+  --zhizhang: #ffffff;
+  --wenzi: #24302a;
+  --zhuse: #37715d;
+  --bianxian: #e2e8de;
+  --cizi: #5f6f64;
+  --jinse: #9c5a25;
+  --danlv: #e7f1ec;
+  --danhui: #f1f3ee;
+  --jinke-soft: #e7f1ec;
+  --jinke-accent: #c97b3a;
+  --jinke-accent-soft: #f9efd8;
+  --jinke-deep: #2b5a4a;
+  --jinke-card-shadow: 0 1px 2px rgba(36,48,42,.04), 0 10px 26px -22px rgba(36,48,42,.35);
+  --dinggao: 72px;
+  --cebian: 236px;
+  font-family:
+    "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  color: var(--wenzi);
+  background: var(--beijing);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}

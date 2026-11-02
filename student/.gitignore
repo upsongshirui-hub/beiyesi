@@ -1,0 +1,5 @@
+node_modules/
+__pycache__/
+*.pyc
+yunxing_zhuangtai.json
+yunxing_zhuangtai.tmp

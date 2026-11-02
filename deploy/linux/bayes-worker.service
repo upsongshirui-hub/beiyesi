@@ -1,0 +1,27 @@
+[Unit]
+Description=Bayes independent Word and video generation worker
+After=network-online.target postgresql.service bayes-web.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bayes
+Group=bayes
+WorkingDirectory=/srv/bayes/current
+EnvironmentFile=/etc/bayes/server.env
+Environment=PYTHONPATH=/srv/bayes/current/backend
+Environment=PYTHONUTF8=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/bayes/current/.venv/bin/python -B tools/generation_worker.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=120
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

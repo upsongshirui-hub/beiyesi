@@ -1,0 +1,11 @@
+.shipin-fuchuang {
+  width: min(880px, 90vw) !important;
+  max-width: none !important;
+}
+.shipin-fuchuang video {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  background: #172d24;
+  border-radius: 9px;
+}

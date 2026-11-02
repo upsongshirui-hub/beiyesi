@@ -1,0 +1,111 @@
+.kecheng-shaixuan {
+  margin: 18px 0 28px;
+  padding-block: 8px 16px;
+  border-bottom: 1px solid var(--bianxian);
+}
+.shaixuan-hang { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-block: 8px; }
+.shaixuan-biaoqian { flex: 0 0 64px; font-size: 13px; color: var(--cizi); }
+.kecheng-shaixuan [data-slot="toggle-group"] { flex-wrap: wrap; justify-content: flex-start; gap: 6px; box-shadow: none; }
+.kecheng-shaixuan [data-slot="toggle-group-item"] { min-width: 0; flex: 0 0 auto; gap: 8px; padding: 8px 12px; height: 36px; border-radius: 6px; font-size: 13px; box-shadow: none; }
+.kecheng-shaixuan [data-slot="toggle-group-item"][data-state="on"] { background: #e4ecda; color: #264e34; }
+.shaixuan-jishu { font-size: 11px; font-variant-numeric: tabular-nums; }
+.shaixuan-xuanxiang { display: flex; flex-wrap: wrap; gap: 16px; margin-left: auto; }
+.shaixuan-xuanxiang label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--cizi); }
+.shaixuan-xuanxiang select { max-width: 220px; padding: 8px 28px 8px 10px; min-height: 36px; border: 1px solid var(--bianxian); border-radius: 6px; background: var(--beijing, #fbfaf4); color: var(--zhuse); font-size: 13px; }
+.shaixuan-tishi { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; font-size: 12px; color: var(--cizi); }
+.xueke-shaixuan {
+  margin: 24px 0 30px;
+  border: 1px solid var(--bianxian);
+  background: #fbfaf4;
+  padding: 22px 25px;
+  border-radius: 10px;
+}
+.xueke-shuoming {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.xueke-shuoming strong {
+  font-size: 13px;
+}
+.xueke-shuoming > span {
+  color: var(--cizi);
+  font-size: 11px;
+}
+.xueke-shuoming > button {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  padding: 5px 7px;
+  cursor: pointer;
+  color: var(--cizi);
+  border-radius: 5px;
+}
+.xueke-shuoming > button:hover {
+  background: #e9eddf;
+}
+.xueke-shuoming > button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.xueke-shaixuan [data-slot="toggle-group"] {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 7px;
+  box-shadow: none;
+}
+.xueke-shaixuan [data-slot="toggle-group-item"] {
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  font-size: 12px;
+  padding: 7px 15px;
+  height: 34px;
+  min-width: 0;
+  flex: 0 0 auto;
+  background: transparent;
+  box-shadow: none;
+}
+.xueke-shaixuan [data-state="on"] {
+  background: #e4ecda !important;
+  color: #264e34;
+  border-color: #c9d6bb !important;
+}
+.xueke-shaixuan [data-slot="toggle-group-item"]:hover {
+  background: #edf0e6;
+}
+.xueke-fangxiang {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding-top: 15px;
+  margin-top: 16px;
+  border-top: 1px solid var(--bianxian);
+}
+.xueke-fangxiang > span {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding-block: 10px;
+  color: var(--cizi);
+}
+.xueke-cuowu {
+  font-size: 12px;
+  color: #88543d;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 680px) {
+  .xueke-shaixuan {
+    padding: 18px;
+  }
+  .xueke-shuoming > span {
+    display: none;
+  }
+  .xueke-fangxiang {
+    display: block;
+  }
+}

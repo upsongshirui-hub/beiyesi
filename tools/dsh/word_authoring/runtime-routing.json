@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "enabled": true,
+  "activated_at": "2026-10-21T14:46:03.908410+00:00",
+  "legacy_jobs": [
+    "wa_2e2e9208a40f4742a83e93f84b2245cf",
+    "wa_4c3be661e605429a956dc43e3865987d",
+    "wa_6ccf2f7d31ff4f84be6690d91ae77187",
+    "wa_f6040a927a7e4973888b90fb70028977"
+  ]
+}

@@ -1,0 +1,86 @@
+.dinglan {
+  height: var(--dinggao);
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding: 0 40px;
+  border-bottom: 1px solid var(--bianxian);
+  background: #fffffff5;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  backdrop-filter: blur(12px);
+}
+.dinglan nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  margin: auto;
+}
+.dinglan nav a {
+  padding: 24px 17px 21px;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  transition: background 0.18s;
+}
+.dinglan nav a.active {
+  background: transparent;
+  color: var(--zhuse);
+  border-bottom-color: var(--zhuse);
+  font-weight: 600;
+}
+.dinglan nav a:hover {
+  background: #f3f5f4;
+}
+.dinglan-you {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.sousuo-rukou {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #5e6359;
+  font-size: 11px;
+  margin-right: 16px;
+}
+.yonghu-ming {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ye-rongqi {
+  max-width: 1320px;
+  padding: 38px 40px 70px;
+  margin: auto;
+  animation: jinru 0.35s ease-out;
+}
+.yemei {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 30px;
+}
+.yemei :is(h1, h2) {
+  font-size: 28px;
+  letter-spacing: 0;
+  margin-top: 9px;
+  color: var(--wenzi);
+  line-height: 1.45;
+}
+.yemei p {
+  font-size: 13px;
+  color: var(--cizi);
+  margin-top: 8px;
+}
+.riqi {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--cizi);
+  font-size: 12px;
+}

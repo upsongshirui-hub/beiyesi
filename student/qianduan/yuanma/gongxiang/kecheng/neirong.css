@@ -1,0 +1,76 @@
+.zhishi-jie {
+  padding-top: 12px;
+  margin-bottom: 48px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--bianxian);
+}
+.zhishi-yemei {
+  position: relative;
+  margin-bottom: 24px;
+}
+.zhishi-bianhao {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #6b6140;
+  background: #edead9;
+  border-radius: 4px;
+  padding: 5px 9px;
+}
+.zhishi-shichang {
+  float: right;
+  font-size: 11px;
+  color: #5d6454;
+  padding-top: 5px;
+}
+.zhishi-yemei h1 {
+  font-size: 31px;
+  line-height: 1.55;
+  letter-spacing: 0.5px;
+  margin: 19px 0 12px;
+  color: #2d4230;
+}
+.zhishi-yemei h2 {
+  font-family: inherit;
+  font-size: 15px;
+  color: #5c6453;
+  font-weight: 400;
+}
+.jiaocai-kuai {
+  scroll-margin-top: 160px;
+  margin: 19px 0;
+  border-radius: 7px;
+  transition:
+    background 0.25s,
+    box-shadow 0.25s;
+}
+.kuai-text,
+.kuai-formula {
+  cursor: text;
+}
+.jiaocai-kuai.zhengzai-langdu {
+  background: #ecf0de;
+  box-shadow:
+    -4px 0 #8c9f69,
+    0 0 0 8px #ecf0de;
+}
+.jiaocai-zhengwen {
+  font-size: 17px;
+  line-height: 2.05;
+  letter-spacing: 0.15px;
+  color: #46533f;
+}
+.gongshi {
+  font-size: 19px;
+  padding: 4px 0;
+  overflow: auto;
+}
+.gongshi .katex-display {
+  margin: 0.5em 0;
+  text-align: left;
+}
+.gongshi-shuoming {
+  font-size: 11px;
+  color: #5f6355;
+  line-height: 1.8;
+  margin-bottom: 22px;
+}

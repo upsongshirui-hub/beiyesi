@@ -1,0 +1,4 @@
+interface:
+  display_name: "津课工程验证"
+  short_description: "按功能选择隔离测试和浏览器验收，限定津课改动范围并保存可复查证据。"
+  default_prompt: "使用 $jinke-engineering 分析津课本次改动范围，完成相关检查并汇报实际验证结果。"

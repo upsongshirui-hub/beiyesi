@@ -1,0 +1,73 @@
+{
+  "capabilities": {
+    "doc.parse.docx": "1",
+    "doc.parse.pdf": "1",
+    "doc.parse.pdf.ocr": "0",
+    "eval.python": "1",
+    "lesson.draft": "1",
+    "lesson.plan": "1",
+    "lesson.review": "1",
+    "math.omml_latex": "1",
+    "media.tts": "1",
+    "media.video": "0",
+    "qmd.design": "1"
+  },
+  "corpus_digest": "af7b78cefc98b094d57cd208d19e477b8d65d2fb9d661bfb4aa3832821256e91",
+  "fixtures": {
+    "mixed-scan.pdf": {
+      "blocks": 1,
+      "ocr_required_pages": [
+        2
+      ],
+      "pages": 2,
+      "warnings": 2
+    },
+    "textbook-chapter.docx": {
+      "narration": {
+        "characters": 114,
+        "estimated_seconds": 25.0,
+        "plan_keys": [
+          "assumptions",
+          "cost",
+          "estimated_minutes",
+          "estimated_seconds",
+          "sections",
+          "selected_count",
+          "skipped_sections",
+          "total_characters",
+          "will_generate"
+        ],
+        "sections": 2,
+        "total_characters": 114
+      },
+      "qmd": {
+        "blocks": 9,
+        "by_type": {
+          "formula": 1,
+          "heading": 2,
+          "paragraph": 5,
+          "table": 1
+        },
+        "characters": 5980,
+        "directory_nodes": 2,
+        "formulas": 1,
+        "formulas_with_latex": 1,
+        "headings": 2,
+        "tables": 1
+      },
+      "resources": {
+        "by_template": {
+          "forecast-lab-v1": 1
+        },
+        "capability_gaps": 0,
+        "items": 1
+      },
+      "source": {
+        "blocks": 9,
+        "directory_nodes": 2,
+        "formulas_with_latex": 1,
+        "warnings": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# Replace this hostname; DNS must already point to the server.
+# Only Caddy listens on public 80/443. Uvicorn stays on loopback.
+teach.example.com {
+    request_body {
+        max_size 60MB
+    }
+    reverse_proxy 127.0.0.1:8000
+}

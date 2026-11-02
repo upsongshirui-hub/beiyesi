@@ -1,0 +1,193 @@
+.geren-rukou {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 9px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 24px;
+}
+.geren-rukou:hover,
+.geren-rukou:focus-visible {
+  background: #edf1e5;
+  border-color: #dbe3d0;
+}
+.geren-rukou .yonghu-ming {
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.geren-ye {
+  max-width: 1240px;
+  padding-bottom: 70px;
+}
+.geren-yetou {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 34px;
+}
+.geren-yetou h1 {
+  font-size: 32px;
+  margin: 12px 0 10px;
+  letter-spacing: 2px;
+}
+.geren-yetou p {
+  font-size: 13px;
+  color: var(--cizi);
+  line-height: 1.8;
+}
+.geren-buju {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+.geren-mingpian {
+  padding: 18px 20px 25px;
+}
+.geren-mingpian .geren-touxiang {
+  width: 68px;
+  height: 68px;
+}
+.geren-mingpian .geren-touxiang svg {
+  width: 34px;
+  height: 34px;
+}
+.geren-mingpian h2 {
+  font-size: 21px;
+  margin: 15px 0 6px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.geren-mingpian > span:last-child {
+  font-size: 11px;
+  color: var(--cizi);
+}
+.geren-cebian nav {
+  display: grid;
+  gap: 5px;
+}
+.geren-cebian nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 20px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.geren-cebian nav a > :last-child {
+  margin-left: auto;
+}
+.geren-cebian nav a.active {
+  background: #315640;
+  color: #fffdf6;
+}
+.geren-cebian nav a:not(.active):hover {
+  background: #eaeee2;
+}
+.geren-zhu {
+  min-width: 0;
+  background: var(--zhizhang);
+  border: 1px solid var(--bianxian);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.geren-neirong {
+  padding: 32px;
+}
+.geren-zhujiao-shezhi h2 { font-size: 25px; margin-bottom: 28px; }
+.geren-zhujiao-shezhi h3 { font-size: 18px; margin-bottom: 10px; }
+.geren-zhujiao-shezhi p { font-size: 13px; color: var(--cizi); line-height: 1.8; }
+.zhujiao-dongxiao-shezhi { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0 24px; font-size: 14px; }
+.zhujiao-dongxiao-shezhi input { margin-top: 4px; accent-color: var(--zhuse); }
+.zhujiao-dongxiao-shezhi .fuzhu { display: block; margin-top: 6px; line-height: 1.8; font-size: 12px; }
+.geren-neirong .yemei {
+  margin-bottom: 28px;
+  gap: 20px;
+}
+.geren-neirong .yemei h2 {
+  font-size: 25px;
+}
+.geren-neirong .banji-wangge,
+.geren-neirong .kecheng-wangge {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.geren-neirong .banji-wangge > [data-slot="empty"] {
+  grid-column: 1 / -1;
+}
+.geren-neirong .jilu-shaixuan {
+  flex-wrap: wrap;
+  gap: 16px 24px;
+}
+.geren-neirong .jilu-shaixuan > span {
+  margin-left: 0;
+  flex-basis: 100%;
+}
+.geren-neirong .jilu-shuzi {
+  gap: 12px;
+}
+.geren-neirong .jilu-shuzi > div {
+  padding: 20px 16px;
+}
+.geren-neirong .jilu-kecheng article {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  padding: 24px;
+  gap: 20px;
+}
+.geren-neirong .jilu-zhengquelv {
+  align-items: flex-start;
+  border: 0;
+}
+.geren-neirong .jilu-caozuo {
+  align-items: flex-end;
+}
+@media (max-width: 1050px) {
+  .geren-neirong {
+    padding: 24px;
+  }
+  .geren-neirong .banji-wangge,
+  .geren-neirong .kecheng-wangge,
+  .geren-neirong .jilu-kecheng article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+:root[data-reduce-motion="true"] *,
+:root[data-reduce-motion="true"] *::before,
+:root[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (max-width: 1050px) {
+  .geren-buju {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 22px;
+  }
+}
+@media (max-width: 760px) {
+  .geren-buju {
+    grid-template-columns: 1fr;
+  }
+  .geren-mingpian {
+    display: none;
+  }
+  .geren-cebian nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .geren-cebian nav a {
+    padding: 12px 16px;
+  }
+  .geren-cebian nav a > :last-child {
+    display: none;
+  }
+  .geren-yetou {
+    align-items: flex-start;
+  }
+  .geren-yetou > a {
+    display: none;
+  }
+}

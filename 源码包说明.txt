@@ -1,0 +1,5 @@
+这是当前项目的源码包。
+解压后从 start_platform.cmd 启动；新电脑需安装 Python、Node，并准备依赖及 DSH/百炼配置。
+包内保留 backend/.env.example，实际账号配置需在运行电脑上设置。
+为避免测试目录权限错误，未包含 artifacts、临时目录、缓存、虚拟环境及 node_modules。
+未包含实际账号数据库、课程/视频数据、本地密钥或 .env；此包不能代替课程数据备份。

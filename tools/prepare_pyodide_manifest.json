@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "version": "0.27.7",
+  "license_note": "Pyodide MPL-2.0; bundled Python and packages retain their own licenses in upstream artifacts and wheels. See docs/Linux容器构建.md.",
+  "files": [
+    {
+      "path": "contourpy-1.3.0-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "bytes": 112207,
+      "sha256": "f6ca0437a039c40691be53ff5bd3c9774868add8d5c2d032167495c6ff1f1c4b",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/contourpy-1.3.0-cp312-cp312-pyodide_2024_0_wasm32.whl"
+    },
+    {
+      "path": "cycler-0.12.1-py3-none-any.whl",
+      "bytes": 8321,
+      "sha256": "e33687b4269fe3eda13c2d38006f9a5daa602c95f5c4f8d0576aff0717d001a6",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/cycler-0.12.1-py3-none-any.whl"
+    },
+    {
+      "path": "decorator-5.1.1-py3-none-any.whl",
+      "bytes": 9073,
+      "sha256": "54f90d6b6745fbb89eb7a1d36252862cda4ca111a945930adf6c3c927e17a1e8",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/decorator-5.1.1-py3-none-any.whl"
+    },
+    {
+      "path": "fonttools-4.51.0-py3-none-any.whl",
+      "bytes": 1073094,
+      "sha256": "0c9a46b9246333de02d0fe02c0580840d7136744121f256a870218ed7482b607",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/fonttools-4.51.0-py3-none-any.whl"
+    },
+    {
+      "path": "joblib-1.4.0-py3-none-any.whl",
+      "bytes": 175298,
+      "sha256": "c4a3bb8273356564230296537aae1c175e8fcc6bd998af6b9ab1be74e2d141b6",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/joblib-1.4.0-py3-none-any.whl"
+    },
+    {
+      "path": "kiwisolver-1.4.5-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "bytes": 35233,
+      "sha256": "d7652d88b3390d9d1d0175d6c79da675b42bac2cd748cc9b5766a3235da4b762",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/kiwisolver-1.4.5-cp312-cp312-pyodide_2024_0_wasm32.whl"
+    },
+    {
+      "path": "matplotlib-3.8.4-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "bytes": 6714844,
+      "sha256": "50d4641b32e84ecb0a2c271728d4be73b1e0a0f5f29aa7dd6ea280f888b91340",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/matplotlib-3.8.4-cp312-cp312-pyodide_2024_0_wasm32.whl"
+    },
+    {
+      "path": "matplotlib_pyodide-0.2.3-py3-none-any.whl",
+      "bytes": 26183,
+      "sha256": "070d6244e7ae44f8753d3a78cf5c30f93c8d781e620991af848dcfd44112839f",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/matplotlib_pyodide-0.2.3-py3-none-any.whl"
+    },
+    {
+      "path": "networkx-3.4.2-py3-none-any.whl",
+      "bytes": 1028953,
+      "sha256": "fc86ae678fdbab25783d543290dfd2fea8f9cc5161cdb4e61ce2687de57665bb",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/networkx-3.4.2-py3-none-any.whl"
+    },
+    {
+      "path": "numpy-2.0.2-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "bytes": 3061133,
+      "sha256": "ebb61241d962b98b21597d7ce43b67668a6d5bab3acec4fbe958657320d7cd08",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/numpy-2.0.2-cp312-cp312-pyodide_2024_0_wasm32.whl"
+    },
+    {
+      "path": "openblas-0.3.26.zip",
+      "bytes": 6117592,
+      "sha256": "787ea9a8a5cd160204388d03324b3b7ce5c9aea14b5680cec987f837e76c5198",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/openblas-0.3.26.zip"
+    },
+    {
+      "path": "packaging-24.2-py3-none-any.whl",
+      "bytes": 71930,
+      "sha256": "fbf6a5ace596eb8e28fe0089ecfc0bca2eb3930563e9ca06acb98ea5302b99f7",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/packaging-24.2-py3-none-any.whl"
+    },
+    {
+      "path": "pandas-2.2.3-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "bytes": 5707178,
+      "sha256": "5502f0f94f93a482b851d0b8ca43be692c1b8d20215a168313656847ff74d63a",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pandas-2.2.3-cp312-cp312-pyodide_2024_0_wasm32.whl"
+    },
+    {
+      "path": "pillow-10.2.0-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "bytes": 987254,
+      "sha256": "43eab147a9355385a99eeac18fb577d4af2fe4bd0bbd23d3ba3ddb92e72c2815",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pillow-10.2.0-cp312-cp312-pyodide_2024_0_wasm32.whl"
+    },
+    {
+      "path": "pyodide-lock.json",
+      "bytes": 112205,
+      "sha256": "9c45b916001a750f4102fc287494f3eab215909c7535c626a20db80fd6333e2c",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide-lock.json"
+    },
+    {
+      "path": "pyodide.asm.js",
+      "bytes": 1255688,
+      "sha256": "6b4c90de5b7172873f04f21884d0e9d2274e305fe32116558fe3e4fbe3618d51",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.asm.js"
+    },
+    {
+      "path": "pyodide.asm.wasm",
+      "bytes": 10105545,
+      "sha256": "a50dd1843f805a0b7c45b61037ee0d7b26dfe85efe0e18ef95a34ad24e401f5f",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.asm.wasm"
+    },
+    {
+      "path": "pyodide.js",
+      "bytes": 14913,
+      "sha256": "b4cb23a53aba19c221659b9fb40a2f18281d685691dc06647fb0afd0681baf98",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"
+    },
+    {
+      "path": "pyparsing-3.1.2-py3-none-any.whl",
+      "bytes": 103246,
+      "sha256": "9070866557845375d8180e9236021fdecb2b93be75a7c8de48841f1465133a60",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyparsing-3.1.2-py3-none-any.whl"
+    },
+    {
+      "path": "python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+      "bytes": 229892,
+      "sha256": "02811ea3714f6697d639c07dc5ec63f5774dc7a688e4e1cbbe9beb2f33c3e6c9",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/python_dateutil-2.9.0.post0-py2.py3-none-any.whl"
+    },
+    {
+      "path": "python_stdlib.zip",
+      "bytes": 2360737,
+      "sha256": "16611534726e5d8ac2bd8f926410b2dcb8d6f49aa24913463533b457a2115c16",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/python_stdlib.zip"
+    },
+    {
+      "path": "pytz-2024.1-py2.py3-none-any.whl",
+      "bytes": 505474,
+      "sha256": "fcfc168155da8d19057b17bee735fef71dc3a39f1dccd83514e16ecc6abaddc4",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pytz-2024.1-py2.py3-none-any.whl"
+    },
+    {
+      "path": "scikit_learn-1.6.1-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "bytes": 6275104,
+      "sha256": "022fe0061765894279b4ae1035e40da2cb436efa51d408f8e6214aacad0c631b",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/scikit_learn-1.6.1-cp312-cp312-pyodide_2024_0_wasm32.whl"
+    },
+    {
+      "path": "scipy-1.14.1-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "bytes": 13477451,
+      "sha256": "997c50a61564a8ce6a56ea98a42e7f4427e5eb98475a73233e83df6a184f415c",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/scipy-1.14.1-cp312-cp312-pyodide_2024_0_wasm32.whl"
+    },
+    {
+      "path": "setuptools-69.5.1-py3-none-any.whl",
+      "bytes": 843222,
+      "sha256": "6a44af4c5bbd6ae019fbe5fe52e6f3bff3b02ee6cbc543ebdf89d113b1c88c87",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/setuptools-69.5.1-py3-none-any.whl"
+    },
+    {
+      "path": "six-1.16.0-py2.py3-none-any.whl",
+      "bytes": 11053,
+      "sha256": "f61235bc3a15086f0369585e5071ae9ba0bd244a111d12b37f683862e6850c0a",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/six-1.16.0-py2.py3-none-any.whl"
+    },
+    {
+      "path": "threadpoolctl-3.5.0-py3-none-any.whl",
+      "bytes": 18414,
+      "sha256": "c463e5400524d9edd309fc100f362d774207d1e51321b92b258403ee6c3ba49c",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/threadpoolctl-3.5.0-py3-none-any.whl"
+    },
+    {
+      "path": "PYODIDE-LICENSE.txt",
+      "bytes": 16725,
+      "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+      "url": "https://raw.githubusercontent.com/pyodide/pyodide/0.27.7/LICENSE"
+    }
+  ]
+}

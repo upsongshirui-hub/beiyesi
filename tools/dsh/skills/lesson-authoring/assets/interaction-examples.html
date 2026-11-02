@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交互课件实现示例</title>
+<style>
+body{font:16px/1.65 system-ui,sans-serif;max-width:920px;margin:40px auto;padding:0 24px;color:#252525;background:#faf9f6}
+h1{font-size:28px}h2{font-size:21px;margin-top:0}p{margin:8px 0}section{border-top:1px solid #d5d0c6;padding:26px 0;margin-top:24px}
+.experiment{display:grid;grid-template-columns:1fr 1fr;gap:24px}.controls label{display:block;margin:10px 0}
+svg{width:100%;height:240px;background:#fff}svg text{font:12px system-ui}#vector-chart{touch-action:none}circle[data-vector]{cursor:grab}
+textarea{box-sizing:border-box;width:100%;height:80px;padding:10px;font:inherit}button{margin:4px 6px 4px 0;padding:7px 12px;border:1px solid #aaa;background:white;border-radius:4px;cursor:pointer}
+button:disabled{cursor:default;opacity:.5}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #176b87;outline-offset:2px}
+input[type=number]{width:60px;padding:4px}output{font-variant-numeric:tabular-nums}.hint{color:#62615c;font-size:14px}details{margin-top:12px}summary{cursor:pointer}button[aria-pressed=true]{outline:2px solid #176b87}
+</style></head><body>
+<h1>让操作带来可解释的变化</h1><p class="hint">三个可复用的教学交互示例：改输入、看结果，再展开计算过程。示例数据用于说明机制。</p>
+<section id="demand-example"><h2>01 · 改价格，观察需求与收入</h2>
+<div class="experiment"><div class="controls"><p>简化需求模型 Q = max(0, 120 − bP)。假设其他条件不变。</p>
+<label>价格 P（元） <input id="demand-price" type="range" min="0" max="150" value="35"> <output id="demand-price-value">35</output></label>
+<label>需求斜率 b <input id="demand-slope" type="range" min="0.8" max="2" step="0.1" value="1.4"> <output id="demand-slope-value">1.4</output></label>
+<button id="demand-preset">试试需求降为零</button><button id="demand-reset">重置</button></div>
+<svg id="demand-chart" viewBox="0 0 470 225" role="img" aria-label="横轴价格、纵轴需求量；红点表示当前选择"></svg></div>
+<p id="demand-output" aria-live="polite"></p><p id="demand-feedback" class="hint"></p>
+<details><summary>查看计算过程</summary><ol id="demand-trace"></ol></details></section>
+<section id="vector-example"><h2>02 · 拖动向量，观察方向相似度</h2>
+<div class="experiment"><div><p>拖动 A、B 端点，或输入坐标。把 A 改为 (0, 0)，观察为什么不能计算夹角。</p>
+<p>A：<label>x <input id="a-x" type="number" step="any" value="2"></label> <label>y <input id="a-y" type="number" step="any" value="3"></label></p>
+<p>B：<label>x <input id="b-x" type="number" step="any" value="4"></label> <label>y <input id="b-y" type="number" step="any" value="1"></label></p>
+<button id="vector-reset">重置</button><p class="hint">画布范围 x∈[−6,6]、y∈[−5,5]；二维几何示意。</p></div>
+<svg id="vector-chart" viewBox="0 0 430 220" role="img" aria-label="两个可拖动的二维向量，也可用坐标输入操作"></svg></div>
+<p id="vector-output" aria-live="polite"></p><details><summary>查看计算过程</summary><ol id="vector-trace"></ol></details></section>
+<section id="tfidf-example"><h2>03 · 改语料，逐步查看词权重</h2>
+<label for="tfidf-input">每行一篇文档，用空格分词；空行忽略。TF 为词频比例，IDF 使用自然对数；此处不做向量归一化。</label>
+<textarea id="tfidf-input">网络 平台 网络
+平台 课程</textarea>
+<label><input id="tfidf-smoothing" type="checkbox" checked> 使用平滑 IDF</label><button id="tfidf-reset">重置</button>
+<p class="hint">点击格子查看计算；颜色越深表示本次结果中的权重越大。</p><div id="tfidf-output"></div>
+<p id="tfidf-trace" aria-live="polite"></p><button id="tfidf-prev">上一步</button><button id="tfidf-next">下一步</button></section>
+<script type="module" src="./interaction-examples.mjs"></script></body></html>

@@ -1,0 +1,180 @@
+/* 津课老师（AI 助教）样式。沿用原助教的位置与展开方式，在其基础上增强。 */
+
+/* ---------- 形象与动作 ---------- */
+.aiz-xingxiang { position: relative; display: inline-flex; flex-direction: column; align-items: center; }
+.aiz-xingxiang .zhujiao-touxiang { transition: width 280ms ease, height 280ms ease; }
+.aiz-large .zhujiao-touxiang { width: 124px; height: 150px; }
+.aiz-medium .zhujiao-touxiang { width: 64px; height: 78px; }
+.aiz-small .zhujiao-touxiang { width: 44px; height: 54px; }
+.zhujiao-huanqi .aiz-large .zhujiao-touxiang { width: 124px; height: 150px; }
+.aiz-shenti { display: block; transform-origin: 50% 95%; }
+.aiz-xingxiang[data-action="nod"] .aiz-shenti { animation: aiz-diantou 0.9s ease-in-out; }
+.aiz-xingxiang[data-action="wave"] .aiz-shenti { animation: aiz-huishou 1.3s ease-in-out; }
+.aiz-xingxiang[data-action="lean"] .aiz-shenti { animation: aiz-qianqing 1.2s ease-in-out; }
+.aiz-xingxiang[data-action="hop"] .aiz-shenti { animation: aiz-queyue 0.9s ease-in-out; }
+.aiz-xingxiang[data-action="tilt"] .aiz-shenti { animation: aiz-waitou 1.1s ease-in-out; }
+.aiz-xingxiang[data-action="point"] .aiz-shenti { animation: aiz-zhixiang 1.6s ease-in-out; }
+@keyframes aiz-diantou { 30% { transform: translateY(1px) scale(0.99); } 60% { transform: translateY(-1px); } }
+@keyframes aiz-huishou { 20%, 60% { transform: translateY(-1px); } 40%, 80% { transform: translateY(1px); } }
+@keyframes aiz-qianqing { 40%, 70% { transform: translateY(1px) scale(1.01); } }
+@keyframes aiz-queyue { 35% { transform: translateY(-3px); } 65% { transform: translateY(0) scale(0.995); } }
+@keyframes aiz-waitou { 30%, 70% { transform: translateY(-1px) rotate(-1.5deg); } }
+@keyframes aiz-zhixiang { 20%, 75% { transform: translateX(-2px); } }
+
+.aiz-qipao {
+  position: absolute; bottom: calc(100% + 4px); right: 50%; z-index: 2;
+  max-width: 230px; width: max-content; padding: 7px 11px;
+  font-size: 12px; line-height: 1.7; color: #3f5638; text-align: left; white-space: normal;
+  background: #fff; border: 1px solid #dfe5d4; border-radius: 10px 10px 2px 10px;
+  box-shadow: 0 4px 14px #2b412a14; animation: aiz-fuxian 240ms ease-out;
+}
+.aiz-wutai .aiz-qipao { display: none; }
+@keyframes aiz-fuxian { from { opacity: 0; transform: translateY(4px); } }
+
+.aiz-sikao { position: absolute; top: 4px; right: -6px; display: flex; gap: 3px; z-index: 2; }
+.aiz-sikao i { width: 6px; height: 6px; border-radius: 50%; background: #8aa274; animation: aiz-tiaodong 1.2s infinite ease-in-out; }
+.aiz-sikao i:nth-child(2) { animation-delay: 0.15s; }
+.aiz-sikao i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes aiz-tiaodong { 0%, 80%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+
+.aiz-caidai { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.aiz-caidai i { position: absolute; top: 30%; left: 50%; width: 6px; height: 9px; border-radius: 2px; opacity: 0; animation: aiz-sahua 1.4s ease-out forwards; }
+.aiz-caidai i:nth-child(odd) { background: #c9a75a; }
+.aiz-caidai i:nth-child(even) { background: #7f9f6c; }
+.aiz-caidai i:nth-child(1) { --x: -50px; --y: -40px; }
+.aiz-caidai i:nth-child(2) { --x: 46px; --y: -46px; animation-delay: 0.05s; }
+.aiz-caidai i:nth-child(3) { --x: -34px; --y: -64px; animation-delay: 0.1s; }
+.aiz-caidai i:nth-child(4) { --x: 30px; --y: -70px; animation-delay: 0.12s; }
+.aiz-caidai i:nth-child(5) { --x: -60px; --y: -10px; animation-delay: 0.16s; }
+.aiz-caidai i:nth-child(6) { --x: 58px; --y: -14px; animation-delay: 0.2s; }
+.aiz-caidai i:nth-child(7) { --x: -12px; --y: -80px; animation-delay: 0.22s; }
+.aiz-caidai i:nth-child(8) { --x: 14px; --y: -78px; animation-delay: 0.26s; }
+@keyframes aiz-sahua { 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(220deg); } }
+
+.aiz-shenti { position: relative; }
+.aiz-wutai .zhujiao-dongzuo, .zhujiao-huanqi .zhujiao-dongzuo { position: relative; }
+.aiz-shengbo { display: flex; align-items: center; gap: 2px; height: 14px; margin-top: 2px; }
+.aiz-shengbo i { width: 3px; height: 14px; border-radius: 2px; background: #6d8d5a; transform-origin: center; transition: transform 80ms linear; }
+
+/* ---------- 收起状态 ---------- */
+.aiz-huanqi:has(.aiz-qipao) > span:first-child { opacity: 0; }
+
+/* ---------- 展开面板 ---------- */
+.ketang-buju.aiz-classroom .aiz-mianban {
+  position: fixed; top: var(--dinggao); right: max(0px, calc((100vw - 1680px) / 2));
+  width: min(var(--tutor-width, 380px), calc(100vw - 24px));
+  height: calc(100dvh - var(--dinggao));
+}
+.aiz-kuandu-bing {
+  position: absolute; top: 0; bottom: 0; left: 0; z-index: 5; width: 9px;
+  cursor: col-resize; touch-action: none; background: transparent;
+}
+.aiz-kuandu-bing:hover, .aiz-kuandu-bing:focus-visible { outline: none; background: #78956888; }
+.aiz-kuandu-bing::after { content: ""; position: absolute; top: 46%; left: 3px; height: 42px; width: 3px; border-radius: 2px; background: #8fa384; }
+.ketang-buju.aiz-classroom .langdu-tiao.cebian-dakai { right: calc(var(--tutor-width, 380px) + 25px); }
+.aiz-tou { display: flex; align-items: flex-end; gap: 12px; padding: 14px 14px 10px; background: linear-gradient(180deg, #f3f6ee, #fff); }
+.aiz-wutai { flex: none; display: flex; justify-content: center; min-width: 70px; }
+.aiz-mingpai { flex: 1; min-width: 0; padding-bottom: 6px; }
+.aiz-mingpai h2 { font-size: 18px; font-weight: 500; font-family: inherit; }
+.aiz-mingpai > span { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: #5b6452; }
+.aiz-mingpai > span i { width: 7px; height: 7px; border-radius: 50%; background: #6d935d; flex: none; }
+.aiz-mingpai > span i[data-state="busy"] { background: #c9a75a; animation: aiz-tiaodong 1.2s infinite; }
+.aiz-mingpai > span i[data-state="speaking"] { background: #4f8bb0; }
+.aiz-mingpai > span i[data-state="off"] { background: #b9b9b0; }
+.aiz-gongju { display: flex; gap: 2px; margin-top: 8px; }
+
+.aiz-zimu {
+  display: flex; align-items: flex-start; gap: 7px; margin: 0 14px 8px; padding: 8px 10px;
+  font-size: 13px; line-height: 1.7; color: #f4f7ef; background: #2f4436e6; border-radius: 8px;
+}
+.aiz-zimu svg { flex: none; margin-top: 4px; }
+.aiz-zimu button { margin-left: auto; flex: none; color: inherit; opacity: 0.8; padding: 3px; }
+.aiz-zimu button:hover { opacity: 1; background: #ffffff1a; }
+
+.aiz-tishi { color: #8a5a2b !important; background: #fff6e4; padding: 8px 10px; border-radius: 6px; font-size: 12px !important; }
+.zhujiao-jianyi button:disabled { opacity: 0.6; }
+
+.aiz-tuozhan { margin-top: 12px; padding: 10px 12px; border-left: 3px solid #c9a75a; background: #fcf8ee; border-radius: 0 8px 8px 0; font-size: 14px; color: #5c5233; }
+.aiz-tuozhan strong { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: #8a6a26; margin-bottom: 4px; }
+.aiz-yinyong { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.aiz-yinyong-title { flex: 0 0 100%; font-size: 11px; color: #697460; }
+.aiz-yinyong .yinyong { margin-top: 0; }
+.aiz-yinyong .yinyong:focus-visible { outline: 2px solid #b78c37; outline-offset: 2px; }
+.aiz-tuozhan { border-left-color: #b78c37; background: #fbf7ea; }
+.aiz-jujue .xiaoxi-neirong { color: #7a6744 !important; }
+.aiz-xuanzhong { display: flex; gap: 5px; margin: 0 0 6px auto; max-width: 92%; padding: 6px 9px; font-size: 12px; line-height: 1.7; color: #67725c; background: #f5f6f0; border-left: 3px solid #a8b994; border-radius: 0 6px 6px 0; }
+.aiz-xuanzhong svg { flex: none; margin-top: 4px; }
+.aiz-daifasong span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aiz-anniu { display: flex; align-items: center; gap: 4px; }
+.zhujiao-zhuiwen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.zhujiao-zhuiwen::before { content: "继续学习"; flex: 0 0 100%; font-size: 11px; color: #77816f; }
+.zhujiao-zhuiwen button { padding: 5px 9px; font-size: 12px; color: #58684e; border: 1px solid #dfe5d6; border-radius: 14px; background: #fafbf8; }
+.zhujiao-zhuiwen button:hover { border-color: #a6b798; background: #f1f5ea; }
+
+/* ---------- 设置 ---------- */
+.aiz-shezhi { display: flex; flex-direction: column; gap: 16px; font-size: 13px; }
+.aiz-shezhi fieldset { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 0; margin: 0; }
+.aiz-shezhi legend { font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+.aiz-shezhi fieldset label { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid #e3e7da; border-radius: 7px; cursor: pointer; }
+.aiz-shezhi fieldset label:has(input:checked) { border-color: #96ac87; background: #f1f5ea; }
+.aiz-shezhi fieldset label.aiz-bukeyong { opacity: 0.55; cursor: not-allowed; }
+.aiz-shezhi fieldset strong { display: block; font-weight: 500; }
+.aiz-shezhi small { display: block; font-size: 11px; color: #6a7262; }
+.aiz-shezhi input { accent-color: var(--zhuse); margin-top: 3px; }
+.aiz-yusu { display: flex; flex-direction: column; gap: 6px; }
+.aiz-kaiguan { display: flex; flex-direction: column; gap: 8px; }
+.aiz-kaiguan label { display: flex; gap: 8px; align-items: center; }
+.aiz-shiting { align-self: flex-start; padding: 7px 12px; font-size: 12px; border: 1px solid var(--bianxian); border-radius: 6px; color: var(--zhuse); }
+.aiz-shezhi .zhujiao-xingxiang-xuanze { padding: 0; }
+.aiz-shezhi .zhujiao-xingxiang-xuanze button { padding: 12px 16px; }
+.aiz-shezhi .zhujiao-xingxiang-xuanze .zhujiao-touxiang { width: 70px; height: 86px; }
+
+/* ---------- 选中文字“问老师” ---------- */
+.aiz-xuanqu {
+  position: fixed; z-index: 60; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px;
+  font-size: 13px; color: #fff; background: var(--zhuse); border-radius: 18px;
+  box-shadow: 0 6px 18px #1f382a33; animation: aiz-fuxian 160ms ease-out;
+}
+.aiz-xuanqu:focus-visible { outline: 2px solid #c9a75a; outline-offset: 2px; }
+
+/* ---------- 引用定位高亮 ---------- */
+.aiz-gaoliang { animation: aiz-shanguang 2.4s ease-out; border-radius: 6px; }
+@keyframes aiz-shanguang { 0%, 30% { box-shadow: 0 0 0 4px #c9a75a66; background-color: #fbf3dc; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* ---------- 已发布课件与较窄窗口：仍从右侧展开 ---------- */
+.published-classroom.aiz-classroom .aiz-mianban {
+  position: fixed; right: 0; top: var(--dinggao);
+  width: min(var(--tutor-width, 380px), calc(100vw - 24px));
+  height: calc(100dvh - var(--dinggao)); z-index: 40;
+  box-shadow: -8px 0 25px #1f382a17;
+}
+.published-classroom .published-langdu {
+  left: 18px; right: 18px; bottom: 16px; max-width: none;
+  flex-wrap: wrap; row-gap: 6px; z-index: 39;
+}
+@media (min-width: 1001px) {
+  .published-classroom.aiz-classroom:has(.aiz-mianban) .published-classroom-frame {
+    width: calc(100% - var(--tutor-width, 380px)); align-self: flex-start;
+  }
+  .published-classroom .published-langdu.cebian-dakai { right: calc(var(--tutor-width, 380px) + 18px); }
+}
+@media (max-width: 1100px) {
+  .ketang-buju.aiz-classroom.zhujiao-zhankai {
+    grid-template-columns: var(--cebian) minmax(0, 1fr);
+  }
+  .ketang-buju.aiz-classroom .aiz-mianban {
+    position: fixed; right: 0; top: var(--dinggao);
+    width: min(var(--tutor-width, 380px), calc(100vw - 24px));
+    height: calc(100dvh - var(--dinggao)); z-index: 40;
+    box-shadow: -8px 0 25px #1f382a17;
+  }
+}
+@media (max-width: 700px) {
+  .aiz-large .zhujiao-touxiang, .zhujiao-huanqi .aiz-large .zhujiao-touxiang { width: 88px; height: 106px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aiz-shenti, .aiz-sikao i, .aiz-caidai i, .aiz-gaoliang, .aiz-qipao { animation: none !important; }
+}
+:root[data-reduce-motion="true"] :is(.aiz-shenti, .aiz-sikao i, .aiz-caidai i, .aiz-qipao) { animation: none !important; }
+

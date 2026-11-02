@@ -1,0 +1,41 @@
+.shipin-rukou {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 16px;
+  width: 100%;
+  text-align: left;
+  background: #f0eee3;
+  border: 1px solid #e2dfd0;
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+.shipin-rukou:hover {
+  background: #e9ecdd;
+}
+.shipin-suolue {
+  width: 52px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  background: #506b4d;
+  color: #eeecd5;
+  border-radius: 6px;
+}
+.shipin-rukou > span:nth-child(2) {
+  flex: 1;
+}
+.shipin-rukou strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+.shipin-rukou small {
+  display: block;
+  font-size: 11px;
+  color: #5f6354;
+  margin-top: 4px;
+}
+.shipin-rukou > [data-slot="badge"] {
+  font-size: 11px;
+}

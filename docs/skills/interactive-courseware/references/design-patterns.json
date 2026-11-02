@@ -1,0 +1,2030 @@
+{
+  "version": "1.3.0",
+  "purpose": "内置设计参考；非可执行代码、非当前教材数据",
+  "patterns": [
+    {
+      "pattern_id": "reference-propagation",
+      "keywords": [
+        "SIR",
+        "传播",
+        "传染",
+        "扩散"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "sirB / sirG / sirI0 / sirT",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "理解传播率、恢复率与峰值、阈值的关系",
+      "method": "短段解释机制→让学生预测→调一个参数→对比曲线与峰值→解释适用局限",
+      "student_actions": [
+        "改变传播率与恢复率",
+        "对比初始状态与峰值",
+        "复位再对比"
+      ],
+      "visualization": "曲线与关键指标联动，控件靠近曲线",
+      "available_templates": [
+        "sir-v1"
+      ],
+      "avoid": "不能用SIR替代任意网络结构算法；变量有明确机制时才适用",
+      "acceptance": [
+        "改变有效参数会改变计算结果",
+        "人口守恒",
+        "限定观察窗口并披露边界"
+      ]
+    },
+    {
+      "pattern_id": "reference-text-process",
+      "keywords": [
+        "分词",
+        "词典",
+        "文本",
+        "语料",
+        "情感"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "7.3 文本预处理 / 分词演示",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "把不可见的文本处理步骤变成可以检查的中间结果",
+      "method": "原句→操作选择→分词/路径→统计结果→针对歧义的解释",
+      "student_actions": [
+        "修改输入文本",
+        "切换词典或方法",
+        "检查中间结果"
+      ],
+      "visualization": "词元、路径和统计结果相邻，不用空泛的仪表盘",
+      "available_templates": [
+        "text-analysis-lab-v1"
+      ],
+      "avoid": "词典情感与大模型语义理解不同；TF-IDF、词向量和主题模型不可冒称已实现",
+      "acceptance": [
+        "替换词典会改变歧义切分",
+        "结果能追溯到输入词项",
+        "新词与空输入有明确反馈"
+      ]
+    },
+    {
+      "pattern_id": "reference-staged-matrix",
+      "keywords": [
+        "TF-IDF",
+        "逆文档频率",
+        "词向量",
+        "矩阵"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "tfSeg / tfSmooth / tfSvg / tfExplain",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "理解复合指标的每一步如何改变数值",
+      "method": "按步骤展示原始计数、归一化与最终权重，点选结果查看计算来源",
+      "student_actions": [
+        "逐步切换计算阶段",
+        "检查单个元素的计算过程"
+      ],
+      "visualization": "矩阵热力图与逐项解释联动",
+      "available_templates": [],
+      "avoid": "现有文本分词实验不能冒充TF-IDF计算器；当前记录能力缺口",
+      "acceptance": [
+        "每格计算与公式一致",
+        "变更输入后重算",
+        "零频次和平滑边界正确"
+      ]
+    },
+    {
+      "pattern_id": "reference-model-comparison",
+      "keywords": [
+        "拟合",
+        "回归",
+        "过拟合",
+        "偏差",
+        "方差",
+        "训练集",
+        "测试集"
+      ],
+      "source": {
+        "document": "4.1_预测的基本功.qmd",
+        "anchor": "4.1.1 / 4.1.2 / 图4-1 / 图4-2",
+        "sha256": "dc08739d3943c1d8c3949414c01ddcb4b38ca683489c7eedc3e3a8aab99b2b06"
+      },
+      "learning_goal": "区分样本内拟合与样本外预测",
+      "method": "先提出预测问题→同一数据对比模型→展示结果→解释误差和局限；代码按需展开",
+      "student_actions": [
+        "比较拟合与残差",
+        "对比训练误差和测试误差"
+      ],
+      "visualization": "同一坐标与单位比较曲线，文字说明具体观察点",
+      "available_templates": [
+        "regression-lab-v1",
+        "chart-v1"
+      ],
+      "avoid": "OLS只能用于线性关系；多项式复杂度、Lasso、PCA、SHAP不能用OLS假冒。缺数据不能编成原始数据",
+      "acceptance": [
+        "区分训练与测试数据",
+        "计算与图一致",
+        "数据来源和模拟标识可见"
+      ]
+    },
+    {
+      "pattern_id": "reference-causal-chain",
+      "keywords": [
+        "传导链",
+        "反馈回路",
+        "自我强化",
+        "因果链"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 01",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "逐环提出问题",
+      "method": "逐环提出问题；点击节点展开机制；反馈箭头说明回流；每个箭头有条件和证据。",
+      "student_actions": [
+        "逐环提出问题"
+      ],
+      "visualization": "机制流程与就近短解释",
+      "available_templates": [],
+      "avoid": "机制示意不构成因果识别；当前没有点击流程节点组件",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "svg",
+          "id": "chainSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-series-comparison",
+      "keywords": [
+        "词频曲线",
+        "趋势比较",
+        "叙事兴衰",
+        "多序列"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 02",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "同一坐标切换和叠加系列",
+      "method": "同一坐标切换和叠加系列；关注峰值、滞后与时间范围；模拟数据明确标识。",
+      "student_actions": [
+        "同一坐标切换和叠加系列"
+      ],
+      "visualization": "同单位时间曲线",
+      "available_templates": [
+        "chart-v1"
+      ],
+      "avoid": "图表只展示输入数据，不自动构造实证结论",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "svg",
+          "id": "narrSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-corpus-tradeoff",
+      "keywords": [
+        "语料选择",
+        "文本类型",
+        "财经新闻",
+        "公司披露",
+        "央行沟通"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 04",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "相同维度比较数据来源",
+      "method": "相同维度比较数据来源；切换真实语料样例；解释速度、噪声、体量与研究目标的权衡。",
+      "student_actions": [
+        "相同维度比较数据来源"
+      ],
+      "visualization": "维度对照与样例联动",
+      "available_templates": [],
+      "avoid": "雷达评分须有可解释尺度，不凭空打分；当前无雷达联动组件",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "svg",
+          "id": "corpRadar"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-stepped-process",
+      "keywords": [
+        "工作流",
+        "爬虫",
+        "请求",
+        "解析",
+        "存储"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 05",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "每次只推进一步，保留输入与中间输出",
+      "method": "每次只推进一步，保留输入与中间输出；重置后可复现；失败反馈定位具体阶段。",
+      "student_actions": [
+        "每次只推进一步，保留输入与中间输出"
+      ],
+      "visualization": "逐步流程与中间产物",
+      "available_templates": [],
+      "avoid": "流程教学示意不能冒称真实联网采集",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "button",
+          "id": "crawStep"
+        },
+        {
+          "tag": "button",
+          "id": "crawReset"
+        },
+        {
+          "tag": "svg",
+          "id": "crawSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-format-comparison",
+      "keywords": [
+        "CSV",
+        "JSON Lines",
+        "存储格式",
+        "嵌套字段",
+        "数据库"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 06",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "同一记录切换存储表示",
+      "method": "同一记录切换存储表示；嵌套字段开关揭示表达能力差异；数据语义不随表示改变。",
+      "student_actions": [
+        "同一记录切换存储表示"
+      ],
+      "visualization": "并列代码与结构比较",
+      "available_templates": [],
+      "avoid": "示例格式转换和数据库执行分开；当前没有格式切换执行器",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "fmtNest"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-preprocess-pipeline",
+      "keywords": [
+        "停用词",
+        "预处理",
+        "词性",
+        "否定词"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 08",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "一次只改变一个预处理步骤，比较保留和删除的词",
+      "method": "一次只改变一个预处理步骤，比较保留和删除的词；否定词与业务词典说明语义影响。",
+      "student_actions": [
+        "一次只改变一个预处理步骤，比较保留和删除的词"
+      ],
+      "visualization": "词元高亮与前后对照",
+      "available_templates": [
+        "text-analysis-lab-v1"
+      ],
+      "avoid": "仅复用现有词典和停用词能力；词性筛选与完整流水线尚缺执行器",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "ppIn",
+          "value": "中国人民银行超预期降准，北向资金大幅净流入，A股市场持续上涨"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "ppDict"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "ppStop"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "ppSingle"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "ppNeg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-bag-of-words",
+      "keywords": [
+        "词袋",
+        "BoW",
+        "文档词矩阵",
+        "稀疏度",
+        "2-gram"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 09",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "编辑小语料，逐步形成词表和计数矩阵",
+      "method": "编辑小语料，逐步形成词表和计数矩阵；比较二值化、词序与n-gram带来的变化。",
+      "student_actions": [
+        "编辑小语料，逐步形成词表和计数矩阵"
+      ],
+      "visualization": "词表、稀疏矩阵与计数解释",
+      "available_templates": [],
+      "avoid": "词频列表不等于多文档矩阵；不复制原参考中的绝对数值结论",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "textarea",
+          "id": "bowIn"
+        },
+        {
+          "tag": "button",
+          "id": "bowRun"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "bowNgram"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "bowBin"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-cosine-geometry",
+      "keywords": [
+        "余弦",
+        "cosine",
+        "夹角",
+        "向量方向"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 11",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "改变方向和长度，联动点积、模长与夹角",
+      "method": "改变方向和长度，联动点积、模长与夹角；用同方向缩放验证不变量。",
+      "student_actions": [
+        "改变方向和长度，联动点积、模长与夹角"
+      ],
+      "visualization": "可操作向量几何与公式",
+      "available_templates": [],
+      "avoid": "零向量的余弦未定义，不能显示伪造零值；当前缺向量拖拽执行器",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "svg",
+          "id": "cosSvg"
+        },
+        {
+          "tag": "button",
+          "id": "cosBow"
+        },
+        {
+          "tag": "button",
+          "id": "cosEmb"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-embedding-training",
+      "keywords": [
+        "Word2Vec",
+        "Skip-gram",
+        "词嵌入",
+        "负采样"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 12",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "可编辑语料与受控随机种子",
+      "method": "可编辑语料与受控随机种子；分批训练；显示轮数、近邻和类比；重置用于比较。",
+      "student_actions": [
+        "可编辑语料与受控随机种子"
+      ],
+      "visualization": "训练轨迹、二维点云与近邻表",
+      "available_templates": [],
+      "avoid": "二维小样本仅教学示意；不得把预置动画称为真实梯度训练",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "w2vW",
+          "min": "1",
+          "max": "5",
+          "value": "3"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "w2vK",
+          "min": "1",
+          "max": "15",
+          "value": "5"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "w2vLr",
+          "min": "0.01",
+          "max": "0.3",
+          "value": "0.08"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "w2vDummy",
+          "min": "0",
+          "max": "1",
+          "value": "0"
+        },
+        {
+          "tag": "button",
+          "id": "w2vTrain"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-representation-comparison",
+      "keywords": [
+        "文档相似度",
+        "词向量平均",
+        "TF-IDF加权",
+        "同义词"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 13",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "固定文档只切换表示方法",
+      "method": "固定文档只切换表示方法；比较同一文档对的相似度与词项贡献。",
+      "student_actions": [
+        "固定文档只切换表示方法"
+      ],
+      "visualization": "相似度矩阵与配对解释",
+      "available_templates": [],
+      "avoid": "必须计算各方法结果；静态相似度表不能冒称训练词向量",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "svg",
+          "id": "docSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-dictionary-sentiment",
+      "keywords": [
+        "情感词典",
+        "语调",
+        "正负词",
+        "情绪得分"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 14",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "同一文本切换领域词典，标出具体词项贡献，展示分子分母和无法覆盖的表达。",
+      "method": "同一文本切换领域词典，标出具体词项贡献，展示分子分母和无法覆盖的表达。",
+      "student_actions": [
+        "同一文本切换领域词典，标出具体词项贡献，展示分子分母和无法覆盖的表达。"
+      ],
+      "visualization": "词项高亮、贡献与得分",
+      "available_templates": [
+        "text-analysis-lab-v1"
+      ],
+      "avoid": "词典情感不等于上下文语义；否定与反讽不能承诺自动正确",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "textarea",
+          "id": "sentIn"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "sentNeg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-bayes-classification",
+      "keywords": [
+        "朴素贝叶斯",
+        "Naive Bayes",
+        "似然",
+        "拉普拉斯平滑"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 15",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "从先验到逐词似然再到后验",
+      "method": "从先验到逐词似然再到后验；新增词或切换平滑后解释分类变化。",
+      "student_actions": [
+        "从先验到逐词似然再到后验"
+      ],
+      "visualization": "概率分解与逐项贡献",
+      "available_templates": [],
+      "avoid": "概率须归一并处理零概率；当前缺贝叶斯分类执行器",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "nbA",
+          "min": "0",
+          "max": "3",
+          "value": "1"
+        },
+        {
+          "tag": "select",
+          "id": "nbTest"
+        },
+        {
+          "tag": "svg",
+          "id": "nbSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-margin-geometry",
+      "keywords": [
+        "SVM",
+        "支持向量",
+        "最大间隔",
+        "超平面"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 16",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "移动样本点，比较决策边界、间隔与支持向量",
+      "method": "移动样本点，比较决策边界、间隔与支持向量；用可分和不可分案例说明限制。",
+      "student_actions": [
+        "移动样本点，比较决策边界、间隔与支持向量"
+      ],
+      "visualization": "样本平面与间隔线",
+      "available_templates": [],
+      "avoid": "普通回归线不能充当最大间隔优化；当前缺SVM交互执行器",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "svmC",
+          "min": "0.02",
+          "max": "10",
+          "value": "1"
+        },
+        {
+          "tag": "button",
+          "id": "svmNoise"
+        },
+        {
+          "tag": "button",
+          "id": "svmReset"
+        },
+        {
+          "tag": "svg",
+          "id": "svmSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-regression-noise",
+      "keywords": [
+        "噪声",
+        "回归系数",
+        "拟合优度",
+        "相关不等于因果"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 17",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "对同一关系改变样本或噪声",
+      "method": "对同一关系改变样本或噪声；并列看系数、残差与拟合优度；区分解释和预测。",
+      "student_actions": [
+        "对同一关系改变样本或噪声"
+      ],
+      "visualization": "散点、拟合线与残差",
+      "available_templates": [
+        "regression-lab-v1"
+      ],
+      "avoid": "仅用当前数据编辑/拖动能力，不承诺已有噪声滑块",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "crB",
+          "min": "-1",
+          "max": "1",
+          "value": "0"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "crN",
+          "min": "0.05",
+          "max": "0.9",
+          "value": "0.35"
+        },
+        {
+          "tag": "svg",
+          "id": "crSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-topic-generative",
+      "keywords": [
+        "主题混合",
+        "LDA生成",
+        "主题比例",
+        "Dirichlet"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 18",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "先设主题权重再抽取词",
+      "method": "先设主题权重再抽取词；记录频数随样本量变化；区分观测词与潜在标签。",
+      "student_actions": [
+        "先设主题权重再抽取词"
+      ],
+      "visualization": "分类着色词元与频数",
+      "available_templates": [],
+      "avoid": "随机抽样需可重置和可复现；当前缺主题生成执行器",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "ldaT0",
+          "min": "0",
+          "max": "100",
+          "value": "60"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "ldaT1",
+          "min": "0",
+          "max": "100",
+          "value": "30"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "ldaT2",
+          "min": "0",
+          "max": "100",
+          "value": "10"
+        },
+        {
+          "tag": "button",
+          "id": "ldaGen"
+        },
+        {
+          "tag": "button",
+          "id": "ldaGen20"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-topic-inference",
+      "keywords": [
+        "Gibbs",
+        "LDA",
+        "主题数",
+        "主题词",
+        "主题模型"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 19",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "从随机指派开始分批迭代",
+      "method": "从随机指派开始分批迭代；同时显示文档主题和主题词；控制先验与主题数比较。",
+      "student_actions": [
+        "从随机指派开始分批迭代"
+      ],
+      "visualization": "两组概率分布与收敛轨迹",
+      "available_templates": [],
+      "avoid": "必须真实抽样与归一；预置主题条不是模型训练",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "gbK",
+          "min": "2",
+          "max": "6",
+          "value": "3"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "gbA",
+          "min": "0.05",
+          "max": "3",
+          "value": "0.5"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "gbB",
+          "min": "0.01",
+          "max": "1",
+          "value": "0.1"
+        },
+        {
+          "tag": "button",
+          "id": "gbRun"
+        },
+        {
+          "tag": "button",
+          "id": "gbRun2"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-topic-timeline",
+      "keywords": [
+        "主题热度",
+        "主题演化",
+        "生命周期",
+        "堆叠面积"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 20",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "先比较主题时序再解释事件",
+      "method": "先比较主题时序再解释事件；原始和平滑结果可区分；份额与绝对量不同。",
+      "student_actions": [
+        "先比较主题时序再解释事件"
+      ],
+      "visualization": "同轴主题曲线",
+      "available_templates": [
+        "chart-v1",
+        "forecast-lab-v1"
+      ],
+      "avoid": "当前可展示曲线或计算平滑；堆叠面积与阶段标注不是已上线能力",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "evoPhase"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "evoSm"
+        },
+        {
+          "tag": "svg",
+          "id": "evoSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-index-normalization",
+      "keywords": [
+        "标准化词频",
+        "去趋势",
+        "叙事指数",
+        "分母变化"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 21",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "从原始计数到按规模归一再平滑",
+      "method": "从原始计数到按规模归一再平滑；显式改变分母检验伪趋势；保留各步数值。",
+      "student_actions": [
+        "从原始计数到按规模归一再平滑"
+      ],
+      "visualization": "分阶段曲线与公式",
+      "available_templates": [],
+      "avoid": "一般预测模板不等于指数流水线；缺失数据不可补造",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "nixW",
+          "min": "1",
+          "max": "9",
+          "value": "3"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "nixG",
+          "min": "0",
+          "max": "12",
+          "value": "0"
+        },
+        {
+          "tag": "svg",
+          "id": "nixSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-nonlinear-fitting",
+      "keywords": [
+        "SIR拟合",
+        "非线性最小二乘",
+        "参数识别",
+        "观测噪声"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 22",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "先手动理解参数再与优化结果对照",
+      "method": "先手动理解参数再与优化结果对照；噪声与识别性说明估计不确定性。",
+      "student_actions": [
+        "先手动理解参数再与优化结果对照"
+      ],
+      "visualization": "观测点、拟合曲线与残差",
+      "available_templates": [],
+      "avoid": "sir-v1只做前向模拟，不能声称已实现自动参数估计",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "fitB",
+          "min": "0.05",
+          "max": "1",
+          "value": "0.3"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "fitG",
+          "min": "0.02",
+          "max": "0.5",
+          "value": "0.1"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "fitN",
+          "min": "0",
+          "max": "30",
+          "value": "5"
+        },
+        {
+          "tag": "button",
+          "id": "fitAuto"
+        },
+        {
+          "tag": "button",
+          "id": "fitNew"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-temporal-evidence",
+      "keywords": [
+        "格兰杰",
+        "事件研究",
+        "互相关",
+        "CAR",
+        "领先期"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 23",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "同一数据从时序图走向统计检验",
+      "method": "同一数据从时序图走向统计检验；改变假设检查结论；区分预测信息与因果。",
+      "student_actions": [
+        "同一数据从时序图走向统计检验"
+      ],
+      "visualization": "时序、滞后与检验表",
+      "available_templates": [],
+      "avoid": "不能用普通相关替代格兰杰或事件研究；不照搬随机样本显著性",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "ecoB",
+          "min": "0",
+          "max": "0.6",
+          "value": "0.15"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "ecoL",
+          "min": "0",
+          "max": "6",
+          "value": "2"
+        },
+        {
+          "tag": "svg",
+          "id": "ecoSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-weighted-aggregation",
+      "keywords": [
+        "加权指数",
+        "阅读量加权",
+        "等权",
+        "稳健性"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 24",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "从个体记录到聚合值，比较权重和异常值处理",
+      "method": "从个体记录到聚合值，比较权重和异常值处理；显示权重来源及结果变化。",
+      "student_actions": [
+        "从个体记录到聚合值，比较权重和异常值处理"
+      ],
+      "visualization": "明细表与聚合比较",
+      "available_templates": [],
+      "avoid": "没有明细数据不能造聚合结论；当前缺联动权重编辑组件",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "ebBot"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "ebFilter"
+        },
+        {
+          "tag": "svg",
+          "id": "ebSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-attention-context",
+      "keywords": [
+        "注意力",
+        "Transformer",
+        "BERT",
+        "上下文向量"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 25",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "固定目标词，切换上下文并检查对应权重",
+      "method": "固定目标词，切换上下文并检查对应权重；解释行列含义与归一条件。",
+      "student_actions": [
+        "固定目标词，切换上下文并检查对应权重"
+      ],
+      "visualization": "注意力矩阵与词语联动",
+      "available_templates": [],
+      "avoid": "教学权重须标示意；不得冒称来自实际BERT推理",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "svg",
+          "id": "attSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-prompt-contract",
+      "keywords": [
+        "提示词",
+        "JSON输出",
+        "few-shot",
+        "事件抽取"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 26",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "把角色、任务、示例和输出契约逐项组合",
+      "method": "把角色、任务、示例和输出契约逐项组合；对照格式验证与失败案例。",
+      "student_actions": [
+        "把角色、任务、示例和输出契约逐项组合"
+      ],
+      "visualization": "提示词与结构化输出并列",
+      "available_templates": [],
+      "avoid": "原参考为规则模拟，不是真实模型推理；平台需保留该区别",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "llmRole"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "llmJson"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "llmFew"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "llmReason"
+        },
+        {
+          "tag": "select",
+          "id": "llmText"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-end-to-end-investigation",
+      "keywords": [
+        "综合实训",
+        "端到端",
+        "研究流程",
+        "中间产物"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 27",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "把数据、清洗、表示、指标与解释串联",
+      "method": "把数据、清洗、表示、指标与解释串联；每步检查输入输出，保留过程与限制。",
+      "student_actions": [
+        "把数据、清洗、表示、指标与解释串联"
+      ],
+      "visualization": "有状态步骤与结果证据",
+      "available_templates": [],
+      "avoid": "各算法需分别可执行，不能用流程动画冒称运行全链路",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "button",
+          "id": "e2eStep"
+        },
+        {
+          "tag": "button",
+          "id": "e2eAll"
+        },
+        {
+          "tag": "button",
+          "id": "e2eReset"
+        },
+        {
+          "tag": "svg",
+          "id": "e2eSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-knowledge-map",
+      "keywords": [
+        "知识地图",
+        "知识结构",
+        "章节小结",
+        "复习"
+      ],
+      "source": {
+        "document": "第七章网络平台",
+        "anchor": "交互演示 28",
+        "sha256": "349d199fd7a8c9b1a35d4c72d913fd3e2744f5500a69ce85e7638650b6d3f260"
+      },
+      "learning_goal": "用概念关系组织回顾，节点链接到对应正文和活动",
+      "method": "用概念关系组织回顾，节点链接到对应正文和活动；术语与练习追溯到目标。",
+      "student_actions": [
+        "用概念关系组织回顾，节点链接到对应正文和活动"
+      ],
+      "visualization": "概念地图与章节导航",
+      "available_templates": [],
+      "avoid": "现有章节导航可用；概念图节点联动尚需组件，不自动增加新教师入口",
+      "acceptance": [
+        "每个操作对应可核对的结果",
+        "边界、复位和来源明确",
+        "当前教材重新计算，不照搬参考结论"
+      ],
+      "reference_controls": [
+        {
+          "tag": "svg",
+          "id": "mapSvg"
+        }
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-prediction-split",
+      "keywords": [
+        "样本外",
+        "训练集",
+        "测试集",
+        "多项式",
+        "过拟合"
+      ],
+      "source": {
+        "document": "4.1_预测的基本功.qmd",
+        "anchor": "4.1.1",
+        "sha256": "dc08739d3943c1d8c3949414c01ddcb4b38ca683489c7eedc3e3a8aab99b2b06",
+        "code_document": "代码4_1_多项式过拟合.py",
+        "code_sha256": "b7f0a938bc39e6a3a1a09a98e294992d6b73a55400ac5347bd4edfe69a3c86f4"
+      },
+      "learning_goal": "固定数据生成过程和随机种子，同图对比模型复杂度",
+      "method": "固定数据生成过程和随机种子，同图对比模型复杂度；训练与测试误差分开；先预测再运行。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "拟合曲线、训练测试误差双图",
+      "available_templates": [],
+      "avoid": "多项式拟合不能用线性拖点实验冒充",
+      "code_dependencies": [
+        "import numpy as np",
+        "import matplotlib.pyplot as plt",
+        "import pandas as pd",
+        "from pathlib import Path",
+        "from sklearn.linear_model import LinearRegression",
+        "from sklearn.pipeline import Pipeline",
+        "from sklearn.preprocessing import PolynomialFeatures, StandardScaler"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-bias-variance",
+      "keywords": [
+        "偏差",
+        "方差",
+        "复杂度",
+        "甜蜜点"
+      ],
+      "source": {
+        "document": "4.1_预测的基本功.qmd",
+        "anchor": "4.1.2",
+        "sha256": "dc08739d3943c1d8c3949414c01ddcb4b38ca683489c7eedc3e3a8aab99b2b06",
+        "code_document": "代码4_2_偏差方差分解.py",
+        "code_sha256": "837a05a835f5027793e57f9d9000a5e463a27bef0742ca328ce7c79127ac9f84"
+      },
+      "learning_goal": "重复抽样区分平均偏差、波动和不可约噪声",
+      "method": "重复抽样区分平均偏差、波动和不可约噪声；用相同坐标比较复杂度。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "误差分解与复杂度曲线",
+      "available_templates": [],
+      "avoid": "必须重复抽样估计，不能只画一条拟合线",
+      "code_dependencies": [
+        "import numpy as np",
+        "import matplotlib.pyplot as plt",
+        "import pandas as pd",
+        "from pathlib import Path",
+        "from sklearn.linear_model import LinearRegression",
+        "from sklearn.pipeline import Pipeline",
+        "from sklearn.preprocessing import PolynomialFeatures, StandardScaler"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-cross-validation",
+      "keywords": [
+        "交叉验证",
+        "K折",
+        "验证集",
+        "数据泄漏"
+      ],
+      "source": {
+        "document": "4.1_预测的基本功.qmd",
+        "anchor": "4.1.3",
+        "sha256": "dc08739d3943c1d8c3949414c01ddcb4b38ca683489c7eedc3e3a8aab99b2b06",
+        "code_document": "代码4_4_交叉验证.py",
+        "code_sha256": "43bd361315da2bdc23a372c06b75c27cfe9b50d2476fc6df4a9d21cf421f8265"
+      },
+      "learning_goal": "预处理只在训练折拟合",
+      "method": "预处理只在训练折拟合；按折显示误差、均值和离散程度；测试集留到最后。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "折划分、误差表与防泄漏流程",
+      "available_templates": [],
+      "avoid": "不能把全数据标准化后验证当作无泄漏评估",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "from sklearn.impute import SimpleImputer",
+        "from sklearn.linear_model import LinearRegression",
+        "from sklearn.model_selection import KFold, cross_val_score",
+        "from sklearn.pipeline import Pipeline",
+        "from sklearn.preprocessing import StandardScaler",
+        "from ch4_utils import Winsorizer, make_sample  # noqa: E402"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-hyperparameter",
+      "keywords": [
+        "超参数",
+        "网格搜索",
+        "RMSE",
+        "MAE",
+        "调优"
+      ],
+      "source": {
+        "document": "4.1_预测的基本功.qmd",
+        "anchor": "4.1.4",
+        "sha256": "dc08739d3943c1d8c3949414c01ddcb4b38ca683489c7eedc3e3a8aab99b2b06",
+        "code_document": "代码4_5_网格搜索.py",
+        "code_sha256": "427facd55d03ea5922ce92d24d1b152fafb4fa83bc11676c9bbec47624667502"
+      },
+      "learning_goal": "用验证指标选择参数再独立测试",
+      "method": "用验证指标选择参数再独立测试；解释评价指标单位与方向。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "参数网格、误差曲线和评估表",
+      "available_templates": [],
+      "avoid": "最优参数来自训练验证，不得以测试集选优",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import matplotlib.pyplot as plt",
+        "import pandas as pd",
+        "from sklearn.impute import SimpleImputer",
+        "from sklearn.model_selection import GridSearchCV, KFold",
+        "from sklearn.pipeline import Pipeline",
+        "from sklearn.tree import DecisionTreeRegressor"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-dimensionality",
+      "keywords": [
+        "维度灾难",
+        "高维",
+        "变量数量",
+        "样本量"
+      ],
+      "source": {
+        "document": "4.2_稀疏性与正则化.qmd",
+        "anchor": "4.2.1",
+        "sha256": "b6f3e5530785e3ed2ba28deb0279ee75bf07ad4df6f46f216d45429889dd194a",
+        "code_document": "代码4_8_维度灾难.py",
+        "code_sha256": "9d08b672f333fe523544e300dc03b2a54839cd4fc4025eaa23a67fdba36957f7"
+      },
+      "learning_goal": "控制样本量逐步增加变量，比较样本内外误差，明确数据构造与随机性。",
+      "method": "控制样本量逐步增加变量，比较样本内外误差，明确数据构造与随机性。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "维度与误差曲线",
+      "available_templates": [],
+      "avoid": "高维问题不能直接等同于任意OLS失效",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import matplotlib.pyplot as plt",
+        "import numpy as np",
+        "import pandas as pd",
+        "from sklearn.linear_model import LassoCV, LinearRegression",
+        "from sklearn.model_selection import KFold",
+        "from ch4_utils import ROOT  # noqa: E402"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-sparse-features",
+      "keywords": [
+        "稀疏性",
+        "变量筛选",
+        "扩展特征"
+      ],
+      "source": {
+        "document": "4.2_稀疏性与正则化.qmd",
+        "anchor": "4.2.2",
+        "sha256": "b6f3e5530785e3ed2ba28deb0279ee75bf07ad4df6f46f216d45429889dd194a",
+        "code_document": "代码4_9_扩展特征.py",
+        "code_sha256": "7612bf7896d4119fae58033270ac062c65d462b8e44e579dcd2025ac1c2d081d"
+      },
+      "learning_goal": "区分候选特征、有效信号与冗余",
+      "method": "区分候选特征、有效信号与冗余；解释筛选结果的业务含义。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "特征构造与选择对照",
+      "available_templates": [],
+      "avoid": "被选择特征不是因果变量",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import numpy as np",
+        "import pandas as pd",
+        "from ch4_utils import (FEATURE_OUT, FEATURES, MIN_INDUSTRY_COUNT, _industry_names,"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-lasso-path",
+      "keywords": [
+        "Lasso",
+        "L1",
+        "系数收缩",
+        "系数路径"
+      ],
+      "source": {
+        "document": "4.2_稀疏性与正则化.qmd",
+        "anchor": "4.2.3",
+        "sha256": "b6f3e5530785e3ed2ba28deb0279ee75bf07ad4df6f46f216d45429889dd194a",
+        "code_document": "代码4_10_系数路径.py",
+        "code_sha256": "d06a4d366ce94a86349c63a57610a32d5fd6afc2d486872f476dd891bc27b62e"
+      },
+      "learning_goal": "同尺度标准化后改变惩罚，展示系数进入退出路径，区分数值阈值和严格零。",
+      "method": "同尺度标准化后改变惩罚，展示系数进入退出路径，区分数值阈值和严格零。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "惩罚轴与系数路径",
+      "available_templates": [],
+      "avoid": "当前没有Lasso交互执行器，不用普通回归冒充",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import matplotlib.pyplot as plt",
+        "import numpy as np",
+        "import pandas as pd",
+        "from sklearn.linear_model import lasso_path",
+        "from sklearn.preprocessing import StandardScaler",
+        "from ch4_plot import plot_lasso_path  # noqa: E402"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-regularization-selection",
+      "keywords": [
+        "lambda",
+        "惩罚强度",
+        "1-SE",
+        "标准误"
+      ],
+      "source": {
+        "document": "4.2_稀疏性与正则化.qmd",
+        "anchor": "4.2.3",
+        "sha256": "b6f3e5530785e3ed2ba28deb0279ee75bf07ad4df6f46f216d45429889dd194a",
+        "code_document": "代码4_11_选择lambda.py",
+        "code_sha256": "6cb3e2fb1d54e537d4f100d896ec1d51fa895d3f4ffe18b2a07efd43ebcbee5e"
+      },
+      "learning_goal": "对比最小验证误差与一标准误规则，展示误差条与稀疏度的权衡。",
+      "method": "对比最小验证误差与一标准误规则，展示误差条与稀疏度的权衡。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "验证曲线、误差条与选择标记",
+      "available_templates": [],
+      "avoid": "误差条、标准差与标准误要按真实计算区分",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import matplotlib.pyplot as plt",
+        "import numpy as np",
+        "import pandas as pd",
+        "from sklearn.linear_model import Lasso, LassoCV",
+        "from sklearn.model_selection import KFold",
+        "from sklearn.pipeline import Pipeline"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-ridge-elastic",
+      "keywords": [
+        "Ridge",
+        "Elastic Net",
+        "多重共线性",
+        "L2"
+      ],
+      "source": {
+        "document": "4.2_稀疏性与正则化.qmd",
+        "anchor": "4.2.4",
+        "sha256": "b6f3e5530785e3ed2ba28deb0279ee75bf07ad4df6f46f216d45429889dd194a",
+        "code_document": "代码4_12_岭回归与弹性网.py",
+        "code_sha256": "128596a8c7ef185d59837b36355ddc6edfef0ba67919adf3651e7f40a0fa1875"
+      },
+      "learning_goal": "同样本同预处理比较L1、L2和混合惩罚",
+      "method": "同样本同预处理比较L1、L2和混合惩罚；关注相关特征与系数稳定性。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "系数与测试误差对照",
+      "available_templates": [],
+      "avoid": "不同算法的目标函数和求解不能互相替代",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import numpy as np",
+        "import pandas as pd",
+        "from sklearn.linear_model import ElasticNetCV, RidgeCV",
+        "from sklearn.model_selection import KFold",
+        "from sklearn.pipeline import Pipeline",
+        "from ch4_utils import FEATURE_OUT, make_preprocessor, make_sample  # noqa: E402"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-selection-stability",
+      "keywords": [
+        "选择稳定性",
+        "重复抽样",
+        "入选频率"
+      ],
+      "source": {
+        "document": "4.2_稀疏性与正则化.qmd",
+        "anchor": "4.2.4",
+        "sha256": "b6f3e5530785e3ed2ba28deb0279ee75bf07ad4df6f46f216d45429889dd194a",
+        "code_document": "代码4_14_选择稳定性.py",
+        "code_sha256": "3742883dd7e16e1012da89b2191044de12af6f6fc58aefe9197195bc4c100221"
+      },
+      "learning_goal": "多次重采样统计特征入选频率，区分一次最优与稳定证据。",
+      "method": "多次重采样统计特征入选频率，区分一次最优与稳定证据。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "入选频率图",
+      "available_templates": [],
+      "avoid": "入选频率不等于显著性或因果概率",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import matplotlib.pyplot as plt",
+        "import numpy as np",
+        "import pandas as pd",
+        "from sklearn.linear_model import Lasso, LassoCV",
+        "from sklearn.model_selection import KFold",
+        "from ch4_plot import plot_selection_stability  # noqa: E402"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-pca-loadings",
+      "keywords": [
+        "PCA",
+        "主成分",
+        "载荷",
+        "解释方差",
+        "碎石图"
+      ],
+      "source": {
+        "document": "4.3_降维与因子提取.qmd",
+        "anchor": "4.3.1",
+        "sha256": "69bf1ee93d4c2e408298a1dfbe0001c0ce8a1b605e298ab6157449074f2553b5",
+        "code_document": "代码4_15_主成分分析.py",
+        "code_sha256": "47db4944a77323ced6fb992cf03be2cdaa0108a9c786d787bfbd47bcd80f7ea0"
+      },
+      "learning_goal": "训练期标准化，解释单项与累计方差，再用载荷查看原变量如何组成主成分。",
+      "method": "训练期标准化，解释单项与累计方差，再用载荷查看原变量如何组成主成分。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "碎石图、累计曲线与载荷热力图",
+      "available_templates": [],
+      "avoid": "主成分符号可翻转，经济命名需结合载荷；当前缺PCA交互执行器",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import numpy as np",
+        "import pandas as pd",
+        "import matplotlib.pyplot as plt",
+        "from sklearn.decomposition import PCA",
+        "from ch4_utils import ROOT, load_macro_indicators, make_macro_sample  # noqa: E402",
+        "from ch4_plot import plot_scree  # noqa: E402"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-factor-forecast",
+      "keywords": [
+        "因子模型",
+        "扩散指数",
+        "Stock-Watson"
+      ],
+      "source": {
+        "document": "4.3_降维与因子提取.qmd",
+        "anchor": "4.3.2",
+        "sha256": "69bf1ee93d4c2e408298a1dfbe0001c0ce8a1b605e298ab6157449074f2553b5",
+        "code_document": "代码4_17_扩散指数预测.py",
+        "code_sha256": "26735755b01fd63a82e38d457c5e9000d3c0769c47c850f5e7a03f95f6dc08f6"
+      },
+      "learning_goal": "按时间切分，在训练期提取因子，再比较基准预测和测试误差。",
+      "method": "按时间切分，在训练期提取因子，再比较基准预测和测试误差。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "因子时序、样本外预测与误差",
+      "available_templates": [],
+      "avoid": "未来信息不能进入因子提取或标准化",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import numpy as np",
+        "import pandas as pd",
+        "import matplotlib.pyplot as plt",
+        "from sklearn.decomposition import PCA",
+        "from sklearn.linear_model import LinearRegression",
+        "from ch4_utils import ROOT, make_macro_sample, oos_r2  # noqa: E402"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-composite-index",
+      "keywords": [
+        "综合指数",
+        "综合经济",
+        "指数构建"
+      ],
+      "source": {
+        "document": "4.3_降维与因子提取.qmd",
+        "anchor": "4.3.3",
+        "sha256": "69bf1ee93d4c2e408298a1dfbe0001c0ce8a1b605e298ab6157449074f2553b5",
+        "code_document": "代码4_18_综合经济指数.py",
+        "code_sha256": "d2176892993ae3d9f0fa9236dcc0a6c1040456480712e32642333a23b1758de6"
+      },
+      "learning_goal": "说明方向、权重和标准化基准",
+      "method": "说明方向、权重和标准化基准；与外部参照对照，解释差异。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "指数时序与参照指标",
+      "available_templates": [],
+      "avoid": "第一主成分不自动等于目标经济概念",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import pandas as pd",
+        "import matplotlib.pyplot as plt",
+        "from sklearn.decomposition import PCA",
+        "from ch4_utils import (MACRO_ACTIVITY, MACRO_TARGET, ROOT,  # noqa: E402",
+        "from ch4_plot import plot_composite_index  # noqa: E402"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-sparse-versus-factor",
+      "keywords": [
+        "Lasso与因子",
+        "筛选与降维",
+        "宏观高维"
+      ],
+      "source": {
+        "document": "4.3_降维与因子提取.qmd",
+        "anchor": "4.3.4",
+        "sha256": "69bf1ee93d4c2e408298a1dfbe0001c0ce8a1b605e298ab6157449074f2553b5",
+        "code_document": "代码4_19_模型比较.py",
+        "code_sha256": "05109d9c67ab136e6862932c264043273e6ad3c08d9b0daeaf00bf1ac790518e"
+      },
+      "learning_goal": "同一时间切分比较变量筛选和因子压缩",
+      "method": "同一时间切分比较变量筛选和因子压缩；解释预测与可解释性的取舍。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "同口径模型评估表",
+      "available_templates": [],
+      "avoid": "不能跨数据划分比较误差",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import numpy as np",
+        "import pandas as pd",
+        "import matplotlib.pyplot as plt",
+        "from sklearn.decomposition import PCA",
+        "from sklearn.dummy import DummyRegressor",
+        "from sklearn.linear_model import LassoCV, LinearRegression"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-tree-ensemble",
+      "keywords": [
+        "决策树",
+        "随机森林",
+        "树深",
+        "集成学习"
+      ],
+      "source": {
+        "document": "4.4_集成学习与模型解释.qmd",
+        "anchor": "4.4.1",
+        "sha256": "aa0fddea3187e4b73879a8d44b7e75c32c8c5e51f103b23564d02723b3c358f6",
+        "code_document": "代码4_20_树模型深度扫描.py",
+        "code_sha256": "62cbbeda1d107256f8ad41e7d73935a78e836748f9ee3eb70f3d229efab9250a"
+      },
+      "learning_goal": "扫描树深比较过拟合，再与集成模型对照",
+      "method": "扫描树深比较过拟合，再与集成模型对照；固定训练测试和种子。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "复杂度曲线与模型对照",
+      "available_templates": [],
+      "avoid": "不能以线性拟合示意宣称训练树模型",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import matplotlib.pyplot as plt",
+        "import numpy as np",
+        "import pandas as pd",
+        "from sklearn.ensemble import RandomForestRegressor",
+        "from sklearn.model_selection import KFold",
+        "from sklearn.tree import DecisionTreeRegressor"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-boosting",
+      "keywords": [
+        "XGBoost",
+        "LightGBM",
+        "学习率",
+        "梯度提升"
+      ],
+      "source": {
+        "document": "4.4_集成学习与模型解释.qmd",
+        "anchor": "4.4.2",
+        "sha256": "aa0fddea3187e4b73879a8d44b7e75c32c8c5e51f103b23564d02723b3c358f6",
+        "code_document": "代码4_21_XGBoost调参.py",
+        "code_sha256": "4e0c1f96b2d209a119eb4ddff32caf1ed4da6f0e4c8c8b192624df6c956a317e"
+      },
+      "learning_goal": "用学习率与迭代数联合解释收敛、过拟合和验证选择。",
+      "method": "用学习率与迭代数联合解释收敛、过拟合和验证选择。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "学习曲线与验证网格",
+      "available_templates": [],
+      "avoid": "浏览器未配置XGBoost和LightGBM，保留依赖缺口",
+      "code_dependencies": [
+        "import sys",
+        "import time",
+        "from pathlib import Path",
+        "import matplotlib.pyplot as plt",
+        "import numpy as np",
+        "import pandas as pd",
+        "import xgboost as xgb",
+        "from sklearn.ensemble import RandomForestRegressor"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-shap-explanation",
+      "keywords": [
+        "SHAP",
+        "预测归因",
+        "蜂群图",
+        "边际贡献"
+      ],
+      "source": {
+        "document": "4.4_集成学习与模型解释.qmd",
+        "anchor": "4.4.3 / 4.4.4",
+        "sha256": "aa0fddea3187e4b73879a8d44b7e75c32c8c5e51f103b23564d02723b3c358f6",
+        "code_document": "代码4_22_23_SHAP解释.py",
+        "code_sha256": "f5386767392f0cbfbb97561c3d25115000da4e2c657980e7d9ddaeede7767f14"
+      },
+      "learning_goal": "从全局重要性到单样本基准加贡献，再检查依赖关系",
+      "method": "从全局重要性到单样本基准加贡献，再检查依赖关系；明确归因不等于因果。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "蜂群、瀑布与依赖图",
+      "available_templates": [],
+      "avoid": "SHAP需实际模型和解释器；不能伪造贡献数值",
+      "code_dependencies": [
+        "import sys",
+        "import time",
+        "import warnings",
+        "from pathlib import Path",
+        "import matplotlib.pyplot as plt",
+        "import numpy as np",
+        "import pandas as pd",
+        "import shap"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    },
+    {
+      "pattern_id": "reference-ch4-city-case",
+      "keywords": [
+        "城市房价",
+        "城市预测",
+        "瀑布图",
+        "单个样本"
+      ],
+      "source": {
+        "document": "实验_城市房价预测模型与SHAP预测归因分析.qmd",
+        "anchor": "综合实验",
+        "sha256": "7200a8eea637fb0cef36210889a5451aa4321b3948220bc0465ce52422305778",
+        "code_document": "代码4_28_城市瀑布图.py",
+        "code_sha256": "59bc9844c962b2a1bcb75236bc37a4bc406b427005a0fdb2003a60cf17523030"
+      },
+      "learning_goal": "串联数据、基准、交叉验证、最终模型与单城市解释",
+      "method": "串联数据、基准、交叉验证、最终模型与单城市解释；区分样本外误差和全样本解释。",
+      "student_actions": [
+        "预测变化后运行对照",
+        "检查中间量、图表与误差",
+        "修改一个参数并复位"
+      ],
+      "visualization": "城市排名、误差、贡献瀑布",
+      "available_templates": [],
+      "avoid": "原参考的城市结论只属于其数据，不能照搬到新文档",
+      "code_dependencies": [
+        "import sys",
+        "from pathlib import Path",
+        "import matplotlib.pyplot as plt",
+        "import pandas as pd",
+        "import shap",
+        "from xgboost import XGBRegressor",
+        "import ch4_plot  # noqa: E402",
+        "from ch4_utils import ROOT, make_city_sample, oof_predictions  # noqa: E402"
+      ],
+      "acceptance": [
+        "数据来源、随机种子和切分可核对",
+        "计算结果与图表一致",
+        "依赖准备和代码执行顺序明确",
+        "不照搬参考的样本结论"
+      ]
+    }
+  ],
+  "coverage": {
+    "chapter7_numbered_demonstrations": 28,
+    "chapter4_methods": 18,
+    "chapter4_qmd_files": 7,
+    "chapter4_png_files": 34,
+    "reference_only_not_all_renderers": true
+  }
+}
