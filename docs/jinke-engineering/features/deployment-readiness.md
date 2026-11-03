@@ -23,4 +23,6 @@ Cloudflare Tunnel 连接实际 Windows 后端，不使用 Pages 构建指令或�
 
 `tools/verification/postgresql_site_acceptance.py` 是显式验收工具，不会被普通测试自动写入任意站点：仅使用命名为 acceptance 的本机 PostgreSQL 和独立数据目录，停机 seed 合成成果后，真实 HTTP 检查角色／资源／发布；浏览器实际运行本地 Pyodide、合成 MP4、学生课件路由与正文桥。它没有调用 DSH 或真实配音。`--read-only` 仅禁止改写业务夹具，登录仍会写会话／审计，因此恢复启动前比较数据库摘要，启动后的读回单独记录。测试依赖、模拟供应商和真实供应商不相互代替。
 
+PostgreSQL 站点验收的字面配置复用 `deploy/linux/run_with_env.py`，无需额外安装 `python-dotenv`；JSON 配置入口保留。配置读取回归显式屏蔽该可选模块，仅验证环境加载与分发，不连接数据库或供应商。
+
 源码／部署包包含 CI 和 Linux 模板，继续排除实际业务数据、供应商配置和私有备份。第三方范围见 [授权清单](../../第三方授权与公开范围.md)；PPTX 模板仅清除作者元数据，幻灯片及媒体部件保持字节一致。
