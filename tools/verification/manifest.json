@@ -155,7 +155,7 @@
       "browser_harness": "component"
     },
     "account-administration": {
-      "title": "贝叶斯品牌、注册引导与管理员账号治理",
+      "title": "贝叶斯品牌、身份入口同步、激活码复制与管理员账号治理",
       "map": "docs/jinke-engineering/features/account-administration.md",
       "paths": [
         "web/brand.*",

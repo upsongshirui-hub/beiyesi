@@ -61,7 +61,8 @@ test('the teacher celadon theme remains intact and added account styles stay sco
 test('every module ancestor refreshes its changed renderer imports from HTML entries',()=>{
   const version='20261031-bayes-phase1';
   const roleVersion='20261104-role-sessions';
-  const versions={'login.js':roleVersion,'workspace.js':roleVersion,'teacher.js':roleVersion,'course-flow.js':roleVersion,'api-response.js':roleVersion};
+  const loginVersion='20261104-login-copy';
+  const versions={'login.js':loginVersion,'workspace.js':loginVersion,'teacher.js':roleVersion,'course-flow.js':roleVersion,'api-response.js':roleVersion};
   const changed=new Set(['brand.js','lesson-preview.js','narration-player.js','login.js','teacher.js','workspace.js','api-response.js','course-flow.js']);
   const directory=new URL('../../web/',import.meta.url);
   const modules=new Map(readdirSync(directory).filter(name=>name.endsWith('.js')).map(name=>[name,readFileSync(new URL(name,directory),'utf8')]));

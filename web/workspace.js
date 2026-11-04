@@ -12,6 +12,31 @@ function notify(text,error=false){message.textContent=text;message.className='no
 async function api(path,{body,method='GET',key}={}){const headers={'X-Jinke-Portal':'admin'};if(body && !(body instanceof FormData))headers['Content-Type']='application/json';if(method!=='GET'){headers['X-CSRF-Token']=identity?.csrf_token||'';headers['Idempotency-Key']=key||crypto.randomUUID();}const response=await fetch('/api/v1'+path,{method,credentials:'same-origin',headers,body:body instanceof FormData?body:body?JSON.stringify(body):undefined});const result=await response.json();if(response.status===401){location.assign(portalLogin);throw new Error('登录已失效。');}if(!response.ok)throw new Error(result.message||'操作未完成，请重试。');return result;}
 function modal(title,html){document.querySelector('#dialog-title').textContent=title;document.querySelector('#dialog-body').innerHTML=html;initPasswordVisibility(document.querySelector('#dialog-body'));document.querySelector('#dialog').showModal();}
 document.querySelector('#dialog-close').onclick=()=>{document.querySelector('#dialog').close();document.querySelector('#dialog-body').textContent='';};
+document.querySelector('#dialog').addEventListener('close',()=>{if(!document.querySelector('#dialog').open)document.querySelector('#dialog-body').textContent='';});
+
+async function copyActivationCode(code,button,status){
+  button.disabled=true;status.textContent='';
+  try{
+    try{
+      if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(code);
+    }catch{
+      const dialog=document.querySelector('#dialog');
+      if(!dialog.open||!button.isConnected)throw new Error('Dialog closed');
+      const field=document.createElement('textarea');
+      field.value=code;field.readOnly=true;field.setAttribute('aria-label','待复制的激活码');
+      Object.assign(field.style,{position:'fixed',left:'0',top:'0',width:'1px',height:'1px',opacity:'0'});
+      dialog.appendChild(field);
+      try{
+        field.focus({preventScroll:true});field.select();field.setSelectionRange(0,code.length);
+        if(!document.execCommand('copy'))throw new Error('Copy rejected');
+      }finally{field.remove();if(button.isConnected)button.focus({preventScroll:true});}
+    }
+    status.textContent='已复制';
+  }catch{
+    status.textContent='自动复制未成功，请选中上方激活码原文后复制。';
+  }finally{button.disabled=false;}
+}
 document.querySelector('#logout').onclick=async()=>{try{await api('/auth/logout',{method:'POST',body:{}});location.assign(portalLogin);}catch(e){notify(e.message,true);}};
 document.querySelector('#password-change').onclick=()=>{modal('修改密码','<form id="password-form" class="stack"><div class="password-field"><label for="current-password">当前密码</label><input id="current-password" name="current_password" type="password" autocomplete="current-password" required></div><div class="password-field"><label for="new-password">新密码</label><input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div><small>至少 8 位，包含英文字母和数字。修改后需要重新登录。</small><button type="submit">保存密码</button><p id="password-error" role="alert"></p></form>');document.querySelector('#password-form').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button[type="submit"]');button.disabled=true;try{await api('/auth/change-password',{method:'POST',body:Object.fromEntries(new FormData(e.target))});location.assign(portalLogin);}catch(err){document.querySelector('#password-error').textContent=err.message;button.disabled=false;}};};
 async function boot(){try{identity=await api('/auth/me');if(identity.role!=='admin'){location.replace(identity.portal_path);return;}document.querySelector('#identity').textContent=identity.display_name;document.querySelector('#portal-label').textContent=labels[identity.role]+'工作台';await admin();}catch(e){notify(e.message,true);}}
@@ -57,12 +82,20 @@ async function loadMembers(){
   document.querySelectorAll('[data-activate]').forEach(b=>b.onclick=()=>{
     modal('签发一次性激活码',`<p>为 ${esc(b.dataset.name)}（${esc(b.dataset.login)}）签发新码。</p><p class="muted">新码会使旧码失效，并退出该账号已有登录。请只在线下交给本人。</p><button id="issue-code">确认签发</button><p id="issue-error" role="alert"></p>`);
     document.querySelector('#issue-code').onclick=async e=>{
-      e.target.disabled=true;
+      const issueButton=e.currentTarget,issueError=document.querySelector('#issue-error');
+      issueButton.disabled=true;
       try{
         const result=await api('/admin/members/'+b.dataset.activate+'/activation',{method:'POST',body:{}});
-        document.querySelector('#dialog-body').innerHTML=`<p>账号：<strong>${esc(b.dataset.login)}</strong></p><p>一次性激活码：</p><div class="credential">${esc(result.activation_code||'此请求已处理。如未保存，请重新签发。')}</div><p class="muted">有效期至 ${esc(result.expires_at?new Date(result.expires_at).toLocaleString():'—')}。此码只在本次显示。</p><p>请让本人在登录页选择“激活已有账号”，设置自己的密码。</p>`;
+        if(!issueButton.isConnected||!document.querySelector('#dialog').open){
+          notify('激活码已签发，但签发窗口已关闭。请重新签发后保存新码。');
+          await loadMembers();return;
+        }
+        const code=typeof result.activation_code==='string'?result.activation_code:'';
+        document.querySelector('#dialog-body').innerHTML=`<p>账号：<strong>${esc(b.dataset.login)}</strong></p><p>一次性激活码：</p><div id="activation-code" class="credential">${esc(code||'此请求已处理。如未保存，请重新签发。')}</div><div class="row" style="margin:12px 0"><button id="copy-activation-code" type="button" class="secondary"${code?'':' disabled'}>复制激活码</button><span id="copy-activation-status" class="muted" role="status" aria-live="polite"></span></div><p class="muted">有效期至 ${esc(result.expires_at?new Date(result.expires_at).toLocaleString():'—')}。此码只在本次显示。</p><p>请让本人在登录页选择“激活已有账号”，设置自己的密码。</p>`;
+        const copyButton=document.querySelector('#copy-activation-code'),copyStatus=document.querySelector('#copy-activation-status');
+        if(code)copyButton.onclick=()=>copyActivationCode(code,copyButton,copyStatus);
         await loadMembers();
-      }catch(err){document.querySelector('#issue-error').textContent=err.message;e.target.disabled=false;}
+      }catch(err){if(issueError.isConnected)issueError.textContent=err.message;else notify(err.message,true);issueButton.disabled=false;}
     };
   });
   document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{
