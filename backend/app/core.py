@@ -33,16 +33,15 @@ def normalize_login_name(value: str) -> str:
 
 def current_member(request: Request, db=Depends(get_db)) -> TenantMember:
     settings = request.app.state.settings
-    token = request.cookies.get(settings.session_cookie, "")
-    session = db.scalar(select(AuthSession).where(AuthSession.tenant_id == settings.tenant_id,
-        AuthSession.token_hash == digest(token), AuthSession.revoked_at.is_(None), AuthSession.expires_at > utcnow())) if token else None
-    if not session:
-        raise AppError(401, "AUTH_REQUIRED", "请先登录")
+    from .portal_sessions import select_session
+    session, token, selected_cookie = select_session(request, db)
     member = db.scalar(select(TenantMember).where(TenantMember.id == session.member_id,
         TenantMember.tenant_id == settings.tenant_id))
     if not member or member.status != "active" or member.user.status != "active" or member.user.must_set_password:
         raise AppError(401, "ACCOUNT_UNAVAILABLE", "账号尚未激活或已停用")
     request.state.auth_session = session
+    request.state.auth_session_token = token
+    request.state.selected_session_cookie = selected_cookie
     request.state.member = member
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         csrf = request.headers.get("X-CSRF-Token", "")

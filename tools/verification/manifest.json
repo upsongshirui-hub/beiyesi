@@ -161,13 +161,21 @@
         "web/brand.*",
         "web/login.*",
         "web/workspace.*",
+        "web/teacher.*",
         "web/portal.css",
+        "web/api-response.js",
+        "web/course-flow.js",
+        "student/qianduan/yuanma/gongxiang/jiekou/qingqiu.ts",
         "backend/app/auth.py",
+        "backend/app/portal_sessions.py",
+        "backend/app/core.py",
         "backend/app/roster.py",
         "backend/app/phone_auth.py",
         "backend/app/sms.py",
         "backend/tests/test_m1.py",
+        "backend/tests/test_portal_sessions.py",
         "backend/tests/test_phone_registration.py",
+        "tools/tests/api-response.test.mjs",
         "tools/tests/brand-account.test.mjs",
         "tools/verification/auth_browser_smoke.py",
         "backend/app/cli.py",
@@ -179,10 +187,12 @@
         "docs/公开部署与账号开通.md"
       ],
       "unit": [
+        "tools/tests/api-response.test.mjs",
         "tools/tests/brand-account.test.mjs"
       ],
       "api": [
         "backend/tests/test_m1.py",
+        "backend/tests/test_portal_sessions.py",
         "backend/tests/test_phone_registration.py",
         "backend/tests/test_account_administration.py",
         "backend/tests/test_cli.py"

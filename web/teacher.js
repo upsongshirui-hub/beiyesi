@@ -1,9 +1,9 @@
 import {initPasswordVisibility} from './password-visibility.js';
 import {BRAND} from './brand.js?v=20261031-bayes-phase1';
 import {courseProductionStatus} from './course-status.js';
-import {createCourseFlow} from './course-flow.js?v=20261031-bayes-phase1';
+import {createCourseFlow} from './course-flow.js?v=20261104-role-sessions';
 import {withReadTimeout,withTimeout} from './request-timeout.js';
-import {requestJson} from './api-response.js';
+import {requestJson} from './api-response.js?v=20261104-role-sessions';
 import {createLearningAnalytics} from './learning-analytics.js?v=20261024-distribution-pages';
 import {createNarrationStudio} from './narration-studio.js?v=20261031-bayes-phase1';
 import {createVideoStudio} from './video-studio.js';
@@ -53,7 +53,7 @@ const sharedRead=createSharedReads();
 
 async function api(path,{method='GET',body}={}){
   method=method.toUpperCase();
-  const headers={};
+  const headers={'X-Jinke-Portal':'teacher'};
   if(body!==undefined)headers['Content-Type']='application/json';
   if(method!=='GET'){headers['X-CSRF-Token']=identity?.csrf_token||'';headers['Idempotency-Key']=crypto.randomUUID();}
   const request=async signal=>{

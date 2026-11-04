@@ -40,28 +40,40 @@ class Client:
     def __init__(self, app):
         self.http = TestClient(app)
         self.csrf = None
+        self.portal = None
 
-    def get(self, path):
-        return self.http.get(PREFIX + path)
+    def get(self, path, *, headers=None):
+        request_headers = {"X-Jinke-Portal": self.portal} if self.portal else {}
+        request_headers.update(headers or {})
+        return self.http.get(PREFIX + path, headers=request_headers)
 
-    def write(self, path, body=None, *, key=None, csrf=True, origin=ORIGIN, files=None):
-        headers = {"Origin": origin, "Idempotency-Key": key or str(uuid4())}
+    def write(self, path, body=None, *, key=None, csrf=True, origin=ORIGIN, files=None, headers=None):
+        request_headers = {"Origin": origin, "Idempotency-Key": key or str(uuid4())}
+        if self.portal:
+            request_headers["X-Jinke-Portal"] = self.portal
         if csrf and self.csrf:
-            headers["X-CSRF-Token"] = self.csrf
+            request_headers["X-CSRF-Token"] = self.csrf
+        request_headers.update(headers or {})
         options = {"files": files} if files is not None else {"json": body or {}}
-        return self.http.post(PREFIX + path, headers=headers, **options)
+        return self.http.post(PREFIX + path, headers=request_headers, **options)
 
-    def put(self, path, body=None, *, csrf=True, origin=ORIGIN):
-        headers = {"Origin": origin, "Idempotency-Key": str(uuid4())}
+    def put(self, path, body=None, *, csrf=True, origin=ORIGIN, headers=None):
+        request_headers = {"Origin": origin, "Idempotency-Key": str(uuid4())}
+        if self.portal:
+            request_headers["X-Jinke-Portal"] = self.portal
         if csrf and self.csrf:
-            headers["X-CSRF-Token"] = self.csrf
-        return self.http.put(PREFIX + path, headers=headers, json=body or {})
+            request_headers["X-CSRF-Token"] = self.csrf
+        request_headers.update(headers or {})
+        return self.http.put(PREFIX + path, headers=request_headers, json=body or {})
 
     def login(self, name, portal, password=PASSWORD):
         response = self.write("/auth/login", {
             "login_name": name, "password": password, "requested_portal": portal,
         })
         assert response.status_code == 200, response.text
+        # Match the real portal wrappers so a deliberate cross-role request
+        # reaches authorization rather than selecting the resource's portal.
+        self.portal = portal
         identity = self.get("/auth/me")
         assert identity.status_code == 200, identity.text
         self.csrf = identity.json()["csrf_token"]
@@ -267,11 +279,12 @@ def test_csrf_origin_role_and_logout_enforcement(setup):
     assert mismatch.status_code in (403, 409), mismatch.text
     error(unauthorized.get("/auth/me"), 401)
 
-    old_cookie = pupil.http.cookies.get(settings.session_cookie)
+    student_cookie = settings.session_cookie + "_student"
+    old_cookie = pupil.http.cookies.get(student_cookie)
     assert old_cookie
     ok(pupil.write("/auth/logout"))
     error(pupil.get("/auth/me"), 401)
-    pupil.http.cookies.set(settings.session_cookie, old_cookie)
+    pupil.http.cookies.set(student_cookie, old_cookie)
     error(pupil.get("/auth/me"), 401)  # Server revocation, not merely clearing a browser cookie.
 
 

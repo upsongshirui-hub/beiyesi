@@ -1108,7 +1108,7 @@ function render(){
   async function exportHtml(profile='archive'){
     capture();if(state.dirty)await save();if(!state.sourceDocumentId)throw new Error('请先导入并生成课程内容。');
     const student=profile==='student';
-    const response=await fetch('/api/v1/source-documents/'+encode(state.sourceDocumentId)+'/export-html?profile='+profile,{credentials:'same-origin'});
+    const response=await fetch('/api/v1/source-documents/'+encode(state.sourceDocumentId)+'/export-html?profile='+profile,{credentials:'same-origin',headers:{'X-Jinke-Portal':'teacher'}});
     if(!response.ok){let error;try{error=await response.json();}catch{}throw new Error(error?.message||(response.status===401?'登录已失效，请重新登录。':'HTML 导出失败，请重试。'));}
     const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
     link.href=url;link.download=(state.chapterTitle||'jinke-course').replace(/[\\/:*?"<>|]/g,'_')+(student?'_学生版.html':'_教师存档版.html');document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);

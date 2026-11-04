@@ -1,5 +1,5 @@
 import {initPasswordVisibility} from './password-visibility.js';
-import {requestJson} from './api-response.js';
+import {requestJson} from './api-response.js?v=20261104-role-sessions';
 import {BRAND} from './brand.js?v=20261031-bayes-phase1';
 
 document.querySelector('.auth-footer').textContent=`${BRAND.name} ${BRAND.english} · ${BRAND.tagline}`;
@@ -82,7 +82,7 @@ document.querySelector('#forgot').onclick=()=>show('请联系平台负责人协�
 form.elements.login_name.addEventListener('input',()=>{if(challenge&&normalizedPhone()!==challenge.phone)clearChallenge();});
 
 async function request(path,body){
-  return requestJson('/api/v1/auth/'+path,{method:body?'POST':'GET',credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
+  return requestJson('/api/v1/auth/'+path,{method:body?'POST':'GET',credentials:'same-origin',headers:{'X-Jinke-Portal':role,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
 }
 codeButton.onclick=async()=>{
   if(busy||sending||Date.now()<resendAt)return;

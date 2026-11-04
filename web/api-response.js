@@ -1,8 +1,24 @@
 const failure=(message,status,code,details=null,requestId=null)=>Object.assign(new Error(message),{status,code,details,requestId});
 
+export function portalHeaders(source,page=globalThis.location){
+  const headers=new Headers(source);
+  const path=page?.pathname||'';
+  let portal=path==='/admin'||path.startsWith('/admin/')?'admin':
+    path==='/teacher'||path.startsWith('/teacher/')?'teacher':
+    path==='/student'||path.startsWith('/student/')||path==='/portal-assets/published-lesson.html'?'student':null;
+  if(path==='/login'){
+    // The role tabs can change without navigation; their live value wins here.
+    const selected=headers.get('X-Jinke-Portal');
+    portal=['teacher','student'].includes(selected)?selected:
+      new URLSearchParams(page.search||'').get('portal')==='teacher'?'teacher':'student';
+  }
+  if(portal)headers.set('X-Jinke-Portal',portal);
+  return headers;
+}
+
 export async function requestJson(url,options={}){
   let response;
-  try{response=await fetch(url,options);}
+  try{response=await fetch(url,{...options,headers:portalHeaders(options.headers)});}
   catch(error){
     if(options.signal?.aborted||['AbortError','TimeoutError'].includes(error.name))throw error;
     throw failure('连接已中断，请确认平台已启动后重试。',0,'NETWORK_ERROR');

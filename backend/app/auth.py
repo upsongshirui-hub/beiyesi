@@ -10,6 +10,7 @@ from .core import (AppError, audit, begin_idempotency, current_member, finish_id
 from .models import (ActivationToken, AuthSession, AuthThrottle, Tenant, TenantMember,
                      UserAccount, utcnow)
 from .security import csrf_for_session, digest, hash_password, password_validation_error, random_token, verify_password
+from .portal_sessions import clear_session_cookie, revoke_previous_portal_session, set_session_cookie
 
 router = APIRouter()
 _DUMMY_HASH = hash_password("not-a-real-account-87354")
@@ -128,10 +129,7 @@ def login(payload: LoginInput, request: Request, response: Response, db=Depends(
         db.commit()
         raise AppError(403, "PORTAL_MISMATCH", "账号与所选登录入口不匹配")
     settings = request.app.state.settings
-    old_raw = request.cookies.get(settings.session_cookie)
-    if old_raw:
-        db.execute(update(AuthSession).where(AuthSession.token_hash == digest(old_raw),
-                   AuthSession.tenant_id == member.tenant_id).values(revoked_at=utcnow()))
+    clear_legacy = revoke_previous_portal_session(request, db, member.role)
     raw = random_token()
     db.add(AuthSession(tenant_id=member.tenant_id, member_id=member.id, token_hash=digest(raw),
         csrf_hash=digest(csrf_for_session(raw)), expires_at=utcnow() + timedelta(hours=settings.session_hours)))
@@ -139,14 +137,13 @@ def login(payload: LoginInput, request: Request, response: Response, db=Depends(
     db.get(AuthThrottle, account_key).attempts = 0
     audit(db, member, "auth.login", "user_account", member.user_id)
     db.commit()
-    response.set_cookie(settings.session_cookie, raw, max_age=settings.session_hours*3600,
-                        httponly=True, secure=settings.cookie_secure, samesite="lax", path="/")
+    set_session_cookie(request, response, member.role, raw, clear_legacy=clear_legacy)
     return identity_payload(member, raw)
 
 
 @router.get("/auth/me", response_model=AuthIdentity)
 def me(request: Request, member=Depends(current_member)):
-    return identity_payload(member, request.cookies[request.app.state.settings.session_cookie])
+    return identity_payload(member, request.state.auth_session_token)
 
 
 @router.post("/auth/logout")
@@ -154,7 +151,7 @@ def logout(request: Request, response: Response, member=Depends(current_member),
     request.state.auth_session.revoked_at = utcnow()
     audit(db, member, "auth.logout", "user_account", member.user_id)
     db.commit()
-    response.delete_cookie(request.app.state.settings.session_cookie, path="/")
+    clear_session_cookie(request, response)
     return {"message": "已退出登录"}
 
 
@@ -197,7 +194,7 @@ def change_password(payload: PasswordInput, request: Request, response: Response
     _revoke_sessions(db, member)
     audit(db, member, "auth.password_changed", "user_account", user.id)
     db.commit()
-    response.delete_cookie(request.app.state.settings.session_cookie, path="/")
+    clear_session_cookie(request, response)
     return {"message": "密码已修改，请重新登录"}
 
 

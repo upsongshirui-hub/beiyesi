@@ -12,6 +12,7 @@ from .core import AppError, audit, get_db, identity_payload
 from .models import (AuthSession, AuthThrottle, RegistrationChallenge, Tenant,
                      TenantMember, UserAccount, new_id, utcnow)
 from .security import csrf_for_session, digest, hash_password, random_token, verify_password
+from .portal_sessions import revoke_previous_portal_session, set_session_cookie
 from .sms import normalize_phone, registration_config, require_registration, send_registration_code
 
 
@@ -183,15 +184,11 @@ def register(payload: RegistrationInput, request: Request, response: Response, d
         display_name=name, student_number=None, provisioning_source="phone_registration", status="active")
     db.add(member)
     db.flush()
-    old_raw = request.cookies.get(settings.session_cookie)
-    if old_raw:
-        db.execute(update(AuthSession).where(AuthSession.token_hash == digest(old_raw),
-            AuthSession.tenant_id == settings.tenant_id).values(revoked_at=now))
+    clear_legacy = revoke_previous_portal_session(request, db, member.role)
     raw = random_token()
     db.add(AuthSession(tenant_id=settings.tenant_id, member_id=member.id, token_hash=digest(raw),
         csrf_hash=digest(csrf_for_session(raw)), expires_at=now + timedelta(hours=settings.session_hours)))
     audit(db, member, "auth.registered", "user_account", user.id, {"source": "phone_registration"})
     db.commit()
-    response.set_cookie(settings.session_cookie, raw, max_age=settings.session_hours * 3600,
-                        httponly=True, secure=settings.cookie_secure, samesite="lax", path="/")
+    set_session_cookie(request, response, member.role, raw, clear_legacy=clear_legacy)
     return identity_payload(member, raw)

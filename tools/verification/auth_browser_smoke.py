@@ -289,7 +289,57 @@ def account_checks(page, app, origin: str, output: Path, report: dict, teacher_p
     page.set_viewport_size({'width': 1500, 'height': 1000})
     report['checks'].append('The restored teacher dashboard uses the original celadon tokens and computed body/navigation colors; Bayes logo loads and the mobile navigation opens normally.')
     report['checks'].append('Re-enabling the temporary teacher restores the normal teacher login and dashboard; all accounts are isolated fixtures.')
+    portal_session_checks(page, app, origin, output, report, teacher_password)
     report['limitations'].append('Uses a local Edge browser and temporary SQLite only; no real SMS delivery, production account or external deployment is tested.')
+
+
+def portal_session_checks(teacher_page, app, origin, output, report, password):
+    """Exercise three real portal UIs sharing one browser cookie jar."""
+    from playwright.sync_api import expect
+    from app.models import TenantMember, UserAccount
+    from app.security import hash_password
+    with app.state.session_factory() as db:
+        user = UserAccount(tenant_id=app.state.settings.tenant_id, login_name='portal.student',
+                           password_hash=hash_password(password), status='active', must_set_password=False)
+        db.add(user)
+        db.flush()
+        db.add(TenantMember(tenant_id=app.state.settings.tenant_id, user_id=user.id, role='student',
+                            display_name='三端隔离学生', student_number='PORTAL001', status='active'))
+        db.commit()
+    context = teacher_page.context
+    admin_page = context.new_page()
+    admin_page.goto(origin + '/admin/', wait_until='networkidle')
+    expect(admin_page.locator('#student-form')).to_be_visible()
+    student_page = context.new_page()
+    student_page.goto(origin + '/login?portal=student', wait_until='networkidle')
+    student_page.locator('#account').fill('portal.student')
+    student_page.locator('#login-password').fill(password)
+    student_page.locator('#submit').click()
+    student_page.wait_for_url('**/student/**')
+    expect(student_page.get_by_role('button', name='退出登录', exact=True)).to_be_visible()
+    for role, page in [('admin', admin_page), ('teacher', teacher_page), ('student', student_page)]:
+        page.reload(wait_until='networkidle')
+        assert api(page, '/auth/me')['role'] == role
+        page.screenshot(path=str(output / f'concurrent-{role}.png'), full_page=True, animations='disabled')
+    with admin_page.expect_download() as download:
+        admin_page.locator('#template').click()
+    assert download.value.failure() is None
+    download.value.save_as(str(output / 'three-portal-roster-template.xlsx'))
+    report['checks'].append('Three tabs in one browser context retain separate administrator, teacher and student identities after real student login and reloading every portal.')
+    report['checks'].append('A native administrator Excel download still succeeds while all three role cookies are present.')
+    student_page.get_by_role('button', name='退出登录', exact=True).click()
+    student_page.wait_for_url('**/login?portal=student')
+    assert api(admin_page, '/auth/me')['role'] == 'admin'
+    assert api(teacher_page, '/auth/me')['role'] == 'teacher'
+    teacher_page.goto(origin + '/teacher/#account', wait_until='networkidle')
+    teacher_page.locator('[data-action="logout"]').click()
+    teacher_page.wait_for_url('**/login?portal=teacher')
+    assert api(admin_page, '/auth/me')['role'] == 'admin'
+    admin_page.locator('#logout').click()
+    admin_page.wait_for_url('**/admin/login')
+    report['checks'].append('Actual student and teacher logout buttons invalidate only their own portal; administrator access remains live until its own logout button is used.')
+    student_page.close()
+    admin_page.close()
 
 
 def textbook_checks(page, scratch: Path, app, sample_docx, executed: list, output: Path, report: dict):
@@ -426,6 +476,10 @@ def main() -> int:
             scratch = Path(temporary)
             configure_scratch(patch, scratch)
             from test_qmd_api import PASSWORD, workflow, sample_docx, ok
+            # Importing create_app also creates an unused scratch default app.
+            # Release its SQLite pool before Windows removes the scratch tree.
+            from app.main import app as unused_default_app
+            unused_default_app.state.engine.dispose()
             from app import dsh_runtime, word_authoring as wa
             # Keep the production capability composition, but replace both external
             # inspection boundaries. No inventory subprocess, Word/CLI probe or
