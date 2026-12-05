@@ -1,0 +1,75 @@
+<link rel="stylesheet" href="/portal-assets/homepage/assignments.css?v=detail-7">
+<section class="gallery" aria-labelledby="section-title">
+  <header class="feed-head">
+    <div class="feed-title">
+      <h1 id="section-title">作业展示</h1>
+      <p class="feed-note"><span data-i18n="学生提交，教师审核通过后展出">学生提交，教师审核通过后展出</span><span class="sample-tag" id="sample-note" data-i18n="当前为示例作品" hidden>当前为示例作品</span></p>
+    </div>
+    <label class="gallery-search">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+      <span class="visually-hidden" data-i18n="搜索作品">搜索作品</span>
+      <input id="gallery-query" type="search" autocomplete="off" placeholder="搜索作品标题、作者或班级" data-i18n-attr="placeholder:搜索作品标题、作者或班级">
+    </label>
+  </header>
+  <div class="gallery-bar">
+    <div class="gallery-subjects" id="gallery-subjects" role="group" aria-label="按学科筛选" data-i18n-attr="aria-label:按学科筛选"></div>
+  </div>
+
+  <h2 class="visually-hidden" id="all-title"><span data-i18n="全部作品">全部作品</span> <span id="gallery-count"></span></h2>
+  <p class="gallery-loading" id="gallery-loading" role="status"><span class="loading-dot" aria-hidden="true"></span><span data-i18n="正在加载作品…">正在加载作品…</span></p>
+  <div class="feed is-loading" id="gallery-grid" aria-labelledby="all-title" aria-busy="true"><!-- 加载占位：assignments.js 拿到数据后整块替换 --><div class="card skel" style="--i:0"><div class="card-thumb"></div><span class="skel-line"></span></div><div class="card skel" style="--i:1"><div class="card-thumb"></div><span class="skel-line"></span></div><div class="card skel" style="--i:2"><div class="card-thumb"></div><span class="skel-line"></span></div><div class="card skel" style="--i:3"><div class="card-thumb"></div><span class="skel-line"></span></div><div class="card skel" style="--i:4"><div class="card-thumb"></div><span class="skel-line"></span></div><div class="card skel" style="--i:5"><div class="card-thumb"></div><span class="skel-line"></span></div><div class="card skel" style="--i:6"><div class="card-thumb"></div><span class="skel-line"></span></div><div class="card skel" style="--i:7"><div class="card-thumb"></div><span class="skel-line"></span></div></div>
+  <nav class="feed-pager" id="gallery-pager" aria-label="作品翻页" data-i18n-attr="aria-label:作品翻页"></nav>
+  <div class="gallery-empty" id="gallery-empty" hidden>
+    <p id="gallery-empty-text"></p>
+    <button type="button" id="gallery-reset" data-i18n="查看全部学科">查看全部学科</button>
+    <button type="button" id="gallery-retry" hidden>重新加载</button>
+  </div>
+  <noscript><p>请启用 JavaScript 以浏览作品。</p></noscript>
+</section>
+
+<dialog class="work-dialog" id="work-dialog" aria-labelledby="work-title">
+  <div class="work-veil" aria-hidden="true"></div>
+  <div class="work-panel">
+    <div class="work-paper" aria-hidden="true"></div>
+    <div class="work-viewer">
+      <div class="work-stage" id="work-stage"></div>
+      <div class="work-pager">
+        <button type="button" class="pager-btn" id="work-prev" aria-label="上一页" data-i18n-attr="aria-label:上一页"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
+        <span id="work-page" aria-live="polite"></span>
+        <button type="button" class="pager-btn" id="work-next" aria-label="下一页" data-i18n-attr="aria-label:下一页"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+      </div>
+      <div class="work-thumbs" id="work-thumbs" role="group" aria-label="页面缩略图" data-i18n-attr="aria-label:页面缩略图"></div>
+    </div>
+    <div class="work-info">
+      <button type="button" class="work-close" id="work-close" aria-label="关闭" data-i18n-attr="aria-label:关闭"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+      <p class="work-meta" id="work-meta"></p>
+      <h2 id="work-title" data-no-translate></h2>
+      <p class="work-author" id="work-author" data-no-translate></p>
+      <div class="work-go" id="work-go" data-no-translate hidden></div>
+      <ol class="work-process" id="work-process"></ol>
+      <ol class="work-chapters" id="work-chapters" data-no-translate></ol>
+      <section class="work-review" id="work-review" aria-label="教师点评" data-i18n-attr="aria-label:教师点评"></section>
+
+      <section class="work-social" aria-labelledby="social-title">
+        <h3 id="social-title" data-i18n="读者互动">读者互动</h3>
+        <p class="social-note" data-i18n="全站互动：点赞、收藏与评论实时保存在服务器，所有访客都可见。">全站互动：点赞、收藏与评论实时保存在服务器，所有访客都可见。</p>
+        <div class="work-actions">
+          <button type="button" class="act" id="act-like" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5s-6-3.6-6-8.1A3.4 3.4 0 0 1 10 6a3.4 3.4 0 0 1 6 2.4c0 4.5-6 8.1-6 8.1z"/></svg><span class="act-label" id="like-label">点赞</span><span class="act-count" id="like-count"></span></button>
+          <button type="button" class="act" id="act-save" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 3.5h9v13l-4.5-3.2-4.5 3.2z"/></svg><span class="act-label" id="save-label">收藏</span><span class="act-count" id="save-count"></span></button>
+          <button type="button" class="act act-link" id="act-link"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-.9.9M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l.9-.9"/></svg><span class="act-label" id="link-label" data-i18n="复制链接">复制链接</span></button>
+        </div>
+        <form class="comment-form" id="comment-form">
+          <label class="comment-title" for="comment-text"><span><span data-i18n="写下你的看法">写下你的看法</span> <span id="comment-count"></span></span><span class="comment-chars" id="comment-chars">0 / 300</span></label>
+          <div class="comment-author-row">
+            <label class="visually-hidden" for="comment-author" data-i18n="署名（选填）">署名（选填）</label>
+            <input id="comment-author" type="text" maxlength="20" autocomplete="nickname" placeholder="署名（选填，默认显示为「访客」）" data-i18n-attr="placeholder:署名（选填，默认显示为「访客」）">
+          </div>
+          <textarea id="comment-text" rows="2" maxlength="300" placeholder="比如：哪一页的证据最有说服力？" data-i18n-attr="placeholder:比如：哪一页的证据最有说服力？"></textarea>
+          <div class="comment-foot"><span id="comment-hint"></span><button type="submit" id="comment-submit" data-i18n="发表评论">发表评论</button></div>
+        </form>
+        <ol class="comment-list" id="comment-list"></ol>
+      </section>
+    </div>
+  </div>
+</dialog>
+<script type="module" src="/portal-assets/homepage/assignments.js?v=detail-7"></script>

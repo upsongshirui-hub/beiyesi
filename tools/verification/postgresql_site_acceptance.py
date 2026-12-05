@@ -425,9 +425,8 @@ def main():
         environment = json.loads(Path(args.env_file).read_text(encoding="utf-8"))
         os.environ.clear()
     else:
-        sys.path.insert(0, str(ROOT / "deploy/linux"))
-        from run_with_env import read_environment
-        environment = read_environment(Path(args.env_file))
+        from dotenv import dotenv_values
+        environment = dotenv_values(args.env_file)
     for key,value in environment.items():
         if value is not None:
             os.environ[key] = value

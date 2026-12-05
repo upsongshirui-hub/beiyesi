@@ -1,3 +1,4 @@
+import { formatMinuteTime } from "@/gongxiang/jichu/shijian";
 import { Button } from "@/gongxiang/jichu/anniu";
 import { Badge } from "@/gongxiang/jichu/biaoqian";
 import { ErrorView, Loading } from "@/gongxiang/jichu/fankui";
@@ -55,7 +56,11 @@ export default function Overview() {
               {course.duration} 分钟
             </span>
             <span>·</span>
-            <span title={version}>已发布</span>
+            <span title={version}>
+              {formatMinuteTime(course.publishedAt)
+                ? `发布于 ${formatMinuteTime(course.publishedAt)}`
+                : "已发布"}
+            </span>
           </div>
           <Button asChild size="lg">
             <Link to={link("ketang")}>
@@ -63,6 +68,7 @@ export default function Overview() {
               <ArrowRight data-icon="inline-end" />
             </Link>
           </Button>
+          <Button asChild variant="outline"><Link to={link("tupu")}>课程知识图谱</Link></Button>
         </div>
         <CourseArt kind={course.cover} />
       </section>

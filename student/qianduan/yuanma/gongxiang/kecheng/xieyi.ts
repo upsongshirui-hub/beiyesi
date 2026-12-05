@@ -20,6 +20,7 @@ export type Course = {
   sceneLabels: Record<string, string>;
   download: boolean;
   revision: string;
+  publishedAt?: string;
   capabilities?: { experiment: boolean; assessment: boolean; discussion: boolean; download: boolean };
 };
 

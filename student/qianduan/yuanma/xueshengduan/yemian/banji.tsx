@@ -14,8 +14,9 @@ import { useSession } from "@/yingyong/huihua";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, GraduationCap, Plus, RefreshCw, Users } from "lucide-react";
 import { useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { ClassroomAcademy } from "@/xueyuan/banji_ziliao";
 
 const statusLabels: Record<ClassroomJoinRequest["status"], string> = {
   pending: "历史申请待处理", approved: "已加入", rejected: "未通过", cancelled: "已撤销",
@@ -24,6 +25,7 @@ const statusLabels: Record<ClassroomJoinRequest["status"], string> = {
 export default function Classes() {
   const { user } = useSession();
   const { classId } = useParams();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const open = searchParams.get("join") === "1";
@@ -35,9 +37,12 @@ export default function Classes() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [cancelBusy, setCancelBusy] = useState("");
+  const [leaveTarget, setLeaveTarget] = useState<{ id: string; name: string } | null>(null);
+  const [leaveBusy, setLeaveBusy] = useState(false);
   const [error, setError] = useState("");
   const joinAttempt = useRef<{ code: string; key: string } | null>(null);
   const cancelAttempts = useRef(new Map<string, string>());
+  const leaveAttempts = useRef(new Map<string, string>());
   const q = useDashboard();
   const requests = useQuery({
     queryKey: ["classroom-join-requests", user?.id, user?.tenantId],
@@ -92,6 +97,28 @@ export default function Classes() {
       setCancelBusy("");
     }
   }
+  async function confirmLeave() {
+    if (!leaveTarget || leaveBusy) return;
+    setLeaveBusy(true);
+    const targetId = leaveTarget.id;
+    const targetName = leaveTarget.name;
+    if (!leaveAttempts.current.has(targetId)) leaveAttempts.current.set(targetId, crypto.randomUUID());
+    try {
+      await post("/student/classrooms/" + encodeURIComponent(targetId) + "/leave",
+        {}, "POST", leaveAttempts.current.get(targetId));
+      leaveAttempts.current.delete(targetId);
+      setLeaveTarget(null);
+      await refresh();
+      toast.success("已退出「" + targetName + "」。");
+      if (classId === targetId) navigate("/geren/banji", { replace: true });
+    } catch (e) {
+      if (e instanceof ApiError && e.status < 500) leaveAttempts.current.delete(targetId);
+      toast.error((e as Error).message);
+      await refresh();
+    } finally {
+      setLeaveBusy(false);
+    }
+  }
   if (q.isPending) return <Loading />;
   if (q.error) return <ErrorView error={q.error} retry={() => void q.refetch()} />;
   const current = q.data.classes.find((c) => c.id === classId);
@@ -109,8 +136,13 @@ export default function Classes() {
           <div className="banji-hengfu">
             <GraduationCap size={42} />
             <div><h2>这学期，一起把知识学明白</h2><p>{current.members} 位同学 · {current.courses.length} 门章课程</p></div>
-            <Badge variant="outline">已加入</Badge>
+            <div className="banji-hengfu-you">
+              <Badge variant="outline">已加入</Badge>
+              <Button type="button" variant="destructive" size="sm" className="banji-tuichu-btn"
+                onClick={() => setLeaveTarget({ id: current.id, name: current.name })}>退出班级</Button>
+            </div>
           </div>
+          <ClassroomAcademy classroomId={current.id} />
           {courses.length ? <div className="kecheng-wangge">
             {courses.map((course) => <CourseCard key={course.id} course={course} scene={scene}
               progress={q.data.progress[course.id + "|" + scene]} />)}
@@ -145,7 +177,13 @@ export default function Classes() {
                       {request.decision_reason && <p className="fuzhu">说明：{request.decision_reason}</p>}
                     </div>
                     {request.status === "pending" && <Button variant="outline" size="sm" disabled={!!cancelBusy} onClick={() => void cancel(request)}>{cancelBusy === request.id ? "正在撤销…" : "撤销申请"}</Button>}
-                    {request.status === "approved" && q.data.classes.some((c) => c.id === request.classroom_id) && <Button asChild variant="outline" size="sm"><Link to={"/geren/banji/" + encodeURIComponent(request.classroom_id)}>进入班级</Link></Button>}
+                    {request.status === "approved" && q.data.classes.some((c) => c.id === request.classroom_id) && (
+                      <div className="jicheng-shenqing-caozuo">
+                        <Button asChild variant="outline" size="sm"><Link to={"/geren/banji/" + encodeURIComponent(request.classroom_id)}>进入班级</Link></Button>
+                        <Button type="button" variant="destructive" size="sm" className="banji-tuichu-btn"
+                          onClick={() => setLeaveTarget({ id: request.classroom_id, name: request.classroom_name })}>退出班级</Button>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul> : <p className="fuzhu">还没有入班记录。向任课老师获取课程／班级码后即可加入。</p>}
@@ -167,6 +205,22 @@ export default function Classes() {
               <Button type="submit" disabled={busy || !code.trim()}>{busy ? "正在加入…" : "确认加入"}</Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!leaveTarget} onOpenChange={(next) => { if (!next && !leaveBusy) setLeaveTarget(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>确认退出班级</DialogTitle>
+            <DialogDescription>
+              确定退出「{leaveTarget?.name}」吗？退出后将不再显示该班级的专属课程和班级资料；如需重新加入，可重新输入老师发放的课程／班级码。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-6">
+            <Button type="button" variant="outline" disabled={leaveBusy} onClick={() => setLeaveTarget(null)}>取消</Button>
+            <Button type="button" variant="destructive" className="banji-tuichu-btn" disabled={leaveBusy} onClick={() => void confirmLeave()}>
+              {leaveBusy ? "正在退出…" : "确认退出"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

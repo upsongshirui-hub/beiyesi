@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>作品详情 · 贝叶斯作业展示</title>
+<link rel="icon" href="/portal-assets/homepage/assets/brand.svg">
+<style>
+/* 作品详情：整页打开学生上传的 HTML 演示或 Jupyter 笔记本。作品在 sandbox iframe 里运行，与平台隔离。 */
+:root{color-scheme:light;--ink:#173b30;--forest:#1d493b;--sage:#5f7a68;--line:#d4ddd0;--paper:#f6f5ee;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.bar{flex:none;display:flex;align-items:center;gap:14px;min-height:60px;padding:8px clamp(12px,2vw,24px);background:#fbfaf5;border-bottom:1px solid var(--line);box-shadow:0 6px 18px -16px #1c3a2c80;position:relative;z-index:2}
+.back{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 10px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-size:13.5px;transition:border-color .2s}
+.back:hover{border-color:var(--forest)}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.who{min-width:0;flex:1;display:grid;gap:1px}
+.who h1{margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 17px/1.35 Georgia,"Songti SC","STSong","SimSun",serif;letter-spacing:-.01em}
+.who p{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;color:#5b7062}
+.who i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.kind{padding:1px 8px;border-radius:999px;background:var(--forest);color:#f4f1df;font-size:11.5px;font-weight:600;letter-spacing:.03em}
+.tools{flex:none;display:flex;align-items:center;gap:8px}
+.tools a,.tools button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:13px;text-decoration:none;cursor:pointer;transition:border-color .2s,background .2s}
+.tools a:hover,.tools button:hover{border-color:var(--forest)}
+.tools .primary{background:var(--forest);border-color:var(--forest);color:#f7f4e6}
+a:focus-visible,button:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
+.frame{position:relative;flex:1;min-height:0;background:#fff}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.frame:fullscreen iframe{position:static;height:100vh}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--sage);font-size:14px;background:#fbfaf5;transition:opacity .4s}
+.loading.done{display:none}
+.loading{z-index:1;grid-auto-flow:column;place-content:center;align-items:center;gap:10px}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid #d5e0d3;border-top-color:#1d493b;animation:wv-spin .9s linear infinite}
+@keyframes wv-spin{to{transform:rotate(360deg)}}
+.missing{margin:auto;max-width:440px;padding:40px 24px;text-align:center}
+.missing h1{font:600 22px/1.4 Georgia,"Songti SC",serif}
+.missing a{color:var(--forest);font-weight:600}
+@media (max-width:760px){
+  .bar{flex-wrap:wrap;gap:8px 10px}
+  .who{order:3;flex-basis:100%}
+  .tools{margin-left:auto}
+  .tools .label{display:none}
+  .back span{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.work-tabs{display:flex;gap:6px;background:#fbfaf5;padding:4px clamp(12px,2vw,24px);border-bottom:1px solid var(--line)}.work-tabs button,.file-choice{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;text-align:left}.work-tabs button{padding:6px 13px;border-radius:16px}.work-tabs button[aria-selected=true],.file-choice[aria-current]{background:#dfeddf;color:#123d2d}.file-panel{flex:1;min-height:0;display:grid;grid-template-columns:minmax(180px,26%) 1fr}.file-panel aside{padding:14px;overflow:auto;border-right:1px solid var(--line)}#bundle-notes{white-space:pre-wrap}#bundle-tree details{margin-left:7px}#bundle-tree summary{cursor:pointer;padding:5px}.file-choice{display:flex;align-items:center;gap:6px;width:100%;padding:6px;border-radius:5px}.file-choice span{overflow-wrap:anywhere;flex:1}.file-choice small{color:#5d7667;white-space:nowrap;font-size:10px}.file-pane{min-width:0;display:flex;min-height:0;flex-direction:column;background:white}.file-pane header{padding:8px 12px;display:flex;gap:12px;justify-content:space-between;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.file-pane a{color:var(--forest);flex:none}.file-display{position:relative;overflow:auto;flex:1;min-height:0;padding:12px}.file-display iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.file-display img,.file-display video{max-width:100%;max-height:100%}.file-panel:fullscreen{background:white}.file-pane h2{font:inherit;margin:0}@media(max-width:650px){.file-panel{grid-template-columns:1fr;grid-template-rows:minmax(100px,32%) 1fr}.file-panel aside{border-bottom:1px solid var(--line)}.file-pane header{gap:4px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="back" id="back" href="/assignments"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg><span>返回作业展示</span></a>
+  <div class="who"><h1 id="title">正在打开作品…</h1><p id="meta"></p></div>
+  <div class="tools" id="tools" hidden>
+    <a id="download" hidden download><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg><span class="label">下载 .ipynb</span></a>
+    <a id="newtab" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 4h5v5M16 4l-7 7M14 12v4H4V6h4"/></svg><span class="label">新窗口打开</span></a>
+    <button type="button" class="primary" id="full"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8V4h4M16 12v4h-4M12 4h4v4M8 16H4v-4"/></svg><span class="label">全屏</span></button>
+  </div>
+</header>
+<nav class="work-tabs" id="bundle-tabs" aria-label="作品内容" role="tablist" hidden><button id="bundle-main-tab" role="tab" aria-selected="true" aria-controls="frame">主展示</button><button id="bundle-tree-tab" role="tab" aria-selected="false" aria-controls="bundle-files">全部文件</button></nav>
+<section class="file-panel" id="bundle-files" role="tabpanel" hidden><aside aria-label="作品文件"><p id="bundle-notes" hidden></p><div id="bundle-tree"></div></aside><div class="file-pane"><header><h2 id="file-name"></h2><a id="file-download" download>下载此文件</a></header><div id="file-viewer" class="file-display"></div></div></section>
+<main class="frame" id="frame"><div class="loading" id="loading"><span class="spin" aria-hidden="true"></span>正在载入作品…</div></main>
+<script type="module">
+import {bundleView} from '/portal-assets/homepage/bundle-view.js?v=20261130-work-speed';
+import {subjects} from '/portal-assets/homepage/subjects.js';
+import {works as samples} from '/portal-assets/homepage/gallery-data.js?v=detail-1';
+import {ACCENT} from '/portal-assets/homepage/gallery-figures.js?v=feed-2';
+
+const $ = id => document.getElementById(id);
+const WORKS = '/portal-assets/homepage/works/';
+const id = new URLSearchParams(location.search).get('work') || '';
+const subjectName = s => (subjects.find(x => x.id === s) || {title: '其他'}).title;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+const token=new URLSearchParams(location.search).get('preview')||'';
+let bundle=false;
+try { if (id||token) bundle=await bundleView(id,token); }
+catch { if(token){$('title').textContent='预览不可用';$('frame').textContent='预览链接已失效或连接失败，请返回作品页面刷新后重试。';} }
+if(!bundle && !token){
+// The work starts downloading straight away; its title and details are fetched alongside, not before it.
+const api = `/api/v1/public/gallery/${encodeURIComponent(id)}`;
+const kept = samples.find(w => w.id === id && w.file);
+const view = kept ? WORKS + encodeURIComponent(kept.file.view) : `${api}/content`;
+let frame = null;
+if (id) {
+  frame = document.createElement('iframe');
+  frame.title = '学生作品';
+  // No allow-same-origin: the work runs in an opaque origin and cannot reach the platform's cookies or API.
+  frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-modals allow-downloads');
+  frame.setAttribute('allow', 'fullscreen; clipboard-write');
+  frame.referrerPolicy = 'no-referrer';
+  frame.src = view;
+  frame.addEventListener('load', () => { clearTimeout(slow); $('loading').classList.add('done'); }, {once: true});
+  $('frame').append(frame);
+}
+const slow = setTimeout(() => { $('loading').innerHTML = '<span class="spin" aria-hidden="true"></span>作品文件较大，还在加载，请稍候…'; }, 6000);
+
+// null: certainly not public; undefined: could not be checked (slow network) — the work itself may still load.
+async function find() {
+  if (kept) return {...kept, source: kept.file.source && WORKS + encodeURIComponent(kept.file.source)};
+  for (const wait of [15000, 20000]) {
+    try {
+      const r = await fetch('/api/v1/public/gallery', {credentials: 'omit', signal: AbortSignal.timeout(wait)});
+      if (r.ok && r.headers.get('content-type')?.includes('application/json')) {
+        const w = (await r.json()).items?.find(x => x.id === id);
+        return w ? {...w, source: w.file_kind === 'ipynb' ? `${api}/file` : ''} : null;
+      }
+    } catch {}
+  }
+  return undefined;
+}
+
+const w = id ? await find() : null;
+$('back').href = w ? `/assignments?work=${encodeURIComponent(w.id)}` : '/assignments';
+if (w === null) {
+  clearTimeout(slow);
+  document.title = '作品未找到 · 贝叶斯作业展示';
+  $('title').textContent = '作品未找到';
+  $('frame').innerHTML = '<div class="missing"><h1>这件作品暂时无法打开</h1><p>它可能尚未通过审核，或已被任课教师撤下。</p><p><a href="/assignments">回到作业展示</a></p></div>';
+} else {
+  if (w) {
+    document.title = `${w.title} · 贝叶斯作业展示`;
+    $('title').textContent = w.title; frame.title = w.title;
+    const notebook = w.file_kind === 'ipynb';
+    $('meta').innerHTML = `<span class="kind">${notebook ? 'Jupyter' : 'HTML'}</span><span><i style="background:${ACCENT[w.subject] || '#1d493b'}"></i>${esc(subjectName(w.subject))}</span><span>${esc(w.author)} · ${esc(w.className)}</span>${notebook ? '<span>代码可在浏览器里修改和运行</span>' : ''}`;
+    if (w.source) { $('download').hidden = false; $('download').href = w.source; $('download').setAttribute('download', `${w.title}.ipynb`); }
+  }
+  $('newtab').href = view;
+  $('tools').hidden = false;
+  $('full').addEventListener('click', () => $('frame').requestFullscreen?.().catch(() => {}));
+}
+}
+</script>
+</body>
+</html>

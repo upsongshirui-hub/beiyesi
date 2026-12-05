@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#b6dcc7">
+  <meta name="description" content="贝叶斯，为教学留出创造的空间。从 Word 教材出发，展开教案、互动课件、实验与讲解。">
+  <title>贝叶斯 · 项目主页</title>
+  <link rel="icon" href="/portal-assets/homepage/assets/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/portal-assets/homepage/styles.css?v=bowl-20261110">
+  <link rel="stylesheet" href="/portal-assets/homepage/showcase.css?v=nav-motion-20261116">
+  <link rel="stylesheet" href="/portal-assets/homepage/site-ui.css?v=hero-copy-20261127">
+  <script src="/portal-assets/homepage/site-i18n.js?v=course-guide-1" defer></script>
+  <script src="/portal-assets/homepage/preview.js?v=site-nav-20261127" defer></script>
+  <script src="/portal-assets/homepage/site-ui.js?v=server-feedback-20261118" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至主要内容</a>
+  <div class="atmosphere" aria-hidden="true"><canvas id="bowl" width="96" height="60"></canvas></div>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="diagonal" viewBox="0 0 24 24"><path d="m6 18 12-12M6 6h12v12"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6v15m0-15C9 3.5 5 3 2 4v15c3-1 7-.5 10 2 3-2.5 7-3 10-2V4c-3-1-7-.5-10 2Z"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="video" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4Z"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/><circle cx="12" cy="12" r="10"/></symbol>
+    <symbol id="publish" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l5-6 4 3 5-7"/></symbol>
+    <symbol id="document" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5V2Zm9 0v6h5M8 12h8m-8 4h6"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></symbol>
+    <symbol id="feedback" viewBox="0 0 24 24"><path d="M13 4H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1.6.8L9 17h9a2 2 0 0 0 2-2v-4M13 5l4 4m-7 3 1-4 7-6 3 3-7 6-4 1Z"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></symbol>
+  </svg>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="/home" aria-label="贝叶斯首页"><img src="/portal-assets/homepage/assets/brand.svg" width="29" height="29" alt=""><span>贝叶斯<span class="brand-en">BAYES</span></span></a>
+    <a class="github-link" href="https://github.com/upsongshirui-hub/beiyesi" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库（新窗口打开）">GitHub<svg aria-hidden="true"><use href="#diagonal"/></svg></a>
+    <nav class="nav-links" aria-label="主导航"><a href="/home" aria-current="page">项目主页</a><a href="/classrooms">课程选择</a><a href="/assignments">作业展示</a><a href="/team">团队介绍</a></nav>
+    <div class="nav-actions">
+      <button class="nav-tool feedback-trigger" data-open-feedback="feedback" aria-label="问卷与反馈" title="问卷与反馈"><svg aria-hidden="true"><use href="#feedback"/></svg><span class="tool-tooltip" aria-hidden="true" data-i18n="问卷与反馈">问卷与反馈</span></button>
+      <button class="nav-tool language-trigger" id="language-trigger" popovertarget="language-menu" aria-label="选择语言" aria-expanded="false" title="选择语言"><svg aria-hidden="true"><use href="#globe"/></svg><span id="language-code">中</span><svg class="language-chevron" aria-hidden="true"><use href="#chevron"/></svg></button>
+      <span class="nav-tool-divider" aria-hidden="true"></span>
+      <button class="login" data-open-portal><span class="login-label">师生登录</span><span class="dot" aria-hidden="true"><svg><use href="#arrow"/></svg></span></button>
+    </div>
+  </header>
+  <div class="language-menu" id="language-menu" popover aria-label="选择语言">
+    <label class="language-search"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="language-search" placeholder="搜索语言…" aria-label="搜索语言" autocomplete="off"></label>
+    <p class="language-menu-caption" data-i18n="选择你的语言">选择你的语言</p>
+    <div class="language-options"><button type="button" data-language="zh-CN" lang="zh-CN" aria-pressed="true"><span>简体中文<small>Chinese · Simplified</small></span><svg aria-hidden="true"><use href="#check"/></svg></button><button type="button" data-language="en" lang="en" aria-pressed="false"><span>English<small>英语</small></span><svg aria-hidden="true"><use href="#check"/></svg></button></div>
+    <p class="language-empty" hidden data-i18n="没有找到这个语言">没有找到这个语言</p>
+  </div>
+
+  <main id="main">
+    <!-- project-content:start -->
+  <script src="/portal-assets/homepage/assets/demo-media.js?v=clean-video-20261125" defer></script>
+  <script src="/portal-assets/homepage/showcase.js?v=classroom-workflow-20261127" defer></script>
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-intro">
+        <p class="hero-identity fade-up" style="--delay:.15s" lang="en" data-no-translate aria-label="Bayes · AI Teaching &amp; Learning Platform"><span class="hero-name">Bayes<span class="hero-name-dot" aria-hidden="true">.</span></span><span class="hero-full-name">AI Teaching &amp;<br>Learning Platform</span></p>
+        <h1 id="hero-title" class="reveal-text"><span class="hero-line">扬州大学商学院</span> <span class="hero-line">面向商科的<span class="highlight">人工智能</span>教学平台</span></h1>
+      </div>
+      <button class="btn large hero-cta fade-up" data-open-portal style="--delay:1.2s"><span class="label">进入贝叶斯</span><span class="dot"><svg><use href="#arrow"/></svg></span></button>
+      <ul class="capabilities" aria-label="贝叶斯教学能力">
+        <li class="fade-up" style="--delay:1.15s"><svg><use href="#book"/></svg><span>Word 教材</span></li>
+        <li class="fade-up" style="--delay:1.22s"><svg><use href="#document"/></svg><span>教案制作</span></li>
+        <li class="fade-up" style="--delay:1.29s"><svg><use href="#spark"/></svg><span>互动网页</span></li>
+        <li class="fade-up" style="--delay:1.36s"><svg><use href="#code"/></svg><span>Python 实验</span></li>
+        <li class="fade-up" style="--delay:1.32s"><svg><use href="#check"/></svg><span>质量审核</span></li>
+        <li class="fade-up" style="--delay:1.39s"><svg><use href="#video"/></svg><span>视频讲解</span></li>
+        <li class="fade-up" style="--delay:1.46s"><svg><use href="#publish"/></svg><span>课程发布</span></li>
+        <li class="fade-up" style="--delay:1.53s"><svg><use href="#chart"/></svg><span>班级学情</span></li>
+      </ul>
+    </section>
+
+    <section class="statement" id="statement" aria-labelledby="statement-title">
+      <div class="pin"><h2 id="statement-title" class="reveal-text">让一份教材，展开成<br>可阅读、可运行、可讲解的课程。<br>把时间留给教师的创造，<br>把空间留给学生的探索。</h2><span class="statement-note" aria-hidden="true">从一个想法，到一次理解。</span></div>
+    </section>
+
+    <section class="split" id="split" aria-labelledby="split-title">
+      <div class="split-copy">
+        <p class="section-eyebrow">LESS PREPARATION. MORE CREATION.</p>
+        <h2 id="split-title" class="reveal-text">工具简单一点，<br>想法走远一点。</h2>
+        <div class="split-row"><h3>你的教学，<br>由你展开。</h3><div><p><strong>从 Word 出发，去更远的课堂。</strong>确认教学范围与对象，制作教案、网页和实验，在审核与修订中打磨；按需加入讲解，再分享给学生。</p></div></div>
+        <p class="split-footnote">为每一份想教与想学的好奇。</p>
+      </div>
+      <div class="split-visual" role="img" aria-label="教学内容示意：从教材章节到互动课件，在同一页阅读、运行 Python 并查看结果。">
+        <div class="visual-orbit" aria-hidden="true"></div>
+        <div class="course-sheet" aria-hidden="true">
+          <div class="sheet-top"><img src="/portal-assets/homepage/assets/brand.svg" width="23" height="23" alt=""><span>贝叶斯课堂</span><span class="sheet-status">探索中 <i></i></span></div>
+          <div class="sheet-body"><div class="sheet-kicker">READ. TRY. UNDERSTAND.</div><h3>让每一个“为什么”，<br>都有下一步。</h3><p>从读懂一段文字，到亲手验证一个想法。</p><div class="sheet-rule"></div><div class="exercise-label"><span>Python · 动手试一试</span><svg><use href="#code"/></svg></div><div class="sample-code"><span class="code-muted"># 从观察开始，发现变化</span><br><span class="code-key">values</span> = [1, 2, 3, 4, 5]<br><span class="code-key">result</span> = [x ** 2 <span class="code-key">for</span> x <span class="code-key">in</span> values]</div><div class="plot"><svg viewBox="0 0 300 140" aria-hidden="true"><path class="plot-grid" d="M20 15v105h265M20 85h265M20 50h265M80 15v105M140 15v105M200 15v105M260 15v105"/><path class="plot-fill" d="M20 116 80 103 140 82 200 52 260 14V120H20Z"/><path class="plot-line" d="m20 116 60-13 60-21 60-30 60-38"/><g class="plot-points"><circle cx="20" cy="116" r="3"/><circle cx="80" cy="103" r="3"/><circle cx="140" cy="82" r="3"/><circle cx="200" cy="52" r="3"/><circle cx="260" cy="14" r="3"/></g></svg><span>观察 · 验证 · 理解</span></div><div class="sheet-bottom"><span>一页课件，更多可能。</span><span class="sheet-badge">内容示意</span></div></div>
+        </div>
+        <span class="visual-caption">KNOWLEDGE, OPENED UP.</span>
+      </div>
+    </section>
+
+    <section class="content-section workflow-section" id="workflow" aria-labelledby="workflow-title">
+      <div class="content-inner">
+        <div class="content-heading"><div><p class="content-kicker">01 / FOR EDUCATORS</p><h2 id="workflow-title">从一份教材，<br>到你想上的那堂课。</h2></div><p class="heading-note">让重复的准备变得有序，<br>把教学的判断留在教师手中。</p></div>
+        <div class="workflow-layout">
+          <ol class="workflow-steps">
+            <li><span class="step-number">01</span><div><h3>选好范围，再出发。</h3><p>上传 Word 教材，确认章节范围与教学对象。为这一次制作，划定清楚的起点。</p><button class="text-action" data-demo="scope">教材确认示意<svg aria-hidden="true"><use href="#diagonal"/></svg></button></div></li>
+            <li><span class="step-number">02</span><div><h3>生成之后，还要打磨。</h3><p>制作教案、网页和实验，经过质量审核，再按教学需要提出修订与复核要求。</p><button class="text-action" data-demo="create">制作与审核示意<svg aria-hidden="true"><use href="#diagonal"/></svg></button></div></li>
+            <li><span class="step-number">03</span><div><h3>准备就绪，交给课堂。</h3><p>预览课件、下载完整资源；需要时加入小节讲解视频，也可以直接发布给学生。</p><button class="text-action" data-demo="publish">讲解与发布示意<svg aria-hidden="true"><use href="#diagonal"/></svg></button></div></li>
+          </ol>
+          <figure class="feature-media teacher-media"><div class="media-topline"><span><i></i> TEACHER WORKSPACE</span></div><div class="inline-video-frame"><video class="inline-demo" data-inline-demo="create" muted loop playsinline preload="none" poster="assets/media/create.jpg" aria-label="教师制作与审核介绍，静音循环播放"></video><img class="inline-demo-fallback" src="/portal-assets/homepage/assets/media/create.jpg" alt="教师制作与审核功能示意" width="960" height="540" loading="lazy" hidden></div><figcaption><span>确认 · 制作 · 打磨 · 分享</span></figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section student-section" id="students" aria-labelledby="student-title">
+      <div class="content-inner student-layout">
+        <figure class="feature-media student-media"><div class="media-topline"><span><i></i> A LEARNER'S VIEW</span></div><div class="inline-video-frame"><video class="inline-demo" data-inline-demo="explore" muted loop playsinline preload="none" poster="assets/media/explore.jpg" aria-label="学生实验与讲解介绍，静音循环播放"></video><img class="inline-demo-fallback" src="/portal-assets/homepage/assets/media/explore.jpg" alt="学生实验与讲解功能示意" width="960" height="540" loading="lazy" hidden></div><figcaption><span>每一次尝试，都是理解的开始。</span></figcaption></figure>
+        <div class="student-copy"><p class="content-kicker">02 / FOR LEARNERS</p><h2 id="student-title">换到学生的这一侧，<br>知识有了更多入口。</h2><p class="student-intro">同一门课程，可以读、可以听，<br>也可以动手验证，跟着讲解慢慢理解。</p><div class="learning-points"><div><svg aria-hidden="true"><use href="#book"/></svg><h3>读到关键处</h3><p>按小节阅读，让知识脉络更清楚。</p></div><div><svg aria-hidden="true"><use href="#code"/></svg><h3>让想法运行</h3><p>在配套 Python 实验中观察结果。</p></div><div><svg aria-hidden="true"><use href="#spark"/></svg><h3>换一种听法</h3><p>通过课文朗读，跟上自己的节奏。</p></div><div><svg aria-hidden="true"><use href="#video"/></svg><h3>需要时再讲一遍</h3><p>打开教师制作的小节视频讲解。</p></div></div><a class="text-action" href="/classrooms">课程选择<svg aria-hidden="true"><use href="#diagonal"/></svg></a></div>
+      </div>
+    </section>
+
+  <dialog class="demo-dialog" aria-labelledby="demo-title" aria-describedby="demo-description"><div class="demo-shell"><div class="demo-heading"><div><p class="content-kicker" id="demo-kicker">BAYES / A CLOSER LOOK</p><h2 id="demo-title">功能介绍</h2></div><button class="demo-close" aria-label="关闭功能介绍"><svg aria-hidden="true"><use href="#close"/></svg></button></div><div class="demo-layout"><div class="demo-screen"><video id="demo-video" muted loop playsinline preload="none" aria-label="功能介绍视频"></video><div class="demo-fallback" hidden><img alt="功能示意图" id="demo-fallback-image"><p>介绍短片暂时无法播放，可以先查看上方示意图与右侧说明。</p></div></div><div class="demo-details"><p id="demo-description"></p><ol id="demo-points"></ol><p class="demo-note">以上短片用于介绍功能，不是真实制作任务的录屏。</p></div></div><div class="demo-bottom"><span id="demo-counter">01 / 03</span><span>制作流程</span><button class="text-action" id="demo-next">下一步<svg aria-hidden="true"><use href="#arrow"/></svg></button></div></div></dialog>
+
+    <!-- project-content:end -->
+    <footer class="site-footer" id="about">
+      <div class="footer-intro"><p class="content-kicker">TEACH. EXPLORE. TOGETHER.</p><h2 data-i18n="让教学有时间表达，|让学习有空间探索。">让教学有时间表达，<br>让学习有空间探索。</h2><p class="footer-intro-note" data-i18n="始于一份教材，不止于一堂课。">始于一份教材，不止于一堂课。</p><span class="footer-orbit" aria-hidden="true"><i></i><i></i><i></i><b></b></span></div>
+      <div class="footer-grid">
+        <div class="footer-brand"><a class="brand" href="/home" aria-label="贝叶斯首页"><img src="/portal-assets/homepage/assets/brand.svg" width="32" height="32" alt=""><span>贝叶斯<span class="brand-en">BAYES</span></span></a><p data-i18n="从教师的准备，到学生的发现。|让技术照顾重复，让好奇走得更远。">从教师的准备，到学生的发现。<br>让技术照顾重复，让好奇走得更远。</p></div>
+        <div class="footer-column"><h3 data-i18n="探索贝叶斯">探索贝叶斯</h3><a href="/home" data-i18n="项目主页">项目主页</a><a href="/classrooms" data-i18n="课程选择">课程选择</a><a href="/assignments" data-i18n="作业展示">作业展示</a><a href="/team" data-i18n="团队介绍">团队介绍</a></div>
+        <div class="footer-column"><h3 data-i18n="一起完善">一起完善</h3><button data-open-feedback="survey" data-i18n="参与使用问卷">参与使用问卷</button><button data-open-feedback="feedback" data-i18n="分享问题与想法">分享问题与想法</button><a href="https://github.com/upsongshirui-hub/beiyesi" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true"><use href="#diagonal"/></svg></a></div>
+        <div class="footer-note"><span class="footer-note-icon" aria-hidden="true"><svg><use href="#spark"/></svg></span><h3 data-i18n="每一种声音，都有下一步。">每一种声音，都有下一步。</h3><p data-i18n="一个使用中的小发现，也可能成为下一次改进的起点。">一个使用中的小发现，也可能成为下一次改进的起点。</p></div>
+      </div>
+      <div class="footer-bottom"><p>© 2026 <span data-i18n="贝叶斯">贝叶斯</span><span class="footer-bottom-dot">·</span><span data-i18n="为教与学保留创造的空间">为教与学保留创造的空间</span></p><a href="#top"><span data-i18n="回到顶部">回到顶部</span><svg aria-hidden="true"><use href="#down"/></svg></a></div>
+    </footer>
+  </main>
+
+  <dialog class="portal-dialog" aria-labelledby="portal-title" aria-describedby="portal-description"><div class="portal-content"><button class="dialog-close" aria-label="关闭入口选择"><svg><use href="#close"/></svg></button><p class="eyebrow">YOUR SPACE TO BEGIN</p><h2 id="portal-title">从你的角色，开始。</h2><p id="portal-description">选择入口，进入你的教与学空间。</p><div class="portal-options"><a class="portal-option" href="/login?portal=teacher"><span class="role-en">FOR EDUCATORS</span><span class="role-title">我是教师</span><span class="role-detail">准备课程，分享知识与想法。</span><span class="role-link">进入教师端<svg><use href="#diagonal"/></svg></span></a><a class="portal-option student-option" href="/login?portal=student"><span class="role-en">FOR LEARNERS</span><span class="role-title">我是学生</span><span class="role-detail">打开课程，在探索中理解。</span><span class="role-link">进入学生端<svg><use href="#diagonal"/></svg></span></a></div><p class="portal-footnote">使用已有账号登录 · 首次使用请向平台管理员获取激活方式</p></div></dialog>
+  <dialog class="feedback-dialog" aria-labelledby="feedback-title" aria-describedby="feedback-description">
+    <button type="button" class="feedback-close" aria-label="关闭问卷与反馈"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <aside class="feedback-aside"><span class="feedback-aside-brand">BAYES / WITH YOU</span><div class="feedback-illustration" aria-hidden="true"><div class="feedback-paper"><svg><use href="#feedback"/></svg><i></i><i></i><i></i><span>+1</span></div><span class="feedback-orbit"></span></div><h2 data-i18n="好课堂，|也从倾听开始。">好课堂，<br>也从倾听开始。</h2><p data-i18n="一个想法，一点不同。|一起把贝叶斯变得更好。">一个想法，一点不同。<br>一起把贝叶斯变得更好。</p><span class="feedback-aside-foot">SMALL IDEAS. REAL POSSIBILITIES.</span></aside>
+    <div class="feedback-main"><p class="content-kicker">A LITTLE NOTE, A BETTER BAYES.</p><h2 id="feedback-title" data-i18n="听听你的声音。">听听你的声音。</h2><p id="feedback-description" data-i18n="哪里让你停了一下？又有什么值得再往前一步？">哪里让你停了一下？又有什么值得再往前一步？</p>
+      <div class="feedback-tabs" role="tablist" aria-label="反馈方式"><button id="feedback-tab" type="button" role="tab" aria-selected="true" aria-controls="feedback-panel" data-feedback-tab="feedback" data-i18n="问题与建议">问题与建议</button><button id="survey-tab" type="button" role="tab" aria-selected="false" aria-controls="survey-panel" tabindex="-1" data-feedback-tab="survey" data-i18n="一分钟问卷">一分钟问卷</button></div>
+      <form id="feedback-form"><div id="feedback-panel" role="tabpanel" aria-labelledby="feedback-tab">
+        <fieldset class="feedback-type"><legend data-i18n="这次想分享">这次想分享</legend><label><input type="radio" name="kind" value="problem" checked><span><svg aria-hidden="true"><use href="#code"/></svg><span data-i18n="遇到问题">遇到问题</span></span></label><label><input type="radio" name="kind" value="idea"><span><svg aria-hidden="true"><use href="#spark"/></svg><span data-i18n="一个建议">一个建议</span></span></label><label><input type="radio" name="kind" value="like"><span><svg aria-hidden="true"><use href="#check"/></svg><span data-i18n="喜欢这里">喜欢这里</span></span></label></fieldset>
+        <div class="feedback-fields"><label><span data-i18n="你正在使用">你正在使用</span><select name="area"><option value="homepage" data-i18n="官网首页">官网首页</option><option value="course" data-i18n="教案与课件制作">教案与课件制作</option><option value="video" data-i18n="讲解视频">讲解视频</option><option value="learning" data-i18n="学生学习与实验">学生学习与实验</option><option value="other" data-i18n="其他">其他</option></select></label><label><span data-i18n="你的身份">你的身份</span><select name="role"><option value="visitor" data-i18n="先来看看">先来看看</option><option value="teacher" data-i18n="教师">教师</option><option value="student" data-i18n="学生">学生</option><option value="other" data-i18n="其他">其他</option></select></label></div>
+        <label class="feedback-textarea"><span><span data-i18n="说说具体情况">说说具体情况</span><small data-i18n="必填">必填</small></span><textarea name="message" rows="4" maxlength="2000" required placeholder="可以描述发生了什么、你期待怎样，或一个新的想法。"></textarea><span class="feedback-counter"><span id="feedback-count">0</span> / 2000</span></label>
+        <label class="feedback-contact"><span><span data-i18n="方便的话，留个联系方式">方便的话，留个联系方式</span><small data-i18n="选填">选填</small></span><input name="contact" type="text" maxlength="120" placeholder="邮箱或其他联系方式"></label>
+      </div></form>
+      <form id="survey-form" hidden><div id="survey-panel" role="tabpanel" aria-labelledby="survey-tab">
+        <fieldset class="survey-options"><legend data-i18n="你希望用贝叶斯做些什么？">你希望用贝叶斯做些什么？</legend><p data-i18n="可以多选">可以多选</p><label><input type="checkbox" name="needs" value="course"><span data-i18n="更轻松地准备课程">更轻松地准备课程</span></label><label><input type="checkbox" name="needs" value="lab"><span data-i18n="制作可运行的实验">制作可运行的实验</span></label><label><input type="checkbox" name="needs" value="video"><span data-i18n="把难点讲得更清楚">把难点讲得更清楚</span></label><label><input type="checkbox" name="needs" value="learning"><span data-i18n="探索新的学习方式">探索新的学习方式</span></label></fieldset>
+        <fieldset class="survey-rating"><legend data-i18n="现在的贝叶斯，给你的感觉如何？">现在的贝叶斯，给你的感觉如何？</legend><div><label><input type="radio" name="rating" value="1" required><span>1</span></label><label><input type="radio" name="rating" value="2"><span>2</span></label><label><input type="radio" name="rating" value="3"><span>3</span></label><label><input type="radio" name="rating" value="4"><span>4</span></label><label><input type="radio" name="rating" value="5"><span>5</span></label></div><p><span data-i18n="还需要打磨">还需要打磨</span><span data-i18n="很期待继续使用">很期待继续使用</span></p></fieldset>
+        <label class="feedback-textarea"><span><span data-i18n="如果只能改进一件事…">如果只能改进一件事…</span><small data-i18n="选填">选填</small></span><textarea name="wish" rows="3" maxlength="1000" placeholder="你最希望我们下一步做什么？"></textarea></label>
+      </div></form>
+      <p class="feedback-storage-note" data-i18n="提交后仅平台管理员可查看。草稿暂存当前浏览器；请勿填写密码或密钥。">提交后仅平台管理员可查看。草稿暂存当前浏览器；请勿填写密码或密钥。</p>
+      <p class="feedback-status" id="feedback-status" role="status" aria-live="polite"></p>
+      <div class="feedback-bottom"><span><i></i><span data-i18n="为每一份认真表达留个位置">为每一份认真表达留个位置</span></span><div><button type="button" class="feedback-export" id="feedback-export" data-i18n="导出副本">导出副本</button><button type="button" class="feedback-save" id="feedback-save"><span data-i18n="提交反馈">提交反馈</span><svg aria-hidden="true"><use href="#diagonal"/></svg></button></div></div>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -155,27 +155,19 @@
       "browser_harness": "component"
     },
     "account-administration": {
-      "title": "贝叶斯品牌、身份入口同步、激活码复制与管理员账号治理",
+      "title": "贝叶斯品牌、注册引导与管理员账号治理",
       "map": "docs/jinke-engineering/features/account-administration.md",
       "paths": [
         "web/brand.*",
         "web/login.*",
         "web/workspace.*",
-        "web/teacher.*",
         "web/portal.css",
-        "web/api-response.js",
-        "web/course-flow.js",
-        "student/qianduan/yuanma/gongxiang/jiekou/qingqiu.ts",
         "backend/app/auth.py",
-        "backend/app/portal_sessions.py",
-        "backend/app/core.py",
         "backend/app/roster.py",
         "backend/app/phone_auth.py",
         "backend/app/sms.py",
         "backend/tests/test_m1.py",
-        "backend/tests/test_portal_sessions.py",
         "backend/tests/test_phone_registration.py",
-        "tools/tests/api-response.test.mjs",
         "tools/tests/brand-account.test.mjs",
         "tools/verification/auth_browser_smoke.py",
         "backend/app/cli.py",
@@ -187,12 +179,10 @@
         "docs/公开部署与账号开通.md"
       ],
       "unit": [
-        "tools/tests/api-response.test.mjs",
         "tools/tests/brand-account.test.mjs"
       ],
       "api": [
         "backend/tests/test_m1.py",
-        "backend/tests/test_portal_sessions.py",
         "backend/tests/test_phone_registration.py",
         "backend/tests/test_account_administration.py",
         "backend/tests/test_cli.py"
@@ -204,6 +194,12 @@
       "title": "本地制作依赖、启动与私有/公开交付边界",
       "map": "docs/jinke-engineering/features/deployment-readiness.md",
       "paths": [
+        "backend/requirements-xiaozhen.txt",
+        "backend/xiaozhen_app/app.py",
+        "xiaozhen/frontend/experiments.html",
+        "web/homepage/team.html",
+        "web/homepage/team.js",
+        "student/qianduan/yuanma/xueyuan/tupian.ts",
         "Dockerfile",
         "compose.yaml",
         ".gitignore",
@@ -238,10 +234,9 @@
         "docs/第三方授权与公开范围.md",
         "deploy/linux/*",
         ".github/workflows/*",
-        "LICENSE",
-        "NOTICE",
         "backend/app/pptx_template/template.pptx",
-        "tools/verification/postgresql_site_acceptance.py"
+        "tools/verification/postgresql_site_acceptance.py",
+        ".npmrc"
       ],
       "unit": [
         "tools/tests/dsh-runtime.test.mjs",
@@ -402,6 +397,39 @@
         "backend/tests/test_generation_recovery.py",
         "backend/tests/test_document_repository.py",
         "tools/tests/test_package_configuration.py"
+      ],
+      "browser": false
+    },
+    "student-works": {
+      "title": "学生提交作品、教师审核与官网作业展示",
+      "map": "docs/jinke-engineering/features/student-works.md",
+      "paths": [
+        "backend/app/student_works.py",
+        "backend/app/work_*.py",
+        "backend/alembic/versions/20261130_work_bundle.py",
+        "backend/tests/test_work_bundles.py",
+        "web/homepage/work-view.html",
+        "web/homepage/bundle-view.js",
+        "backend/app/portal_sessions.py",
+        "backend/alembic/versions/20261128_student_work.py",
+        "backend/tests/test_student_works.py",
+        "web/work-review.*",
+        "web/work-bundle-review.*",
+        "student/qianduan/yuanma/xueshengduan/yemian/*bundle*",
+        "backend/tests/test_work_viewers.py",
+        "student/qianduan/yuanma/xueshengduan/yemian/zuopin.tsx",
+        "student/qianduan/yuanma/xueshengduan/yangshi/zuopin.css",
+        "web/homepage/assignments.*",
+        "web/homepage/gallery-*.js",
+        "backend/alembic/versions/20261201_merge_bookshelf_work.py",
+        "backend/tests/test_m1.py"
+      ],
+      "unit": [],
+      "api": [
+        "backend/tests/test_work_viewers.py",
+        "backend/tests/test_work_bundles.py",
+        "backend/tests/test_student_works.py",
+        "backend/tests/test_database_transfer.py"
       ],
       "browser": false
     }

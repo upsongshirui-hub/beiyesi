@@ -1,0 +1,33 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f2f4ef; color: #18352a; font: 15px/1.6 system-ui, sans-serif; }
+main { max-width: 1120px; margin: 32px auto; padding: 0 20px; }
+a { color: #285a47; }
+h1 { margin-bottom: 4px; font-size: 32px; }
+button, .import { font: inherit; color: inherit; background: white; border: 1px solid #cbd9cf; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+button[aria-pressed=true], #publish { background: #285a47; color: white; }
+#sections, .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.editing { display: grid; grid-template-columns: minmax(175px, 250px) minmax(0, 1fr); min-height: 320px; background: white; border: 1px solid #d8e0d8; border-radius: 12px; }
+aside, form { min-width: 0; padding: clamp(14px, 2.5vw, 24px); }
+aside { border-right: 1px solid #d8e0d8; }
+#records { max-height: 440px; overflow: auto; display: grid; gap: 6px; margin-top: 12px; }
+#records button { text-align: left; overflow-wrap: anywhere; }
+#fields { width: min(100%, 700px); margin-inline: auto; }
+section[aria-label="书目推荐"] { padding: clamp(14px, 2.5vw, 24px); background: #fff; border: 1px solid #d8e0d8; border-radius: 12px; }
+section[aria-label="书目推荐"] h2 { margin: 0 0 12px; }
+#recommendations { margin-top: 12px; overflow-wrap: anywhere; }
+fieldset { display: grid; gap: 12px; margin: 0; border: 0; padding: 0; min-width: 0; }
+label { display: grid; gap: 4px; }
+input, textarea, select { width: 100%; padding: 8px; border: 1px solid #cbd9cf; border-radius: 6px; font: inherit; }
+textarea { resize: vertical; min-height: 76px; }
+.import input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.import:focus-within { outline: 2px solid #285a47; }
+.academy-upload { display: grid; gap: 7px; padding: 14px 16px; background: #f4f7f2; border: 1px solid #d6e1d5; border-radius: 10px; overflow-wrap: anywhere; }
+.academy-upload small, .academy-associations p { color: #4d6358; }
+.academy-upload img { width: 128px; height: 144px; object-fit: cover; object-position: center 25%; border-radius: 8px; }
+.academy-upload-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.academy-associations { padding: 9px 12px; border: 1px solid #cbd9cf; border-radius: 6px; }
+.academy-associations summary { cursor: pointer; }
+.academy-associations label { display: flex; gap: 8px; align-items: center; margin: 5px 0; }
+.academy-associations input { width: auto; }
+@media (max-width: 620px) { .editing { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid #d8e0d8; } #records { max-height: 165px; } }

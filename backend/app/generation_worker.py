@@ -1,6 +1,5 @@
 """Dedicated worker orchestration; no automatic replay of interrupted work."""
 import asyncio
-import hashlib
 import json
 import logging
 from pathlib import Path
@@ -52,13 +51,13 @@ class GenerationWorker:
         if source_id:
             item = self.app.state.qmd_store.owned(source_id, actor)
         if claim['family'] == 'word':
-            from .word_authoring import _effective_source, _digest
+            from .word_authoring import _effective_source, _digest, word_context_digest
             folder = Path(claim['root']) / job['job_id']
             context = json.loads((folder/'input/context.json').read_text(encoding='utf-8'))
-            signature = hashlib.sha256(json.dumps(context, ensure_ascii=False, sort_keys=True).encode('utf-8')
-                                       + (folder/'input/rules_v12.md').read_bytes()).hexdigest()
+            signature = word_context_digest(context, (folder/'input/rules_v12.md').read_bytes())
             confirmation = item.get('confirmation')
-            if (signature != job['context_sha256'] or _digest(folder/'input/source.docx') != job['input_word_sha256']
+            if (signature != job['context_sha256'] or context.get('generation_scope') != job.get('generation_scope')
+                or _digest(folder/'input/source.docx') != job['input_word_sha256']
                 or _effective_source(item).source_sha256 != job['source_sha256']
                 or item.get('head_revision_id') != job.get('input_revision_id')
                 or confirmation is None or context['confirmation'] != confirmation.model_dump(mode='json')):

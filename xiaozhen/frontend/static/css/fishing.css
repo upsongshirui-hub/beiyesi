@@ -1,0 +1,32 @@
+#roamActions { position:fixed; z-index:18; bottom:66px; left:16px; display:flex; flex-wrap:wrap; gap:6px }
+#roamActions button { min-height:38px; box-shadow:0 3px 12px #27372a33 }
+#bagPanel, #hutPanel { max-width:calc(100vw - 24px) }
+#hutPanel h3, #bagPanel h3, #fish h3 { margin:4px 0 12px; font-size:21px; font-family:var(--bx-serif) }
+.fish-tabs { display:flex; gap:5px; flex-wrap:wrap; margin:12px 0 }
+.fish-tabs button { background:#f3f0e6; color:var(--bx-ink); border:1px solid var(--bx-line); border-radius:8px; padding:7px 10px; cursor:pointer; font:inherit; font-size:13px }
+.fish-tabs button[aria-pressed="true"] { background:#264b3e; color:white; border-color:#264b3e }
+#baitChoices button { flex:1; text-align:left; font-weight:700 }
+#baitChoices img { float:right; width:26px; height:26px; image-rendering:pixelated }
+#baitChoices small, .hut-rod small, .bag-entry small { display:block; font-size:11px; margin-top:3px; font-weight:400 }
+.hut-rod, .bag-entry { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--bx-line) }
+.hut-rod img, .bag-entry img { width:39px; height:39px; image-rendering:pixelated; object-fit:contain }
+.bag-entry b { flex:1; font-size:14px }
+.bag-entry small { color:var(--bx-muted) }
+.bag-entry span { font-size:12px; color:#2b5140 }
+.bag-entry.unseen img { opacity:.4; filter:grayscale(1) }
+.fish-note, .bag-empty { color:var(--bx-muted); font-size:13px; margin:12px 0; line-height:1.65 }
+.fish-buttons { display:flex; flex-wrap:wrap; gap:7px }
+.fish-buttons button { min-height:38px; touch-action:manipulation }
+.fish-buttons button:disabled { opacity:.55 }
+#fish { position:fixed; left:16px; bottom:76px; z-index:40; padding:16px; width:280px; max-width:calc(100vw - 32px); text-align:left; background:var(--bx-paper); color:var(--bx-ink); border:1px solid var(--bx-line); border-radius:14px; box-shadow:var(--shadow); user-select:none }
+.xz-fish-prog { height:8px; margin:12px 0 6px; overflow:hidden; border-radius:99px; background:var(--bx-line) }
+.xz-fish-prog i { display:block; height:100%; width:27%; background:var(--bx-brand) }
+#baitChoices [aria-pressed="true"] small { color:#e0eade }
+#fishAction { touch-action:none }
+.reel-track { position:relative; height:28px; margin:8px 0; background:#274f5d; border-radius:5px; overflow:hidden }
+#fishZone { position:absolute; height:100%; background:#8bc496; border-inline:2px solid #d0e8b4 }
+#fishMark { position:absolute; top:50%; transform:translate(-50%,-50%); color:#ffe7a0; font-size:19px; text-shadow:0 1px 2px #332b18 }
+@media(max-width:680px) {
+  #fish { left:8px; bottom:6px; width:262px; padding:12px; z-index:45 }
+  #roamActions { left:6px; bottom:60px; max-width:calc(100% - 95px) }
+}

@@ -4,5 +4,5 @@ export const BRAND = Object.freeze({
   english: 'BAYES',
   product: '贝叶斯智能教学平台',
   tagline: '让每一次学习，都有据可循。',
-  mark: '/portal-assets/brand.svg',
+  mark: '/portal-assets/brand.svg?v=20261204-green',
 });

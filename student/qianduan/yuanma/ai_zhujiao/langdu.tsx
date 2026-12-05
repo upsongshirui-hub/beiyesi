@@ -1,7 +1,7 @@
 import { Button } from "@/gongxiang/jichu/anniu";
 import { prefersReducedMotion } from "@/gongxiang/jichu/dongxiao";
 import { useTutorCharacter } from "@/zhujiao/pianhao";
-import { ChevronLeft, ChevronRight, Headphones, Pause, Play, Volume2 } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Headphones, Pause, Play, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { toast } from "sonner";
 import { createSpeaker } from "./langdian";
@@ -291,7 +291,22 @@ export type LessonReading = ReturnType<typeof useLessonReading>;
 /** 教材朗读条：位置与原有朗读条一致（底部居中），随助教面板展开自动让位。 */
 export function ReadingBar({ reading, className }: { reading: LessonReading; className?: string }) {
   const prefs = useAiPreferences();
+  const [collapsed, setCollapsed] = useState(false);
   const canPlay = reading.ready && reading.paragraphCount > 0;
+  if (collapsed) {
+    return (
+      <button
+        type="button"
+        className={"langdu-fubiao" + (reading.playing ? " is-playing" : "")}
+        onClick={() => setCollapsed(false)}
+        aria-label="展开教材朗读浮窗"
+        title={reading.playing ? "正在朗读，点击展开朗读条" : "展开教材朗读条"}
+      >
+        <Headphones size={20} />
+        {reading.playing && <span className="langdu-fubiao-bo" aria-hidden="true" />}
+      </button>
+    );
+  }
   return (
     <div className={className}>
       <Button
@@ -342,6 +357,17 @@ export function ReadingBar({ reading, className }: { reading: LessonReading; cla
           {[0.75, 1, 1.25, 1.5].map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
         </select>
       </label>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="langdu-shouqi"
+        onClick={() => setCollapsed(true)}
+        aria-label="收起朗读浮窗"
+        title="收起为圆形浮标"
+      >
+        <ChevronDown size={15} />
+        <span>收起</span>
+      </Button>
       <span className="sr-only" aria-live="polite">
         {reading.playing ? `正在朗读第 ${reading.index + 1} 段，共 ${reading.paragraphCount} 段` : ""}
       </span>

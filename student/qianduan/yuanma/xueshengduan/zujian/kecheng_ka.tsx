@@ -1,3 +1,4 @@
+import { formatMinuteTime } from "@/gongxiang/jichu/shijian";
 import { Badge } from "@/gongxiang/jichu/biaoqian";
 import { scope } from "@/gongxiang/jiekou/qingqiu";
 import { firstScene, sceneName } from "@/gongxiang/kecheng/changjing";
@@ -21,6 +22,7 @@ export function CourseCard({
   const started = learningState(progress) !== "notstarted";
   const overview = "/kecheng/" + encodeURIComponent(course.id) + scope(s);
   const destination = started ? "/kecheng/" + encodeURIComponent(course.id) + "/ketang" + scope(s) : overview;
+  const publishedText = formatMinuteTime(course.publishedAt);
   return (
     <article className="kecheng-ka">
       <Link
@@ -47,6 +49,11 @@ export function CourseCard({
           <ProgressView value={progress} compact />
         ) : (
           <p className="kecheng-miaoshu">{course.subtitle}</p>
+        )}
+        {publishedText && (
+          <div className="kecheng-fabu-shijian">
+            发布于 {publishedText}
+          </div>
         )}
         <div className="hang fenli kecheng-ka-di">
           <span className="fuzhu">{sceneName(s, course.sceneLabels)}</span>

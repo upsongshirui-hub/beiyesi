@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="540" viewBox="0 0 800 540" fill="none">
+  <defs>
+    <linearGradient id="bg-lab" x1="0" y1="0" x2="800" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e5efe4"/>
+      <stop offset="55%" stop-color="#f5f6ee"/>
+      <stop offset="100%" stop-color="#edf2e5"/>
+    </linearGradient>
+    <linearGradient id="area-lab" x1="0" y1="150" x2="0" y2="335" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#37715d" stop-opacity=".28"/>
+      <stop offset="100%" stop-color="#37715d" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="card-shadow" x="-10%" y="-10%" width="120%" height="128%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#173b30" flood-opacity=".09"/>
+    </filter>
+  </defs>
+  <rect width="800" height="540" rx="18" fill="url(#bg-lab)"/>
+  <circle cx="670" cy="96" r="140" stroke="#c8d8c5" stroke-width="1" stroke-dasharray="4 6"/>
+  <circle cx="670" cy="96" r="96" stroke="#d9e5d5" stroke-width="1"/>
+  <g filter="url(#card-shadow)">
+    <rect x="48" y="44" width="704" height="452" rx="14" fill="#fbfaf5" stroke="#cfdacb"/>
+  </g>
+  <path d="M48 94H752" stroke="#e4eadc"/>
+  <circle cx="76" cy="69" r="5" fill="#1d493b"/>
+  <circle cx="94" cy="69" r="5" fill="#a3814d" opacity=".7"/>
+  <circle cx="112" cy="69" r="5" fill="#cfd9ca"/>
+  <text x="136" y="73" fill="#5f7a68" font-family="Consolas, monospace" font-size="11" letter-spacing="2">YZU BUSINESS LAB · ECONOMETRIC &amp; PYTHON STUDIO</text>
+  <rect x="646" y="57" width="84" height="24" rx="12" fill="#e7efe4"/>
+  <text x="688" y="73" fill="#1d493b" font-family="Microsoft YaHei, sans-serif" font-size="11" text-anchor="middle">实验教研示意</text>
+
+  <!-- Left Econometric Panel -->
+  <rect x="76" y="118" width="408" height="244" rx="10" fill="#ffffff" stroke="#dce5d6"/>
+  <text x="98" y="146" fill="#173b30" font-family="Georgia, Songti SC, serif" font-size="16" font-weight="600">数字经济 · 实证与预测实验室</text>
+  <text x="98" y="167" fill="#6f8574" font-family="Microsoft YaHei, sans-serif" font-size="11">面板回归 · 时间序列 · 机器学习归因分析</text>
+  <g stroke="#e8eee2" stroke-width="1">
+    <path d="M98 202H460M98 242H460M98 282H460M98 322H460"/>
+    <path d="M168 188V336M248 188V336M328 188V336M408 188V336"/>
+  </g>
+  <path d="M98 322L168 294L248 258L328 228L408 194L456 178V336H98Z" fill="url(#area-lab)"/>
+  <path d="M98 322C140 308 204 276 248 258C296 238 362 212 456 178" stroke="#1d493b" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M98 310L168 302L248 274L328 248L408 226L456 212" stroke="#a3814d" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round"/>
+  <g fill="#fbfaf5" stroke="#1d493b" stroke-width="2.5">
+    <circle cx="168" cy="294" r="4.5"/>
+    <circle cx="248" cy="258" r="4.5"/>
+    <circle cx="328" cy="228" r="4.5"/>
+    <circle cx="408" cy="194" r="4.5"/>
+  </g>
+  <rect x="334" y="128" width="126" height="22" rx="11" fill="#f3f5ec"/>
+  <text x="397" y="143" fill="#7a6a45" font-family="Consolas, monospace" font-size="10" text-anchor="middle">R² = 0.894 · p &lt; 0.01</text>
+
+  <!-- Right Notebook / Code Studio Card -->
+  <rect x="504" y="118" width="220" height="244" rx="10" fill="#173b30"/>
+  <text x="524" y="148" fill="#bbdfad" font-family="Consolas, monospace" font-size="10" letter-spacing="1.6">PYTHON NOTEBOOK</text>
+  <rect x="524" y="166" width="180" height="122" rx="7" fill="#112e25" stroke="#ffffff1f"/>
+  <g font-family="Consolas, monospace" font-size="11">
+    <text x="536" y="191" fill="#89aa95"># 市场脉冲与均值检验</text>
+    <text x="536" y="213" fill="#e6f2e2">import pandas as pd</text>
+    <text x="536" y="235" fill="#d4e6cf">fit = ols(df, y="gdp")</text>
+    <text x="536" y="257" fill="#f0d9ab">fit.summary(robust=True)</text>
+    <text x="536" y="279" fill="#9bc2a8">print("Verified ✓")</text>
+  </g>
+  <rect x="524" y="302" width="84" height="42" rx="6" fill="#204e3f"/>
+  <text x="536" y="320" fill="#a8c2ae" font-family="Microsoft YaHei, sans-serif" font-size="9">在线实验</text>
+  <text x="536" y="336" fill="#fff" font-family="Georgia, serif" font-size="13">Pyodide</text>
+  <rect x="620" y="302" width="84" height="42" rx="6" fill="#204e3f"/>
+  <text x="632" y="320" fill="#a8c2ae" font-family="Microsoft YaHei, sans-serif" font-size="9">实验教案</text>
+  <text x="632" y="336" fill="#fff" font-family="Georgia, serif" font-size="13">Word→Web</text>
+
+  <!-- Bottom Strip Cards -->
+  <rect x="76" y="382" width="204" height="86" rx="9" fill="#f2f5ea" stroke="#dde5d4"/>
+  <text x="96" y="411" fill="#7a6a45" font-family="Consolas, monospace" font-size="10">01 / ECONOMICS</text>
+  <text x="96" y="436" fill="#173b30" font-family="Georgia, Songti SC, serif" font-size="16" font-weight="600">应用经济学与数字经济</text>
+  <text x="96" y="455" fill="#5f7a68" font-family="Microsoft YaHei, sans-serif" font-size="11">理论推演与数据验证结合</text>
+
+  <rect x="298" y="382" width="204" height="86" rx="9" fill="#f2f5ea" stroke="#dde5d4"/>
+  <text x="318" y="411" fill="#7a6a45" font-family="Consolas, monospace" font-size="10">02 / MANAGEMENT</text>
+  <text x="318" y="436" fill="#173b30" font-family="Georgia, Songti SC, serif" font-size="16" font-weight="600">工商管理与会计金融</text>
+  <text x="318" y="455" fill="#5f7a68" font-family="Microsoft YaHei, sans-serif" font-size="11">真实企业案例与财报洞察</text>
+
+  <rect x="520" y="382" width="204" height="86" rx="9" fill="#f2f5ea" stroke="#dde5d4"/>
+  <text x="540" y="411" fill="#7a6a45" font-family="Consolas, monospace" font-size="10">03 / RURAL &amp; PUBLIC</text>
+  <text x="540" y="436" fill="#173b30" font-family="Georgia, Songti SC, serif" font-size="16" font-weight="600">农林经管与公共治理</text>
+  <text x="540" y="455" fill="#5f7a68" font-family="Microsoft YaHei, sans-serif" font-size="11">立足长三角服务区域发展</text>
+</svg>

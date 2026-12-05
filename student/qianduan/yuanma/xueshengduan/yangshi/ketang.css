@@ -1,3 +1,6 @@
+.ketang-quanping {
+  --dinggao: 0px;
+}
 .ketang-buju {
   display: grid;
   grid-template-columns: var(--cebian) minmax(0, 1fr);
@@ -213,6 +216,11 @@
   flex: 1;
 }
 .published-reading-count { white-space: nowrap; font-size: 12px; color: #5f6a60; }
+.published-reading-time {
+  white-space: nowrap;
+  font-size: 12px;
+  color: #5f6a60;
+}
 .published-classroom-frame { flex: 1; min-height: 0; width: 100%; border: 0; background: #f7f5ee; }
 .published-reading-error { padding: 8px 22px; color: #a24232; background: #fff1eb; font-size: 12px; }
 .legacy-course-notice { margin: 0 0 18px; padding: 11px 14px; border: 1px solid #e6d6af; background: #fff5d9; color: #6a5429; font-size: 12px; line-height: 1.7; }
@@ -220,5 +228,6 @@
   .published-classroom-bar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 14px; }
   .published-classroom-bar strong { max-width: calc(100% - 110px); }
   .published-reading-location { order: 3; flex-basis: 100%; }
+  .published-reading-time { display: none; }
   .published-reading-count { margin-left: auto; }
 }

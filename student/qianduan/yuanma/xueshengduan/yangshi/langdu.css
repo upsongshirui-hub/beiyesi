@@ -72,3 +72,62 @@
   font-size: 12px;
   padding: 4px;
 }
+.langdu-shouqi {
+  flex: none;
+  white-space: nowrap;
+  gap: 4px;
+  color: #45653b;
+}
+.langdu-fubiao {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 39;
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #faf9f1f5;
+  color: #2f563e;
+  border: 1px solid #c7d5bf;
+  box-shadow: 0 8px 24px #1f382a24;
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+.langdu-fubiao:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px #1f382a30;
+}
+.langdu-fubiao:focus-visible {
+  outline: 2px solid var(--zhuse);
+  outline-offset: 3px;
+}
+.langdu-fubiao.is-playing {
+  background: var(--zhuse);
+  color: #fff;
+  border-color: var(--zhuse);
+}
+.langdu-fubiao-bo {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #9ce09f;
+  box-shadow: 0 0 0 2px var(--zhuse);
+  animation: langdu-bo-maichong 1.6s ease-in-out infinite;
+}
+@keyframes langdu-bo-maichong {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .langdu-fubiao, .langdu-fubiao-bo {
+    transition: none;
+    animation: none;
+  }
+}

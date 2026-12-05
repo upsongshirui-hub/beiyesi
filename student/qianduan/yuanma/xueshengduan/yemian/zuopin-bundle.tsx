@@ -1,0 +1,37 @@
+import { useEffect, useRef, useState } from "react";
+import { api } from "@/gongxiang/jiekou/qingqiu";
+import { Button } from "@/gongxiang/jichu/anniu";
+import { Field, FieldLabel } from "@/gongxiang/jichu/biaodan";
+import { Textarea } from "@/gongxiang/jichu/duohang_shuru";
+import { Input } from "@/gongxiang/jichu/shurukuang";
+import "./zuopin-bundle.css";
+export interface Bundle {
+  id: string; token: string; entry: string; files: {path:string;size:number;visibility:string;reason:string;material:boolean}[];
+  candidates: {path:string;title:string}[]; report: {excluded:string[];warnings:string[];errors:string[];secrets:string[];domains:string[]};
+  revision:number; notes:string; domains:string[]; source_note:string; secret_note:string; missing:string[]; source_checks?:Record<string,string>;
+}
+export const previewLink=(token:string)=>'/assignments/view?preview='+encodeURIComponent(token);
+export function settingsFor(b:Bundle){return {entry:b.entry,notes:b.notes,domains:b.domains,source_note:b.source_note,secret_note:b.secret_note,source_checks:b.source_checks||{},
+  hidden:Object.fromEntries(b.files.filter(f=>f.visibility==='author_hidden').map(f=>[f.path,f.reason])) as Record<string,string>, materials:b.files.filter(f=>f.material).map(f=>f.path)}}
+export type Config=ReturnType<typeof settingsFor>;
+export function Report({name,rows,open=false}:{name:string;rows:string[];open?:boolean}){return rows.length>0?<details open={open||undefined} className="wb-report"><summary>{name}（{rows.length}）</summary><ul>{rows.map((r,i)=><li key={i}>{String(r)}</li>)}</ul></details>:null}
+async function probe(token:string,url:string){const nonce=crypto.randomUUID();const fr=document.createElement('iframe');fr.hidden=true;fr.setAttribute('sandbox','allow-scripts');fr.referrerPolicy='no-referrer';return new Promise<string>((resolve)=>{
+ const done=(s:string)=>{window.removeEventListener('message',recv);clearTimeout(timer);fr.remove();resolve(s)};
+ const recv=(e:MessageEvent)=>{if(e.source===fr.contentWindow&&e.origin==='null'&&e.data?.kind==='bayes-work-probe'&&e.data?.nonce===nonce)done(`${e.data.ok?'可用':'不可用'}：${e.data.message||e.data.status||'无响应'}`)};
+ const timer=setTimeout(()=>done('不可用：检测超时或被浏览器拦截'),12000);window.addEventListener('message',recv);fr.src='/works-probe/'+encodeURIComponent(token)+'?'+new URLSearchParams({url,nonce});document.body.append(fr);
+ })}
+export function BundleFields({bundle,config,change,save,disabled,dirty}:{bundle:Bundle;config:Config;change:(next:Config)=>void;save:()=>Promise<Bundle|null>;disabled:boolean;dirty:boolean}){
+ const [search,setSearch]=useState(''),[hosts,setHosts]=useState(config.domains.join('\n')),[testUrl,setTestUrl]=useState(''),[missing,setMissing]=useState<string[]>([]),[checking,setChecking]=useState(false),[probeMsg,setProbeMsg]=useState(''),[watch,setWatch]=useState(false);
+ const alive=useRef(true);useEffect(()=>{alive.current=true;return ()=>{alive.current=false}},[]);
+ useEffect(()=>{if(!watch)return;let active=true;const timer=setInterval(()=>{api<Bundle>('/student/work-bundles/'+bundle.id).then(r=>{if(active)setMissing(r.missing||[])}).catch(()=>{})},3000);return ()=>{active=false;clearInterval(timer)}},[bundle.id,watch]);
+ async function test(){let u:URL;try{u=new URL(testUrl);if(u.protocol!=='https:'||u.username||u.password||u.port||!config.domains.includes(u.hostname))throw Error()}catch{return setProbeMsg('请填写已申报域名下的完整 HTTPS 数据接口网址，且不要带密钥。')};setChecking(true);setProbeMsg('正在从隔离浏览器预览中请求…');try{const b=await save();if(!b)return;const result=await probe(b.token,u.href);if(alive.current){setProbeMsg(result);change({...config,source_checks:{...config.source_checks,[u.hostname]:result}})}}finally{if(alive.current)setChecking(false)}}
+ const listed=bundle.files.filter(f=>f.path.toLowerCase().includes(search.toLowerCase()));const set=(p:Partial<Config>)=>change({...config,...p});
+ return <div className="wb-editor">
+  <Field><FieldLabel htmlFor="wb-entry">主展示文件</FieldLabel><select id="wb-entry" className="zuopin-xuanze" value={config.entry} onChange={e=>set({entry:e.target.value})}><option value="" disabled>请选择 HTML 或 Notebook</option>{bundle.candidates.map(c=><option key={c.path} value={c.path}>{c.path}{c.title?' · '+c.title:''}</option>)}</select></Field>
+  <div role="status"><Report name="必须修复" rows={bundle.report.errors} open/><Report name="检查提醒" rows={bundle.report.warnings}/><Report name="疑似密钥（不显示具体内容）" rows={bundle.report.secrets}/><Report name="外部资源域名" rows={bundle.report.domains}/><Report name="已排除的环境、缓存或凭据文件" rows={bundle.report.excluded}/></div>
+  {!!bundle.report.secrets.length&&<Field><FieldLabel htmlFor="wb-secret">如果是误报，请说明文件和理由；真正的密钥必须删掉后重传</FieldLabel><Textarea id="wb-secret" maxLength={600} value={config.secret_note} onChange={e=>set({secret_note:e.target.value})}/></Field>}
+  <details className="wb-files"><summary>文件目录与可见性（{bundle.files.length}）</summary><p>课程材料默认隐藏，由教师审核时决定是否公开。其他不宜公开的附件可逐个隐藏并说明原因。</p><Input aria-label="筛选文件路径" placeholder="筛选文件路径" value={search} onChange={e=>setSearch(e.target.value)}/><div className="wb-filelist">{listed.map(f=>{const hidden=Object.hasOwn(config.hidden,f.path);return <div key={f.path}><strong>{f.path}</strong><small>{(f.size/1024).toFixed(1)} KiB</small><label><input type="checkbox" disabled={f.material} checked={config.materials.includes(f.path)} onChange={e=>set({materials:e.target.checked?[...config.materials,f.path]:config.materials.filter(x=>x!==f.path)})}/>课程材料</label><label><input type="checkbox" checked={hidden} onChange={e=>{const h={...config.hidden};if(e.target.checked)h[f.path]='';else delete h[f.path];set({hidden:h})}}/>作者隐藏</label>{hidden&&<Input aria-label={f.path+'的隐藏理由'} maxLength={600} value={config.hidden[f.path]} placeholder="填写隐藏理由" onChange={e=>set({hidden:{...config.hidden,[f.path]:e.target.value}})}/>}</div>})}</div></details>
+  <Field><FieldLabel htmlFor="wb-notes">文件说明（可选）</FieldLabel><Textarea id="wb-notes" rows={2} maxLength={3000} value={config.notes} onChange={e=>set({notes:e.target.value})} placeholder="例如 app.py 是原应用；请先看 index.html。"/></Field>
+  <details className="wb-live"><summary>实时数据源（可选）</summary><p>只允许无需密钥的公开 HTTPS 数据源。请准备固定样本，并在实时请求失败时回退。</p><Field><FieldLabel htmlFor="wb-hosts">数据来源域名（最多 8 个）</FieldLabel><Textarea id="wb-hosts" rows={2} value={hosts} onChange={e=>{setHosts(e.target.value);const domains=[...new Set(e.target.value.toLowerCase().split(/[\s,，;；]+/).filter(Boolean))];set({domains,source_checks:Object.fromEntries(Object.entries(config.source_checks).filter(([k])=>domains.includes(k)))})}} placeholder="一行一个域名，仅填主机名"/></Field><Field><FieldLabel htmlFor="wb-source">数据来源说明</FieldLabel><Input id="wb-source" maxLength={500} value={config.source_note} onChange={e=>set({source_note:e.target.value})}/></Field><Field><FieldLabel htmlFor="wb-probe">检测实际接口</FieldLabel><Input id="wb-probe" type="url" value={testUrl} onChange={e=>setTestUrl(e.target.value)} placeholder="https://数据域名/实际接口路径"/></Field><Button type="button" variant="outline" size="sm" disabled={disabled||checking} onClick={()=>void test()}>检测数据源</Button><p role="status">{probeMsg}</p></details>
+  <div className="wb-controls"><Button type="button" variant="outline" size="sm" disabled={disabled||checking} onClick={()=>void save()}>保存设置并重新检查</Button>{!dirty&&<a href={previewLink(bundle.token)} target="_blank" rel="noopener noreferrer" onClick={()=>setWatch(true)}>按访客视角预览 ↗</a>}{dirty&&<small>保存设置后可预览</small>}</div>{watch&&<div>正在检查预览中的缺失资源。<Report name="页面请求了以下缺失或隐藏的路径" rows={missing} open/></div>}
+ </div>}

@@ -7,7 +7,7 @@ RUN npm install --global pnpm@11.19.0 --no-audit --no-fund \
     && pnpm install --frozen-lockfile
 COPY tools/esbuild_pipe.cjs /build/tools/esbuild_pipe.cjs
 COPY student/qianduan ./
-RUN pnpm run build
+RUN pnpm run build --manifest
 
 FROM node:24.12.0-bookworm-slim AS node
 
@@ -29,15 +29,16 @@ ENV PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
 
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund
-COPY backend/requirements-lock.txt backend/pyproject.toml ./backend/
+COPY backend/requirements-lock.txt backend/requirements-xiaozhen.txt backend/pyproject.toml ./backend/
 RUN python -m venv /app/.venv \
-    && /app/.venv/bin/python -m pip install --no-cache-dir -r backend/requirements-lock.txt \
+    && /app/.venv/bin/python -m pip install --no-cache-dir -r backend/requirements-lock.txt -r backend/requirements-xiaozhen.txt \
     && /app/.venv/bin/python -m playwright install --with-deps chromium
 COPY backend ./backend
 RUN python -m pip install --no-cache-dir --no-deps ./backend
 COPY tools ./tools
 COPY docs ./docs
 COPY web ./web
+COPY xiaozhen ./xiaozhen
 COPY student/qianduan ./student/qianduan
 COPY --from=student-build /build/student/qianduan/dist ./student/qianduan/dist
 RUN python -B tools/prepare_pyodide.py \

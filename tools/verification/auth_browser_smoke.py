@@ -72,270 +72,6 @@ def api(page, path: str):
     return result["body"]
 
 
-def assert_login_request(request, role: str) -> None:
-    assert request.headers.get('x-jinke-portal') == role, request.headers
-    assert request.post_data_json['requested_portal'] == role, request.post_data_json
-
-
-def assert_login_url(page, role: str, mode: str = 'login', *, extra: bool = False) -> None:
-    page.wait_for_function("""expected => {
-      const url=new URL(location.href);
-      return url.searchParams.get('portal')===expected.role &&
-        url.searchParams.get('mode')===(expected.mode==='login'?null:expected.mode);
-    }""", arg={'role': role, 'mode': mode})
-    assert page.locator(f'#role-tabs [data-role="{role}"]').get_attribute('aria-pressed') == 'true'
-    if extra:
-        assert page.evaluate("new URL(location.href).searchParams.get('probe')") == 'keep me'
-        assert urlsplit(page.url).fragment == 'auth-probe'
-
-
-def login_navigation_checks(page, origin: str, output: Path, report: dict) -> None:
-    """Both visible switch controls keep the actual login entry in sync."""
-    from playwright.sync_api import expect
-    page.goto(origin + '/login?portal=teacher&mode=activate&probe=keep%20me#auth-probe', wait_until='networkidle')
-    assert_login_url(page, 'teacher', 'activate', extra=True)
-    expect(page.locator('#activation-field')).to_be_visible()
-    initial_history = page.evaluate('history.length')
-    page.evaluate('window.__loginNavigationSentinel=true')
-    for selector, role in [('#role-tabs [data-role="student"]', 'student'),
-                           ('#role-tabs [data-role="teacher"]', 'teacher'),
-                           ('[data-stage="student"] .auth-stage-hint', 'student'),
-                           ('[data-stage="teacher"] .auth-stage-hint', 'teacher')]:
-        page.locator(selector).click()
-        assert_login_url(page, role, 'activate', extra=True)
-        expect(page.locator('#activation-field')).to_be_visible()
-        assert page.evaluate('window.__loginNavigationSentinel') is True
-        assert page.evaluate('history.length') == initial_history
-    page.reload(wait_until='networkidle')
-    assert_login_url(page, 'teacher', 'activate', extra=True)
-    expect(page.locator('#activation-field')).to_be_visible()
-    page.locator('#toggle').click()
-    assert_login_url(page, 'teacher', extra=True)
-    expect(page.locator('#activation-field')).to_be_hidden()
-    page.locator('[data-stage="student"] .auth-stage-hint').click()
-    assert_login_url(page, 'student', extra=True)
-    page.reload(wait_until='networkidle')
-    assert_login_url(page, 'student', extra=True)
-    expect(page.locator('#heading')).to_contain_text('同学')
-    page.screenshot(path=str(output / 'login-student-url.png'), full_page=True, animations='disabled')
-    page.goto(origin + '/login?portal=teacher&mode=register&probe=keep%20me#auth-probe', wait_until='networkidle')
-    assert_login_url(page, 'teacher', extra=True)
-    expect(page.locator('#code-field')).to_be_hidden()
-    admin_url = origin + '/admin/login?probe=keep%20me#auth-probe'
-    page.goto(admin_url, wait_until='networkidle')
-    assert page.url == admin_url
-    expect(page.locator('#role-tabs')).to_be_hidden()
-    expect(page.locator('#heading')).to_have_text('平台管理')
-    report['checks'].append('Both central role tabs and both side switching hints synchronize portal without reload or extra history entries; activation mode, unrelated query and fragment survive switching/reload; login clears mode and administrator login stays independent.')
-    report['checks'].append('An unavailable registration URL resolves to the actual login mode instead of leaving a misleading mode=register entry.')
-
-
-def registration_race_checks(page, origin: str, report: dict) -> None:
-    """A delayed availability answer must not undo later explicit mode changes."""
-    from playwright.sync_api import expect
-    config_route = '**/api/v1/auth/registration-config'
-    pending = []
-
-    def hold_config(route):
-        pending.append(route)
-
-    def release_config():
-        assert len(pending) == 1, 'Expected exactly one deliberately delayed config request'
-        with page.expect_response(lambda r: r.url.endswith('/api/v1/auth/registration-config')):
-            pending.pop().fulfill(status=200, content_type='application/json', body='{"enabled":true}')
-        page.wait_for_load_state('networkidle')
-
-    page.route(config_route, hold_config)
-    try:
-        with page.expect_request(lambda r: r.url.endswith('/api/v1/auth/registration-config')):
-            page.goto(origin + '/login?portal=teacher&mode=register', wait_until='domcontentloaded')
-        page.locator('#activate-toggle').click()
-        assert_login_url(page, 'teacher', 'activate')
-        release_config()
-        assert_login_url(page, 'teacher', 'activate')
-        expect(page.locator('#activation-field')).to_be_visible()
-        expect(page.locator('#code-field')).to_be_hidden()
-
-        page.goto(origin + '/login?portal=teacher', wait_until='networkidle')
-        with page.expect_request(lambda r: r.url.endswith('/api/v1/auth/registration-config')):
-            page.locator('#toggle').click()
-        page.locator('#activate-toggle').click()
-        assert_login_url(page, 'teacher', 'activate')
-        page.locator('#toggle').click()
-        assert_login_url(page, 'teacher')
-        release_config()
-        assert_login_url(page, 'teacher')
-        expect(page.locator('#activation-field')).to_be_hidden()
-        expect(page.locator('#code-field')).to_be_hidden()
-        expect(page.locator('#submit')).to_have_text('登录')
-        report['checks'].append('Controlled delayed registration-config responses cannot override an explicit activation choice from a register URL, or reopen registration after a pending register-button request followed by activation and return to login.')
-    finally:
-        for route in pending:
-            route.fulfill(status=200, content_type='application/json', body='{"enabled":false}')
-        page.unroute(config_route, hold_config)
-
-
-def activation_copy_checks(page, origin: str, output: Path, report: dict) -> None:
-    """Issue one synthetic code and use the real copy/activation controls."""
-    from playwright.sync_api import expect
-    context = page.context
-    context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=origin)
-    issuance_requests = []
-
-    def record_issuance(request):
-        if '/api/v1/admin/members/' in request.url and request.url.endswith('/activation') and request.method == 'POST':
-            issuance_requests.append(request.url)
-
-    page.on('request', record_issuance)
-    activation_page = None
-    try:
-        page.locator('#members [data-activate]').click()
-        with page.expect_response(lambda r: '/api/v1/admin/members/' in r.url and r.url.endswith('/activation') and r.request.method == 'POST') as issued:
-            page.locator('#issue-code').click()
-        assert issued.value.status == 200, issued.value.text()
-        code = issued.value.json()['activation_code']
-        expect(page.locator('#activation-code')).to_have_text(code)
-        expect(page.locator('#copy-activation-code')).to_have_attribute('type', 'button')
-        expect(page.locator('#copy-activation-status')).to_have_attribute('aria-live', 'polite')
-        page.bring_to_front()
-        page.evaluate("navigator.clipboard.writeText('synthetic-copy-sentinel')")
-        page.locator('#copy-activation-code').click()
-        expect(page.locator('#copy-activation-status')).to_contain_text('已复制')
-        assert page.evaluate('navigator.clipboard.readText()') == code
-        assert len(issuance_requests) == 1
-        page.screenshot(path=str(output / 'admin-activation-copy-desktop.png'), full_page=True, animations='disabled')
-        page.set_viewport_size({'width': 390, 'height': 844})
-        page.screenshot(path=str(output / 'admin-activation-copy-mobile.png'), full_page=False, animations='disabled')
-        page.set_viewport_size({'width': 1500, 'height': 1000})
-        page.evaluate("""() => {
-          window.__activationCopyTest={clipboard:navigator.clipboard,
-            write:navigator.clipboard.writeText,
-            writeDescriptor:Object.getOwnPropertyDescriptor(navigator.clipboard,'writeText'),
-            execDescriptor:Object.getOwnPropertyDescriptor(document,'execCommand')};
-          Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,
-            value:async()=>{throw new Error('synthetic clipboard rejection');}});
-        }""")
-        try:
-            page.evaluate("__activationCopyTest.write.call(__activationCopyTest.clipboard,'synthetic-fallback-sentinel')")
-            page.locator('#copy-activation-code').click()
-            expect(page.locator('#copy-activation-status')).to_contain_text('已复制')
-            assert page.evaluate('navigator.clipboard.readText()') == code
-            page.evaluate("""() => {
-              Object.defineProperty(document,'execCommand',{configurable:true,value:()=>false});
-              return __activationCopyTest.write.call(__activationCopyTest.clipboard,'synthetic-failure-sentinel');
-            }""")
-            page.locator('#copy-activation-code').click()
-            expect(page.locator('#copy-activation-status')).to_contain_text('自动复制未成功')
-            expect(page.locator('#copy-activation-status')).not_to_contain_text('已复制')
-            assert page.evaluate('navigator.clipboard.readText()') == 'synthetic-failure-sentinel'
-        finally:
-            page.evaluate("""() => {
-              const saved=window.__activationCopyTest;
-              if(saved.writeDescriptor)Object.defineProperty(saved.clipboard,'writeText',saved.writeDescriptor);
-              else delete saved.clipboard.writeText;
-              if(saved.execDescriptor)Object.defineProperty(document,'execCommand',saved.execDescriptor);
-              else delete document.execCommand;
-              delete window.__activationCopyTest;
-            }""")
-        page.locator('#copy-activation-code').click()
-        expect(page.locator('#copy-activation-status')).to_contain_text('已复制')
-        assert page.evaluate('navigator.clipboard.readText()') == code
-        assert not page.evaluate("""code => [localStorage,sessionStorage].some(storage =>
-          Object.keys(storage).some(key => String(storage.getItem(key)).includes(code)))""", code)
-        assert len(issuance_requests) == 1
-        page.locator('#dialog-close').click()
-        expect(page.locator('#dialog')).not_to_be_visible()
-        expect(page.locator('#dialog-body')).to_have_text('')
-        expect(page.locator('#activation-code')).to_have_count(0)
-        activation_page = context.new_page()
-        activation_page.on('pageerror', lambda error: report['errors'].append(str(error)))
-        activation_page.goto(origin + '/login?portal=teacher&mode=activate', wait_until='networkidle')
-        activation_page.locator('[data-stage="student"] .auth-stage-hint').click()
-        assert_login_url(activation_page, 'student', 'activate')
-        activation_page.locator('#account').fill('001888')
-        code_input = activation_page.locator('input[name="activation_code"]')
-        code_input.click()
-        code_input.press('Control+V')
-        expect(code_input).to_have_value(code)
-        activation_page.locator('#login-password').fill('CopiedActivation123Safe')
-        with activation_page.expect_response(lambda r: r.url.endswith('/api/v1/auth/activate') and r.request.method == 'POST') as activated:
-            activation_page.locator('#submit').click()
-        assert activated.value.status == 200, activated.value.text()
-        assert activated.value.request.headers.get('x-jinke-portal') == 'student'
-        expect(activation_page.locator('#message')).to_contain_text('账号已激活')
-        assert_login_url(activation_page, 'student')
-        expect(code_input).to_have_value('')
-        assert len(issuance_requests) == 1
-        report['checks'].append('Administrator issues exactly one synthetic student activation code; the real copy button copies only the raw API code, fallback copies it after clipboard rejection, and double failure reports failure without changing clipboard contents. No code enters local/session storage and closing clears the credential DOM.')
-        report['checks'].append('The copied code is pasted from the browser clipboard into the actual student activation form and activates the pending account; switching from teacher activation also sends the student portal header and returns to the student login URL.')
-    finally:
-        page.remove_listener('request', record_issuance)
-        page.set_viewport_size({'width': 1500, 'height': 1000})
-        if activation_page:
-            activation_page.close()
-
-
-def activation_dialog_race_checks(page, report: dict) -> None:
-    """A late issuance response cannot replace a newer administrator dialog."""
-    from playwright.sync_api import expect
-    page.locator('#member-q').fill('009901')
-    page.locator('#member-role').select_option('student')
-    page.locator('#member-status').select_option('pending')
-    with page.expect_response(lambda r: '/api/v1/admin/members?' in r.url and r.request.method == 'GET'):
-        page.locator('#member-filter').click()
-    expect(page.locator('#members')).to_contain_text('名单界面学生')
-    expect(page.locator('#members [data-activate]')).to_have_count(1)
-    activation_route = '**/api/v1/admin/members/*/activation'
-    pending = []
-    successful = True
-    errors_before = list(report['errors'])
-
-    def hold_issuance(route):
-        pending.append((route, route.fetch() if successful else None))
-
-    page.route(activation_route, hold_issuance)
-    try:
-        page.locator('#members [data-activate]').click()
-        with page.expect_request(lambda r: '/api/v1/admin/members/' in r.url and r.url.endswith('/activation') and r.method == 'POST'):
-            page.locator('#issue-code').click()
-        page.locator('#dialog-close').click()
-        page.locator('#password-change').click()
-        expect(page.locator('#password-form')).to_be_visible()
-        assert len(pending) == 1
-        held, upstream = pending.pop()
-        assert upstream.status == 200
-        with page.expect_response(lambda r: '/api/v1/admin/members/' in r.url and r.url.endswith('/activation')):
-            held.fulfill(response=upstream)
-        page.wait_for_load_state('networkidle')
-        expect(page.locator('#dialog-title')).to_have_text('修改密码')
-        expect(page.locator('#password-form')).to_be_visible()
-        expect(page.locator('#activation-code')).to_have_count(0)
-        page.locator('#dialog-close').click()
-
-        successful = False
-        page.locator('#members [data-activate]').click()
-        with page.expect_request(lambda r: '/api/v1/admin/members/' in r.url and r.url.endswith('/activation') and r.method == 'POST'):
-            page.locator('#issue-code').click()
-        page.locator('#dialog-close').click()
-        assert len(pending) == 1
-        held, _ = pending.pop()
-        with page.expect_response(lambda r: '/api/v1/admin/members/' in r.url and r.url.endswith('/activation')):
-            held.fulfill(status=500, content_type='application/json', body='{"message":"synthetic delayed issuance failure"}')
-        page.wait_for_load_state('networkidle')
-        expect(page.locator('#dialog')).not_to_be_visible()
-        expect(page.locator('#dialog-body')).to_have_text('')
-        expect(page.locator('#activation-code')).to_have_count(0)
-        assert report['errors'] == errors_before, report['errors']
-        report['checks'].append('A real synthetic-student issuance response delayed after route.fetch cannot overwrite a newly opened password dialog or expose its code there; a delayed 500 after closing the issuance dialog leaves it closed and raises no browser page error.')
-    finally:
-        for held, upstream in pending:
-            if upstream:
-                held.fulfill(response=upstream)
-            else:
-                held.fulfill(status=500, content_type='application/json', body='{"message":"synthetic delayed issuance failure"}')
-        page.unroute(activation_route, hold_issuance)
-
-
 def login(page, origin: str, password: str, report: dict) -> None:
     page.goto(origin + "/login?portal=teacher", wait_until="networkidle")
     page.locator('#account').fill('teacher_a')
@@ -343,7 +79,6 @@ def login(page, origin: str, password: str, report: dict) -> None:
     with page.expect_response(lambda response: response.url.endswith('/api/v1/auth/login') and response.request.method == 'POST') as response:
         page.locator('#submit').click()
     assert response.value.status == 200
-    assert_login_request(response.value.request, 'teacher')
     page.wait_for_url('**/teacher/#dashboard')
     page.locator('#teaching-nav a[href="#upload"]').wait_for()
     identity = api(page, '/auth/me')
@@ -365,8 +100,6 @@ def account_checks(page, app, origin: str, output: Path, report: dict, teacher_p
                             display_name='隔离管理员', status='active'))
         db.commit()
 
-    login_navigation_checks(page, origin, output, report)
-    registration_race_checks(page, origin, report)
     registration_requests = []
     page.on('request', lambda request: registration_requests.append(request.url)
             if '/auth/registration-code' in request.url else None)
@@ -389,7 +122,6 @@ def account_checks(page, app, origin: str, output: Path, report: dict, teacher_p
     page.route(config_route, unavailable_config)
     try:
         page.goto(origin + '/login?mode=register', wait_until='networkidle')
-        assert_login_url(page, 'student')
         expect(page.locator('#code-field')).to_be_hidden()
         page.locator('#toggle').click()
         expect(page.locator('#registration-dialog')).to_be_visible()
@@ -406,15 +138,7 @@ def account_checks(page, app, origin: str, output: Path, report: dict, teacher_p
         page.locator('#toggle').click()
         expect(page.locator('#code-field')).to_be_visible()
         expect(page.locator('#registration-dialog')).to_be_hidden()
-        assert_login_url(page, 'teacher', 'register')
-        page.goto(origin + '/login?portal=teacher&mode=register&probe=keep%20me#auth-probe', wait_until='networkidle')
-        expect(page.locator('#code-field')).to_be_visible()
-        page.locator('[data-stage="student"] .auth-stage-hint').click()
-        assert_login_url(page, 'student', 'register', extra=True)
-        page.locator('#role-tabs [data-role="teacher"]').click()
-        assert_login_url(page, 'teacher', 'register', extra=True)
-        page.reload(wait_until='networkidle')
-        assert_login_url(page, 'teacher', 'register', extra=True)
+        page.goto(origin + '/login?portal=teacher&mode=register', wait_until='networkidle')
         expect(page.locator('#code-field')).to_be_visible()
         page.locator('#account').fill('13900009091')
         page.locator('input[name=display_name]').fill('本机注册教师')
@@ -440,10 +164,7 @@ def account_checks(page, app, origin: str, output: Path, report: dict, teacher_p
     page.goto(origin + '/admin/login', wait_until='networkidle')
     page.locator('#account').fill('admin_test')
     page.locator('#login-password').fill(password)
-    with page.expect_response(lambda r: r.url.endswith('/api/v1/auth/login') and r.request.method == 'POST') as admin_login:
-        page.locator('#submit').click()
-    assert admin_login.value.status == 200
-    assert_login_request(admin_login.value.request, 'admin')
+    page.locator('#submit').click()
     page.wait_for_url('**/admin/')
     page.locator('#student-form').wait_for(state='visible')
     assert page.locator('#student-form').count() == 1
@@ -500,8 +221,6 @@ def account_checks(page, app, origin: str, output: Path, report: dict, teacher_p
     expect(page.locator('#members span.tag')).to_have_text('待激活')
     expect(page.locator('#members [data-activate]')).to_be_visible()
     report['checks'].append('A pending student can be disabled from the actual account list; enabling restores pending status and activation controls without making the account login-ready.')
-    activation_copy_checks(page, origin, output, report)
-    activation_dialog_race_checks(page, report)
     page.locator('#member-q').fill('teacher_a')
     page.locator('#member-role').select_option('teacher')
     page.locator('#member-status').select_option('active')
@@ -530,7 +249,6 @@ def account_checks(page, app, origin: str, output: Path, report: dict, teacher_p
     with page.expect_response(lambda r: r.url.endswith('/api/v1/auth/login') and r.request.method == 'POST') as rejected:
         page.locator('#submit').click()
     assert rejected.value.status == 401
-    assert_login_request(rejected.value.request, 'teacher')
     report['checks'].append('Administrator role/search/status filters work; disabling a teacher revokes access and the real login rejects subsequent credentials.')
 
     page.goto(origin + '/admin/', wait_until='networkidle')
@@ -547,15 +265,10 @@ def account_checks(page, app, origin: str, output: Path, report: dict, teacher_p
     with page.expect_response(lambda r: '/api/v1/admin/members?' in r.url and r.request.method == 'GET'):
         page.locator('#member-filter').click()
     page.locator('#members span.tag', has_text='正常').wait_for()
-    page.goto(origin + '/login?portal=student', wait_until='networkidle')
-    page.locator('[data-stage="teacher"] .auth-stage-hint').click()
-    assert_login_url(page, 'teacher')
+    page.goto(origin + '/login?portal=teacher', wait_until='networkidle')
     page.locator('#account').fill('teacher_a')
     page.locator('#login-password').fill(teacher_password)
-    with page.expect_response(lambda r: r.url.endswith('/api/v1/auth/login') and r.request.method == 'POST') as teacher_login:
-        page.locator('#submit').click()
-    assert teacher_login.value.status == 200
-    assert_login_request(teacher_login.value.request, 'teacher')
+    page.locator('#submit').click()
     page.wait_for_url('**/teacher/#dashboard')
     page.locator('#teaching-nav a[href="#upload"]').wait_for()
     palette = page.evaluate("""() => {
@@ -576,63 +289,7 @@ def account_checks(page, app, origin: str, output: Path, report: dict, teacher_p
     page.set_viewport_size({'width': 1500, 'height': 1000})
     report['checks'].append('The restored teacher dashboard uses the original celadon tokens and computed body/navigation colors; Bayes logo loads and the mobile navigation opens normally.')
     report['checks'].append('Re-enabling the temporary teacher restores the normal teacher login and dashboard; all accounts are isolated fixtures.')
-    portal_session_checks(page, app, origin, output, report, teacher_password)
     report['limitations'].append('Uses a local Edge browser and temporary SQLite only; no real SMS delivery, production account or external deployment is tested.')
-
-
-def portal_session_checks(teacher_page, app, origin, output, report, password):
-    """Exercise three real portal UIs sharing one browser cookie jar."""
-    from playwright.sync_api import expect
-    from app.models import TenantMember, UserAccount
-    from app.security import hash_password
-    with app.state.session_factory() as db:
-        user = UserAccount(tenant_id=app.state.settings.tenant_id, login_name='portal.student',
-                           password_hash=hash_password(password), status='active', must_set_password=False)
-        db.add(user)
-        db.flush()
-        db.add(TenantMember(tenant_id=app.state.settings.tenant_id, user_id=user.id, role='student',
-                            display_name='三端隔离学生', student_number='PORTAL001', status='active'))
-        db.commit()
-    context = teacher_page.context
-    admin_page = context.new_page()
-    admin_page.goto(origin + '/admin/', wait_until='networkidle')
-    expect(admin_page.locator('#student-form')).to_be_visible()
-    student_page = context.new_page()
-    student_page.goto(origin + '/login?portal=teacher', wait_until='networkidle')
-    student_page.locator('[data-stage="student"] .auth-stage-hint').click()
-    assert_login_url(student_page, 'student')
-    student_page.locator('#account').fill('portal.student')
-    student_page.locator('#login-password').fill(password)
-    with student_page.expect_response(lambda r: r.url.endswith('/api/v1/auth/login') and r.request.method == 'POST') as student_login:
-        student_page.locator('#submit').click()
-    assert student_login.value.status == 200
-    assert_login_request(student_login.value.request, 'student')
-    student_page.wait_for_url('**/student/**')
-    expect(student_page.get_by_role('button', name='退出登录', exact=True)).to_be_visible()
-    for role, page in [('admin', admin_page), ('teacher', teacher_page), ('student', student_page)]:
-        page.reload(wait_until='networkidle')
-        assert api(page, '/auth/me')['role'] == role
-        page.screenshot(path=str(output / f'concurrent-{role}.png'), full_page=True, animations='disabled')
-    with admin_page.expect_download() as download:
-        admin_page.locator('#template').click()
-    assert download.value.failure() is None
-    download.value.save_as(str(output / 'three-portal-roster-template.xlsx'))
-    report['checks'].append('Three tabs in one browser context retain separate administrator, teacher and student identities after real student login and reloading every portal.')
-    report['checks'].append('Real administrator, teacher and student login requests carry the matching portal header and requested_portal JSON; teacher/student logins follow actual side switching controls and synchronized URLs.')
-    report['checks'].append('A native administrator Excel download still succeeds while all three role cookies are present.')
-    student_page.get_by_role('button', name='退出登录', exact=True).click()
-    student_page.wait_for_url('**/login?portal=student')
-    assert api(admin_page, '/auth/me')['role'] == 'admin'
-    assert api(teacher_page, '/auth/me')['role'] == 'teacher'
-    teacher_page.goto(origin + '/teacher/#account', wait_until='networkidle')
-    teacher_page.locator('[data-action="logout"]').click()
-    teacher_page.wait_for_url('**/login?portal=teacher')
-    assert api(admin_page, '/auth/me')['role'] == 'admin'
-    admin_page.locator('#logout').click()
-    admin_page.wait_for_url('**/admin/login')
-    report['checks'].append('Actual student and teacher logout buttons invalidate only their own portal; administrator access remains live until its own logout button is used.')
-    student_page.close()
-    admin_page.close()
 
 
 def textbook_checks(page, scratch: Path, app, sample_docx, executed: list, output: Path, report: dict):
@@ -769,10 +426,6 @@ def main() -> int:
             scratch = Path(temporary)
             configure_scratch(patch, scratch)
             from test_qmd_api import PASSWORD, workflow, sample_docx, ok
-            # Importing create_app also creates an unused scratch default app.
-            # Release its SQLite pool before Windows removes the scratch tree.
-            from app.main import app as unused_default_app
-            unused_default_app.state.engine.dispose()
             from app import dsh_runtime, word_authoring as wa
             # Keep the production capability composition, but replace both external
             # inspection boundaries. No inventory subprocess, Word/CLI probe or

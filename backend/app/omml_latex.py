@@ -88,7 +88,7 @@ FUNCTIONS = {"sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arct
              "sinh", "cosh", "tanh", "log", "ln", "lg", "exp", "lim", "max", "min",
              "sup", "inf", "det", "dim", "gcd", "mod", "arg", "deg", "Pr"}
 
-ACCENTS = {"\u0302": r"\hat", "\u0304": r"\bar", "\u0305": r"\bar", "\u20d7": r"\vec",
+ACCENTS = {"\u0302": r"\hat", "\u0304": r"\bar", "\u0305": r"\bar", "\u203e": r"\overline", "\u20d7": r"\vec",
            "\u0307": r"\dot", "\u0308": r"\ddot", "\u0303": r"\tilde", "\u030c": r"\check"}
 
 ESCAPE = {"\\": r"\backslash ", "{": r"\{", "}": r"\}", "&": r"\&", "%": r"\%",

@@ -7,12 +7,19 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
 from . import (audit_pack, skill_api, auth, classes, roster, phone_auth, qmd, lesson_export, lesson_review, model_config,
-               generation_capabilities, courses, course_publication, narration, narration_auto, usage)
+               generation_capabilities, courses, course_publication, narration, narration_auto, usage, site_feedback, student_works, work_social)
 from .config import Settings
 from .core import AppError
 from .db import configure_database
 from .web import attach_web
 import ai_zhujiao
+from xueyuan.luyou import router as academy_router
+from xueyuan.guanli import page_router as academy_admin_page_router
+from xueyuan.guanli import router as academy_admin_router
+from xueyuan.banji import router as academy_class_router
+from xueyuan.shoucang import router as academy_shelf_router
+from xueyuan.wenjian import router as academy_asset_router
+from shijian.luyou import router as practice_router
 
 # 页面类响应统一安全头（问题清单 P1-24）。
 # 说明：页面里仍有内联 <script>（登录页、课件页），所以 script-src 暂留 'unsafe-inline'；
@@ -80,22 +87,33 @@ def create_app(settings: Settings | None = None):
         from types import SimpleNamespace
         from .teaching_video import jobs
         jobs(SimpleNamespace(app=app))
+    from pathlib import Path
     from .generation_recovery import resume_interrupted
+    from xiaozhen_app.app import create_town_app
+
+    town_assets = Path(__file__).resolve().parents[2] / "xiaozhen"
+    town_data = Path(settings.qmd_storage_dir).parent / "xiaozhen"
+    town_subapp, town_engine = create_town_app(town_assets, town_data, app.state.session_factory, settings)
+    app.state.town = town_engine
 
     @app.on_event("startup")
     async def recover_generation_workers():
+        import asyncio
         await resume_interrupted(app)
         if enabled(settings):
             from .generation_worker import reap_loop
-            import asyncio
             app.state.generation_reaper = asyncio.create_task(reap_loop(app.state.generation_repository))
+        app.state.town_task = asyncio.create_task(town_engine.run())
 
     @app.on_event("shutdown")
     async def stop_recovery_workers():
         import asyncio
+        town_engine.running = False
         workers = list(getattr(app.state, "recovery_workers", set()))
         if getattr(app.state, 'generation_reaper', None):
             workers.append(app.state.generation_reaper)
+        if getattr(app.state, 'town_task', None):
+            workers.append(app.state.town_task)
         for worker in workers:
             worker.cancel()
         if workers:
@@ -129,11 +147,17 @@ def create_app(settings: Settings | None = None):
         # P1-24：防点击劫持 + 权限策略；页面类响应再加 CSP（API 返回 JSON，不需要 CSP）。
         response.headers["X-Frame-Options"] = "SAMEORIGIN"
         response.headers["Permissions-Policy"] = PERMISSIONS_POLICY
-        if not request.url.path.startswith("/api/"):
+        if request.url.path.startswith(("/works/", "/works-info/", "/works-zip/", "/works-probe/")):
+            response.headers["Referrer-Policy"]="no-referrer"
+            response.headers.setdefault("Cache-Control", "no-store")
+            response.headers["X-Robots-Tag"]="noindex, nofollow"
+        elif not request.url.path.startswith("/api/"):
             response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
         if request.url.scheme == "https":
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-        if request.url.path.startswith("/api/"):
+        if request.url.path.startswith("/api/v1/public/gallery/") and "Cache-Control" in response.headers:
+            pass  # gallery documents revalidate; revocable chart images are not stored
+        elif request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
         elif request.url.path.startswith("/portal-assets/"):
             # Revalidate with the ETag on every load so a restarted server's new
@@ -166,6 +190,12 @@ def create_app(settings: Settings | None = None):
     app.include_router(roster.router, prefix="/api/v1")
     app.include_router(classes.router, prefix="/api/v1")
     app.include_router(courses.router, prefix="/api/v1")
+    app.include_router(academy_router, prefix="/api/v1")
+    app.include_router(academy_admin_router, prefix="/api/v1")
+    app.include_router(academy_class_router, prefix="/api/v1")
+    app.include_router(academy_shelf_router, prefix="/api/v1")
+    app.include_router(academy_asset_router, prefix="/api/v1")
+    app.include_router(practice_router, prefix="/api/v1")
     app.include_router(course_publication.router, prefix="/api/v1")
     app.include_router(qmd.router, prefix="/api/v1")
     app.include_router(lesson_export.router, prefix="/api/v1")
@@ -179,7 +209,15 @@ def create_app(settings: Settings | None = None):
     app.include_router(audit_pack.router, prefix="/api/v1")
     app.include_router(model_config.router, prefix="/api/v1")
     app.include_router(skill_api.router, prefix="/api/v1")
+    app.include_router(site_feedback.router, prefix="/api/v1")
+    from . import work_bundles
+    app.include_router(work_bundles.static)
+    app.include_router(work_bundles.router,prefix="/api/v1")
+    app.include_router(work_social.router, prefix="/api/v1")
+    app.include_router(student_works.router, prefix="/api/v1")
     ai_zhujiao.attach(app)
+    app.include_router(academy_admin_page_router)
+    app.mount("/xiaozhen", town_subapp)
     attach_web(app)
     return app
 

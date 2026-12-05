@@ -5,6 +5,7 @@ import os
 
 @dataclass
 class Settings:
+    academy_examples: bool = field(default_factory=lambda: os.getenv("JINKE_ACADEMY_EXAMPLES", "").lower() == "true")
     document_storage: str = field(default_factory=lambda: os.getenv('JINKE_DOCUMENT_STORAGE', 'json').strip())
     narration_auto_storage: str = field(default_factory=lambda: os.getenv('JINKE_NARRATION_AUTO_STORAGE', 'json').strip())
     # Existing local installations keep the embedded runner until explicitly opted in.

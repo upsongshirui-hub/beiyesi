@@ -14,42 +14,6 @@ from tools import jinke_verify as verify
 from tools.verification import browser_smoke
 
 
-@pytest.mark.parametrize("suffix", [".env", ".json"])
-def test_postgresql_acceptance_loads_config_without_optional_dotenv(tmp_path, monkeypatch, suffix):
-    import builtins
-    import os
-    from tools.verification import postgresql_site_acceptance as acceptance
-
-    values = {"DATABASE_URL": "synthetic-acceptance-database", "TENANT_NAME": "合成验收"}
-    config = tmp_path / ("acceptance" + suffix)
-    config.write_text(
-        json.dumps(values) if suffix == ".json" else "".join(f"{key}={value}\n" for key, value in values.items()),
-        encoding="utf-8",
-    )
-    original_import = builtins.__import__
-
-    def without_dotenv(name, *args, **kwargs):
-        if name == "dotenv" or name.startswith("dotenv."):
-            raise ModuleNotFoundError("Optional dotenv is deliberately unavailable")
-        return original_import(name, *args, **kwargs)
-
-    observed = {}
-    monkeypatch.setattr(builtins, "__import__", without_dotenv)
-    monkeypatch.setattr(os, "environ", os.environ.copy())
-    monkeypatch.setattr(sys, "path", list(sys.path))
-    monkeypatch.setattr(acceptance, "seed", lambda args: observed.update(
-        {key: os.environ.get(key) for key in values}))
-    monkeypatch.setattr(sys, "argv", [
-        "acceptance", "seed", "--env-file", str(config),
-        "--data-root", str(tmp_path / "acceptance-data"),
-        "--credentials", str(tmp_path / "unused-credentials.json"),
-        "--output", str(tmp_path / "report"),
-    ])
-    acceptance.main()
-    assert observed == values
-    assert not (tmp_path / "unused-credentials.json").exists()
-
-
 @pytest.mark.parametrize(
     ("path", "expected"),
     [

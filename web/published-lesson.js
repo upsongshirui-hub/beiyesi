@@ -1,6 +1,6 @@
 import {renderLessonPreview,mountLessonPreview} from './lesson-preview.js?v=20261031-bayes-phase1';
 import {mountLessonReader} from './lesson-reader.js';
-import {hasWordCoursePreview,renderWordCoursePreview,mountWordCoursePreview} from './word-course-preview.js?v=20261031-bayes-phase1';
+import {hasWordCoursePreview,renderWordCoursePreview,mountWordCoursePreview} from './word-course-preview.js?v=20261204-reader-clean';
 import {mountWordCourseReader} from './word-course-reader.js?v=20261022-word-reading';
 
 const root=document.querySelector('#lesson-root');

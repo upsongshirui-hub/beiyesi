@@ -12,7 +12,7 @@ test('Bayes brand and SVG mark are user-facing while internal identifiers remain
   assert.match(loginHtml,/贝叶斯 BAYES · 登录/);
   assert.match(loginHtml,/portal-assets\/brand\.svg/);
   assert.match(brand,/β与打开的书/);
-  assert.match(brand,/#17324D/i);
+  assert.match(brand,/#2b5a4a/i);
   assert.doesNotMatch(loginHtml,/津课 JINKE/);
 });
 
@@ -60,10 +60,8 @@ test('the teacher celadon theme remains intact and added account styles stay sco
 
 test('every module ancestor refreshes its changed renderer imports from HTML entries',()=>{
   const version='20261031-bayes-phase1';
-  const roleVersion='20261104-role-sessions';
-  const loginVersion='20261104-login-copy';
-  const versions={'login.js':loginVersion,'workspace.js':loginVersion,'teacher.js':roleVersion,'course-flow.js':roleVersion,'api-response.js':roleVersion};
-  const changed=new Set(['brand.js','lesson-preview.js','narration-player.js','login.js','teacher.js','workspace.js','api-response.js','course-flow.js']);
+  const versions={'login.js':version+'-account2','workspace.js':version+'-account2'};
+  const changed=new Set(['brand.js','lesson-preview.js','narration-player.js','login.js','teacher.js','workspace.js']);
   const directory=new URL('../../web/',import.meta.url);
   const modules=new Map(readdirSync(directory).filter(name=>name.endsWith('.js')).map(name=>[name,readFileSync(new URL(name,directory),'utf8')]));
   const imports=source=>[...source.matchAll(/(?:from\s*|import\s*)['"]\.\/([^'"?]+)(\?[^'"]*)?['"]/g)];

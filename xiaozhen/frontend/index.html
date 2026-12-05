@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>贝叶斯小镇 · 实践场</title>
+<link rel="icon" href="/portal-assets/homepage/assets/brand.svg" type="image/svg+xml">
+<script>window.__XZ_BASE__='/xiaozhen';</script>
+<link rel="stylesheet" href="/xiaozhen/static/css/xiaozhen.css?v=20261204-xz">
+<link rel="stylesheet" href="/xiaozhen/static/css/fishing.css?v=20261204-xz">
+</head>
+<body>
+<div id="game"></div>
+
+<!-- 顶栏 -->
+<header class="xz-top">
+  <div class="xz-brand"><span class="xz-logo">B</span><div><b>贝叶斯小镇</b><small>实践场 · 生成式居民</small></div></div>
+  <div class="xz-clock" id="clock">
+    <span class="xz-phase" id="phaseIcon" aria-hidden="true">☀</span>
+    <b id="clockPeriod">—</b>
+    <span class="xz-chip" id="clockSeason">夏</span>
+    <span class="xz-chip" id="clockWeather">晴</span>
+  </div>
+  <span class="xz-mode" role="status">地图导览</span>
+  <div class="xz-top-right">
+    <button class="xz-icon" id="btnFeed" title="小镇动态">💬</button>
+    <button class="xz-icon" id="btnBag" title="背包">🎒</button>
+    <button class="xz-icon" id="btnDebug" title="演示设置">⚙</button>
+  </div>
+</header>
+
+<!-- 小地图 -->
+<aside class="xz-mini" aria-label="小镇导航">
+  <canvas id="mini" width="240" height="132" aria-label="小镇地图，可点击实验标记，下方也可选择目的地"></canvas>
+  <div class="xz-mini-foot"><small id="miniRegion">平原·学苑主镇</small><button id="findLab" type="button" aria-expanded="false" aria-controls="mapPlaces">找实验</button></div>
+  <section id="mapPlaces" hidden aria-label="选择地图目的地">
+    <header><b>小镇导航</b><button type="button" id="closePlaces" aria-label="关闭导航">×</button></header>
+    <div id="mapLabs"></div>
+  </section>
+</aside>
+
+<!-- 房顶悬浮卡片（实验说明） -->
+<div class="xz-roofs" id="roofs"></div>
+
+<!-- 底部提示 -->
+<div class="xz-hint" id="hint"></div>
+<div id="roamActions" hidden aria-label="附近可进行的操作">
+  <button class="xz-btn" data-action="E" hidden></button>
+  <button class="xz-btn primary" data-action="F" hidden>抛竿 · F</button>
+</div>
+
+<!-- 对话面板 -->
+<div class="xz-chat" id="chat" hidden>
+  <div class="xz-chat-head">
+    <img id="chatPortrait" alt="">
+    <div><b id="chatName"></b><small id="chatJob"></small><div class="xz-heart" id="chatHeart"></div></div>
+    <button class="xz-x" data-close="chat">×</button>
+  </div>
+  <div class="xz-chat-now" id="chatNow"></div>
+  <div class="xz-chat-body" id="chatBody"></div>
+  <div class="xz-chat-topics" id="chatTopics" aria-label="常用话题">
+    <button type="button" data-question="哪里可以做实验？">问实验地点</button>
+    <button type="button" data-question="去哪里领鱼竿和钓鱼？">打听钓点</button>
+    <button type="button" data-question="你今天在忙什么？">聊聊今天</button>
+  </div>
+  <form class="xz-chat-input" id="chatForm">
+    <input id="chatText" placeholder="和TA聊点什么…（回车发送）" autocomplete="off" maxlength="200">
+    <button class="xz-btn primary">发送</button>
+  </form>
+</div>
+
+<!-- NPC 详情 -->
+<div class="xz-panel" id="npcPanel" hidden>
+  <button class="xz-x" data-close="npcPanel">×</button>
+  <div class="xz-npc-head"><img id="npcPortrait" alt=""><div><h3 id="npcName"></h3><small id="npcJob"></small></div></div>
+  <p class="xz-npc-p" id="npcPersona"></p>
+  <div class="xz-tabs"><button data-tab="now" class="on">此刻</button><button data-tab="sch">日程</button><button data-tab="mem">记忆</button></div>
+  <div class="xz-tab" data-tab="now" id="npcNow"></div>
+  <div class="xz-tab" data-tab="sch" id="npcSch" hidden></div>
+  <div class="xz-tab" data-tab="mem" id="npcMem" hidden></div>
+  <div class="xz-card-act"><button class="xz-btn primary" id="npcTalk">去找TA聊天</button><button class="xz-btn" id="npcFollow">镜头跟随</button></div>
+</div>
+
+<!-- 小镇动态 -->
+<div class="xz-panel right" id="feedPanel" hidden>
+  <button class="xz-x" data-close="feedPanel">×</button>
+  <h3>小镇动态</h3><small class="xz-muted">居民之间的闲聊会出现在这里</small>
+  <div id="feedList"></div>
+</div>
+
+<!-- 背包 -->
+<div class="xz-panel right" id="bagPanel" hidden>
+  <button class="xz-x" data-close="bagPanel">×</button>
+  <h3>我的背包</h3>
+  <div class="fish-tabs" id="bagTabs" aria-label="背包分类">
+    <button data-kind="gear" aria-pressed="true">渔具</button><button data-kind="fish" aria-pressed="false">鱼获</button>
+    <button data-kind="forage" aria-pressed="false">采集物</button><button data-kind="book" aria-pressed="false">鱼类图鉴</button>
+  </div>
+  <div id="bagList"></div>
+</div>
+
+<div class="xz-panel right" id="hutPanel" hidden role="dialog" aria-labelledby="hutTitle">
+  <button class="xz-x" data-close="hutPanel" aria-label="关闭小渔房">×</button>
+  <div class="xz-card-kind">港湾 · 渔具补给</div>
+  <h3 id="hutTitle">小渔房</h3>
+  <div class="hut-rod"><img src="/xiaozhen/static/assets/ui/fishing_rod.png" alt=""><div><strong>港湾手竿</strong><small>配一枚可重复使用的拟饵</small></div></div>
+  <div class="fish-tabs" id="baitChoices" aria-label="选择拟饵">
+    <button data-bait="grain" aria-pressed="true"><img src="/xiaozhen/static/assets/ui/bait_grain.png" alt="">谷物饵<small>咬钩较快</small></button>
+    <button data-bait="shrimp" aria-pressed="false"><img src="/xiaozhen/static/assets/ui/bait_shrimp.png" alt="">虾形饵<small>更易引来高难度鱼类</small></button>
+  </div>
+  <p class="fish-note" id="hutStatus" role="status"></p>
+  <div class="fish-buttons"><button class="xz-btn" id="gearClaim">领取鱼竿和饵</button><button class="xz-btn primary" id="walkShore">去港湾钓点</button></div>
+</div>
+
+<!-- 演示设置 -->
+<div class="xz-panel right" id="debugPanel" hidden>
+  <button class="xz-x" data-close="debugPanel">×</button>
+  <h3>演示设置</h3>
+  <label>季节</label>
+  <div class="xz-seg" id="segSeason"><button data-v="">自动轮换</button><button data-v="spring">春</button><button data-v="summer">夏</button><button data-v="autumn">秋</button><button data-v="winter">冬</button></div>
+  <label>时刻</label>
+  <div class="xz-seg" id="segTime"><button data-v="7">清晨</button><button data-v="12">正午</button><button data-v="18">傍晚</button><button data-v="22">夜晚</button></div>
+  <label>天气</label>
+  <div class="xz-seg" id="segWeather"><button data-v="">自动</button><button data-v="晴">晴</button><button data-v="小雨">雨</button><button data-v="小雪">雪</button><button data-v="落叶风">落叶</button><button data-v="花瓣风">花瓣</button></div>
+  <small class="xz-muted">演示中 3 分钟为一天，每天换一季。点击时刻可跳到当天对应时间，居民会按新日程行动。</small>
+</div>
+
+<!-- 钓鱼小游戏 -->
+<div class="xz-fish" id="fish" hidden role="dialog" aria-labelledby="fishTitle">
+  <div class="xz-card-kind" id="fishWater"></div>
+  <h3 id="fishTitle" aria-live="polite">抛竿</h3>
+  <div id="fishMeter" hidden>
+    <div class="reel-track"><div id="fishZone"></div><span id="fishMark">◆</span></div>
+    <div class="xz-fish-prog" aria-label="收线进度"><i id="fishProg"></i></div>
+  </div>
+  <p id="fishHelp" class="fish-note"></p>
+  <div class="fish-buttons"><button class="xz-btn primary" id="fishAction">提竿</button><button class="xz-btn" id="fishCancel">收竿离开</button></div>
+</div>
+
+<!-- 实验占位 -->
+<div class="xz-modal" id="exp" hidden>
+  <div class="xz-modal-box">
+    <button class="xz-x" data-close="exp">×</button>
+    <div class="xz-card-kind" id="expKind"></div>
+    <h2 id="expTitle"></h2>
+    <p id="expDesc"></p>
+    <form id="expForm">
+      <div class="xz-exp-modes" id="expModes"></div>
+      <div id="expFields" hidden>
+        <div class="xz-exp-xh"><label for="expXh">学号</label><input id="expXh" placeholder="用于保存实验进度，例如 20230001" maxlength="32" required></div>
+        <small id="expResult" hidden></small>
+      </div>
+      <div class="xz-exp-slot" id="expSlot">这个实验的工作台正在开发中，敬请期待。<br>入口参数：<code id="expId"></code></div>
+      <div class="xz-card-act"><button type="button" class="xz-btn" data-close="exp">返回小镇</button><button type="submit" class="xz-btn primary" id="expEnter" hidden>进入实验</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- 实验进行中：全屏浮层（iframe），关闭后回到小镇 -->
+<div class="xz-run" id="run" hidden>
+  <iframe id="runFrame" title="实验"></iframe>
+</div>
+
+<!-- 开场 -->
+<div class="xz-modal" id="welcome">
+  <div class="xz-modal-box narrow">
+    <div class="xz-card-kind">欢迎来到</div>
+    <h2>贝叶斯小镇</h2>
+    <p class="xz-muted">海风、雪山、沙漠与学苑。小镇居民各有职业和日程，会自己走动、彼此闲聊。</p>
+    <label>你的名字</label>
+    <input id="wName" value="学苑新生" maxlength="12">
+    <label>学号（实验存档用，可稍后填写）</label>
+    <input id="wXh" placeholder="例如 20230001" maxlength="32">
+    <label>选择形象</label>
+    <div class="xz-looks" id="wLooks"></div>
+    <button class="xz-btn primary wide" id="wGo">进入小镇</button>
+    <small class="xz-muted">拖动地图可以四处看看。按 WASD 或方向键，镜头就会跟着你走。点地面会自动走过去，点房顶卡片可直接进入实验。</small>
+  </div>
+</div>
+
+<div class="xz-loading" id="loading"><div><b>贝叶斯小镇</b><small id="loadingText">加载地图…</small><i><em id="loadingBar"></em></i></div></div>
+
+<script src="/xiaozhen/static/vendor/phaser.min.js"></script>
+<script src="/xiaozhen/static/js/fishing.js?v=20261204-xz"></script>
+<script src="/xiaozhen/static/js/xiaozhen.js?v=20261204-xz"></script>
+</body>
+</html>

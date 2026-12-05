@@ -82,6 +82,11 @@
 .kecheng-ka .kecheng-miaoshu {
   margin-top: 12px;
 }
+.kecheng-fabu-shijian {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--cizi);
+}
 .kecheng-ka-di {
   padding: 15px 0;
   margin-top: 19px;

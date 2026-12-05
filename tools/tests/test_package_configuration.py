@@ -117,6 +117,8 @@ def test_public_archives_exclude_private_paths_before_entering_them(tmp_path, mo
     private_files = (
         'backend/data/jinke.db', 'backend/data/materials/student.json',
         'backend/.env', 'backend/.env.production', 'backend/credentials.json',
+        'xiaozhen/data/town_bags.sqlite3', 'xiaozhen/data/shiyan/student.json',
+        'xiaozhen/frontend/static/assets/chars/production-art.png',
         'deploy/server.env', 'deploy/config/dsh/.credentials.yaml',
         'deploy/config/bailian/config.json', 'tools/.dsh/settings.yaml',
         'student/qianduan/node_modules.copy-failed/pkg/index.js',
@@ -130,6 +132,8 @@ def test_public_archives_exclude_private_paths_before_entering_them(tmp_path, mo
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('PRIVATE-FIXTURE-DO-NOT-SHIP', encoding='utf-8')
+    town = tmp_path / 'xiaozhen/data/npcs.json'
+    town.write_text('{"npcs": []}', encoding='utf-8')
     original_scandir = package_source.os.scandir
 
     def checked_scandir(folder):
@@ -149,6 +153,7 @@ def test_public_archives_exclude_private_paths_before_entering_them(tmp_path, mo
         assert 'backend/.env' not in names
         assert 'deploy/server.env' not in names
         assert 'backend/.env.example' in names
+        assert 'xiaozhen/data/npcs.json' in names
         assert {'LICENSE', 'NOTICE'} <= names
         assert {'AGENTS.md', '.agents/skills/jinke-engineering/SKILL.md'} <= names
         assert ('student/qianduan/dist/rukou.html' in names) is runtime

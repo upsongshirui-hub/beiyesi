@@ -31,6 +31,13 @@ def request_portal(request) -> str | None:
         if explicit not in PORTALS:
             raise AppError(422, "INVALID_PORTAL", "登录入口无效，请重新打开所属入口")
         return explicit
+    for prefix, role in (
+        ("/api/v1/xueyuan/assets/", "student"),
+        ("/api/v1/admin/academy/assets/", "admin"),
+        ("/api/v1/teacher/academy/assets/", "teacher"),
+    ):
+        if request.url.path.startswith(prefix):
+            return role
     # Native downloads, EventSource and media elements cannot set a custom
     # header. Only an exact same-origin page can provide their portal context.
     try:
@@ -47,6 +54,12 @@ def request_portal(request) -> str | None:
     portal = _page_portal(request.url.path)
     if portal:
         return portal
+    # Work previews use native navigation and deliberately send no referrer.
+    parts = request.url.path.split('/')
+    if (request.method == 'GET' and len(parts) == 7 and parts[:3] == ['', 'api', 'v1']
+            and parts[3] in ('teacher', 'student') and parts[4] == 'works' and parts[5]
+            and (parts[6] == 'content' or (parts[3]=='teacher' and parts[6]=='bundle-file'))):
+        return parts[3]
     # Published course media are exclusively student endpoints. Generated Word
     # pages use their existing session-bound capability grants instead.
     if request.url.path.startswith("/api/v1/courses/"):

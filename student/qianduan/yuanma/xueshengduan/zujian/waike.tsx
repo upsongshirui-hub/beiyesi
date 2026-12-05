@@ -15,6 +15,7 @@ export default function StudentShell() {
   const qc = useQueryClient();
   const [loggingOut, setLoggingOut] = useState(false);
   const [showBackTop, setShowBackTop] = useState(false);
+  const isClassroom = /^\/kecheng\/[^/]+\/ketang(?:\/|$)/.test(location.pathname);
   useEffect(() => {
     const onScroll = () => setShowBackTop((window.scrollY || document.documentElement.scrollTop) > 240);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -41,14 +42,14 @@ export default function StudentShell() {
       <a className="tiaoguo" href="#zhuyao">跳到主要内容</a>
       <button type="button" className="jinke-back-top" hidden={!showBackTop}
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="回到顶部" title="回到顶部">↑</button>
-      <header className="dinglan">
+      {!isClassroom && <header className="dinglan">
         <Logo />
         <nav aria-label="主要导航">
           {[
             ["/", "学习首页"],
             ["/wode", "我的课程"],
             ["/guangchang", "公开课程"],
-            ["/geren/banji", "我的班级"],
+            ["/zuopin", "我的作品"],
           ].map(([to, label]) => <NavLink end={to === "/"} key={to} to={to}>{label}</NavLink>)}
         </nav>
         <div className="dinglan-you">
@@ -58,8 +59,8 @@ export default function StudentShell() {
           </Link>
           <Button variant="ghost" size="icon" aria-label="退出登录" title="退出登录" disabled={loggingOut} onClick={() => void logout()}><LogOut /></Button>
         </div>
-      </header>
-      <main id="zhuyao" tabIndex={-1}><Outlet /></main>
+      </header>}
+      <main id="zhuyao" tabIndex={-1} className={isClassroom ? "ketang-quanping" : undefined}><Outlet /></main>
     </TutorProvider>
   );
 }

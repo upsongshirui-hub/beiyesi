@@ -3,7 +3,8 @@ from pathlib import Path
 from html import escape
 from urllib.parse import urlsplit
 
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi import Request
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,19 +39,39 @@ def attach_web(app):
     async def no_store_html(request, call_next):
         response = await call_next(request)
         content_type = response.headers.get("content-type", "")
-        if content_type.startswith("text/html"):
+        # Public gallery works revalidate with their ETag instead (student_works.public_content).
+        if content_type.startswith("text/html") and not request.url.path.startswith(("/api/v1/public/gallery/", "/works/")):
             response.headers["Cache-Control"] = "no-store, max-age=0"
             response.headers["Pragma"] = "no-cache"
         return response
 
+    @app.get('/home', include_in_schema=False)
     @app.get('/', include_in_schema=False)
     def home():
-        # 根地址永远不缓存，并清掉浏览器里可能残留的旧页面缓存后跳转登录页。
-        return RedirectResponse('/login', status_code=302, headers={
-            'Cache-Control': 'no-store, max-age=0',
-            'Pragma': 'no-cache',
-            'Clear-Site-Data': '"cache"',
-        })
+        # The public homepage and its feedback API share the platform origin.
+        # Login keeps its existing explicit route and role selection.
+        return FileResponse(web_root / 'homepage' / 'index.html')
+
+    @app.get('/assignments/view', include_in_schema=False)
+    def work_view():
+        # One gallery work, full page. The page loads the work into a sandboxed frame.
+        return FileResponse(web_root / 'homepage' / 'work-view.html')
+
+    @app.get('/classrooms', include_in_schema=False)
+    @app.get('/assignments', include_in_schema=False)
+    @app.get('/team', include_in_schema=False)
+    def project_section(request: Request):
+        # Share the homepage header, dialogs and footer; serve only this page's content.
+        slug = request.url.path.strip('/')
+        folder = web_root / 'homepage'
+        before, content = (folder / 'index.html').read_text(encoding='utf-8').split('<!-- project-content:start -->', 1)
+        _, after = content.split('<!-- project-content:end -->', 1)
+        fragment = (folder / (slug + '.html')).read_text(encoding='utf-8')
+        before = before.replace('href="/home" aria-current="page"', 'href="/home"').replace(
+            f'<a href="/{slug}">', f'<a href="/{slug}" aria-current="page">')
+        title = {'classrooms': '课程选择', 'assignments': '作业展示', 'team': '团队介绍'}[slug]
+        before = before.replace('<title>贝叶斯 · 项目主页</title>', f'<title>贝叶斯 · {title}</title>')
+        return HTMLResponse(before + fragment + after)
 
     @app.get('/login', include_in_schema=False)
     @app.get('/admin/login', include_in_schema=False)

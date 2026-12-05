@@ -15,6 +15,15 @@ const Discussion = lazy(() => import("@/xueshengduan/yemian/taolun"));
 const Test = lazy(() => import("@/xueshengduan/yemian/ceshi"));
 const Analysis = lazy(() => import("@/xueshengduan/yemian/jiexi"));
 const Records = lazy(() => import("@/xueshengduan/yemian/jilu"));
+const Works = lazy(() => import("@/xueshengduan/yemian/zuopin"));
+const Gallery = lazy(() => import("@/xueyuan/yemian").then(m => ({ default: m.Gallery })));
+const Study = lazy(() => import("@/xueyuan/yemian").then(m => ({ default: m.Study })));
+const Shelf = lazy(() => import("@/xueyuan/yemian").then(m => ({ default: m.Shelf })));
+const GraphPage = lazy(() => import("@/xueyuan/tupu"));
+const PracticeHome = lazy(() => import("@/shijian/shouye"));
+const PracticeBrief = lazy(() => import("@/shijian/shouye").then(m => ({ default: m.PracticeBrief })));
+const PracticePlay = lazy(() => import("@/shijian/zuo"));
+const PracticeReview = lazy(() => import("@/shijian/fupan"));
 
 function PersonalRedirect({ section }: { section: "banji" | "jilu" }) {
   const { classId } = useParams();
@@ -45,6 +54,17 @@ export const router = createBrowserRouter([{
         { index: true, element: <Home /> },
         { path: "wode", element: <Catalog own /> },
         { path: "guangchang", element: <Catalog /> },
+        { path: "zuopin", element: <Works /> },
+        { path: "xueyuan/xuezhe", element: <Gallery /> },
+        { path: "xueyuan/huiketing", element: <Study /> },
+        { path: "xueyuan/xuezhe/:slug", element: <Study /> },
+        { path: "xueyuan/tushuguan", element: <Shelf /> },
+        { path: "xueyuan/tupu", element: <GraphPage /> },
+        { path: "kecheng/:id/tupu", element: <GraphPage course /> },
+        { path: "shijian", element: <PracticeHome /> },
+        { path: "shijian/fupan/:attempt", element: <PracticeReview /> },
+        { path: "shijian/:id", element: <PracticeBrief /> },
+        { path: "shijian/:id/zuo", element: <PracticePlay /> },
         { path: "banji", element: <PersonalRedirect section="banji" /> },
         { path: "banji/:classId", element: <PersonalRedirect section="banji" /> },
         { path: "jilu", element: <PersonalRedirect section="jilu" /> },

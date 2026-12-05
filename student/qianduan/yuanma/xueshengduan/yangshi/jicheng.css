@@ -14,7 +14,21 @@
 .jicheng-shenqing-hang.pending [data-slot="badge"] { background: #f8f0d7; border-color: #e7d59e; color: #795920; }
 .jicheng-shenqing-hang.approved [data-slot="badge"] { background: var(--danlv); color: var(--zhuse); }
 .jicheng-shenqing-hang.rejected [data-slot="badge"] { background: #f9ece7; color: #924b3a; }
+.jicheng-shenqing-caozuo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.banji-hengfu-you { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.banji-tuichu-btn { background: #c83e37 !important; border-color: #c83e37 !important; color: #ffffff !important; }
+.banji-tuichu-btn:hover { background: #ae322c !important; border-color: #ae322c !important; color: #ffffff !important; }
+.geren-mima { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--bianxian); }
+.geren-mima h3 { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; margin-bottom: 6px; }
+.geren-mima > .fuzhu { font-size: 12.5px; line-height: 1.8; margin-bottom: 18px; }
+.geren-mima-form { max-width: 420px; display: grid; gap: 14px; }
+.mima-input-wrap { position: relative; display: flex; align-items: center; }
+.mima-input-wrap input { padding-right: 40px; }
+.mima-eye { position: absolute; right: 6px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--cizi); cursor: pointer; }
+.mima-eye:hover { background: var(--danhui); color: var(--wenzi); }
+.geren-mima-actions { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
 @media (max-width: 600px) {
   .jicheng-shenqing-hang { align-items: flex-start; flex-direction: column; }
   .jicheng-zhanghao > div { gap: 12px; flex-direction: column; }
+  .banji-hengfu-you { margin-left: 0; }
 }

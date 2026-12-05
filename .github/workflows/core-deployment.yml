@@ -51,7 +51,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libreoffice-writer libreoffice-math ffmpeg fonts-noto-cjk fonts-liberation
           python -m venv .venv
-          .venv/bin/python -m pip install -r backend/requirements-lock.txt
+          .venv/bin/python -m pip install -r backend/requirements-lock.txt -r backend/requirements-xiaozhen.txt
           npm ci --no-audit --no-fund
           npm install --global pnpm@11.19.0
           .venv/bin/python tools/prepare_video_browser.py

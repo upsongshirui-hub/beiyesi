@@ -243,6 +243,157 @@ class PublishedCourse(Base, Identity):
                      CheckConstraint("status IN ('published','withdrawn')"))
 
 
+class AcademyLibrary(Base):
+    """One student-visible library snapshot per tenant, shared across majors."""
+
+    __tablename__ = "academy_library"
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenant.id"), primary_key=True)
+    scholars: Mapped[list] = mapped_column(JSON, default=list)
+    works: Mapped[list] = mapped_column(JSON, default=list)
+    graph: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class AcademyLibraryDraft(Base):
+    __tablename__ = "academy_library_draft"
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenant.id"), primary_key=True)
+    content: Mapped[dict] = mapped_column(JSON)
+
+
+class AcademyAsset(Base, Identity):
+    __tablename__ = "academy_asset"
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenant.id"))
+    member_id: Mapped[str] = mapped_column(String(36))
+    kind: Mapped[str] = mapped_column(String(12))
+    digest: Mapped[str] = mapped_column(String(64))
+    filename: Mapped[str] = mapped_column(String(200))
+    metadata_json: Mapped[dict] = mapped_column(JSON)
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "member_id"], ["tenant_member.tenant_id", "tenant_member.id"]),
+        UniqueConstraint("member_id", "kind", "digest"),
+        CheckConstraint("kind IN ('pdf','portrait')"),
+    )
+
+
+class AcademyClassResource(Base, Identity):
+    __tablename__ = "academy_class_resource"
+    tenant_id: Mapped[str] = mapped_column(String(36))
+    classroom_id: Mapped[str] = mapped_column(String(36), index=True)
+    catalog_work_id: Mapped[str | None] = mapped_column(String(80))
+    pdf_asset_id: Mapped[str | None] = mapped_column(ForeignKey("academy_asset.id"), index=True)
+    book_url: Mapped[str | None] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(String(300), default="")
+    author: Mapped[str] = mapped_column(String(200), default="")
+    scholar: Mapped[str | None] = mapped_column(String(80))
+    question: Mapped[str] = mapped_column(Text, default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "classroom_id"], ["classroom.tenant_id", "classroom.id"]),
+        CheckConstraint("catalog_work_id IS NULL OR pdf_asset_id IS NULL"),
+    )
+
+
+class AcademyShelf(Base):
+    __tablename__ = "academy_shelf"
+    member_id: Mapped[str] = mapped_column(ForeignKey("tenant_member.id", ondelete="CASCADE"), primary_key=True)
+    categories: Mapped[list] = mapped_column(JSON, default=list)
+    books: Mapped[list] = mapped_column(JSON, default=list)
+    personal_books: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
+
+
+class AcademyBookRecommendation(Base, Identity):
+    __tablename__ = "academy_book_recommendation"
+    tenant_id: Mapped[str] = mapped_column(String(36), index=True)
+    member_id: Mapped[str] = mapped_column(String(36))
+    book_id: Mapped[str] = mapped_column(String(36))
+    book: Mapped[dict] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(12), default="pending")
+    work_id: Mapped[str | None] = mapped_column(String(80))
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "member_id"], ["tenant_member.tenant_id", "tenant_member.id"], ondelete="CASCADE"),
+        UniqueConstraint("member_id", "book_id"),
+    )
+
+
+class AcademyCourseGraph(Base):
+    __tablename__ = "academy_course_graph"
+    publication_id: Mapped[str] = mapped_column(ForeignKey("published_course.id", ondelete="CASCADE"), primary_key=True)
+    version: Mapped[str] = mapped_column(String(160), primary_key=True)
+    graph: Mapped[dict] = mapped_column(JSON)
+
+
+class AcademyStudentPoint(Base, Identity):
+    __tablename__ = "academy_student_point"
+    publication_id: Mapped[str] = mapped_column(ForeignKey("published_course.id", ondelete="CASCADE"), index=True)
+    member_id: Mapped[str] = mapped_column(ForeignKey("tenant_member.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(36))
+    explanation: Mapped[str] = mapped_column(String(1500))
+    formula: Mapped[str] = mapped_column(String(400), default="")
+    anchor: Mapped[str | None] = mapped_column(String(160))
+    __table_args__ = (UniqueConstraint("publication_id", "member_id", "name"),)
+
+
+class AcademySession(Base, Identity):
+    """学者会客厅的个人会话存档，班级讨论与个人会话按 context 区分。"""
+
+    __tablename__ = "academy_session"
+    tenant_id: Mapped[str] = mapped_column(String(36), index=True)
+    member_id: Mapped[str] = mapped_column(ForeignKey("tenant_member.id", ondelete="CASCADE"))
+    scholar: Mapped[str] = mapped_column(String(80))
+    mode: Mapped[str] = mapped_column(String(20))
+    context: Mapped[str] = mapped_column(String(36), default="", server_default="")
+    messages: Mapped[list] = mapped_column(JSON, default=list)
+    board: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    __table_args__ = (UniqueConstraint("member_id", "scholar", "mode", "context", name="uq_academy_session_context"),)
+
+
+class AcademyMark(Base):
+    """学生对知识点的掌握标记。scope 为 library 或 course:<课程>:<版本>。"""
+
+    __tablename__ = "academy_mark"
+    member_id: Mapped[str] = mapped_column(ForeignKey("tenant_member.id", ondelete="CASCADE"), primary_key=True)
+    scope: Mapped[str] = mapped_column(String(240), primary_key=True)
+    concept: Mapped[str] = mapped_column(String(160), primary_key=True)
+    state: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    practiced: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class PracticeAssignment(Base, Identity):
+    """教师把实践包布置给班级：截止时间、参数覆盖与评分权重。"""
+
+    __tablename__ = "practice_assignment"
+    tenant_id: Mapped[str] = mapped_column(String(36), index=True)
+    classroom_id: Mapped[str] = mapped_column(String(36), index=True)
+    teacher_member_id: Mapped[str] = mapped_column(String(36))
+    package: Mapped[str] = mapped_column(String(80))
+    title: Mapped[str] = mapped_column(String(160))
+    note: Mapped[str] = mapped_column(Text, default="")
+    due_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    params: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(20), default="active")
+    __table_args__ = (CheckConstraint("status IN ('active','closed')"),)
+
+
+class PracticeAttempt(Base, Identity):
+    """一次实践作答。场景进度、变量、决策记录与评分都存放在 state 中。"""
+
+    __tablename__ = "practice_attempt"
+    tenant_id: Mapped[str] = mapped_column(String(36), index=True)
+    member_id: Mapped[str] = mapped_column(ForeignKey("tenant_member.id", ondelete="CASCADE"), index=True)
+    package: Mapped[str] = mapped_column(String(80))
+    assignment_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    seed: Mapped[int] = mapped_column(Integer)
+    scene: Mapped[str] = mapped_column(String(80))
+    state: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(20), default="active")
+    score: Mapped[float | None] = mapped_column(nullable=True)
+    ending: Mapped[str] = mapped_column(String(80), default="")
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    __table_args__ = (CheckConstraint("status IN ('active','finished','abandoned')"),)
+
+
 class PublishedRelease(Base, Identity):
     """发布历史：每次发布一行，供教师回滚（T6.3）。
 
@@ -284,3 +435,153 @@ class ReadingProgress(Base, Identity):
                      ForeignKeyConstraint(["tenant_id", "course_id"],
                                           ["published_course.tenant_id", "published_course.course_id"]),
                      UniqueConstraint("tenant_id", "member_id", "course_id", "scene", "version"))
+
+
+class SiteFeedback(Base, Identity):
+    """Private website responses; visitor-selected role is not an authorization."""
+
+    __tablename__ = "site_feedback"
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenant.id"))
+    kind: Mapped[str] = mapped_column(String(20))
+    language: Mapped[str] = mapped_column(String(10))
+    answers_json: Mapped[dict] = mapped_column(JSON)
+    client_hash: Mapped[str] = mapped_column(String(64))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(20), default="new")
+    internal_note: Mapped[str] = mapped_column(Text, default="")
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        ForeignKeyConstraint(["tenant_id", "updated_by"], ["tenant_member.tenant_id", "tenant_member.id"]),
+        CheckConstraint("kind IN ('feedback','survey')"),
+        CheckConstraint("status IN ('new','in_progress','resolved','archived')"),
+        CheckConstraint("revision >= 1"),
+        Index("ix_site_feedback_status", "tenant_id", "status", "created_at"),
+        Index("ix_site_feedback_kind", "tenant_id", "kind", "created_at"),
+        Index("ix_site_feedback_duplicate", "tenant_id", "client_hash", "fingerprint", "created_at"),
+    )
+
+
+class SiteFeedbackReceipt(Base):
+    """Durable anonymous idempotency receipts, without response bodies or raw IPs."""
+
+    __tablename__ = "site_feedback_receipt"
+    tenant_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    key_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    payload_hash: Mapped[str] = mapped_column(String(64))
+    feedback_id: Mapped[str] = mapped_column(String(36))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "feedback_id"], ["site_feedback.tenant_id", "site_feedback.id"]),
+    )
+
+
+class StudentWork(Base, Identity):
+    """A student's submitted work. Only rows a classroom teacher approved are shown on the public gallery."""
+
+    __tablename__ = "student_work"
+    published_version_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenant.id"))
+    classroom_id: Mapped[str] = mapped_column(String(36))
+    student_member_id: Mapped[str] = mapped_column(String(36))
+    subject: Mapped[str] = mapped_column(String(40))
+    title: Mapped[str] = mapped_column(String(80))
+    question: Mapped[str] = mapped_column(Text, default="")
+    method: Mapped[str] = mapped_column(Text, default="")
+    findings: Mapped[str] = mapped_column(Text, default="")
+    file_kind: Mapped[str] = mapped_column(String(10))
+    file_name: Mapped[str] = mapped_column(String(160))
+    file_size: Mapped[int] = mapped_column(Integer)
+    file_sha256: Mapped[str] = mapped_column(String(64))
+    # Kept in the database so complete backups and transfers carry the work with its review.
+    content: Mapped[str] = mapped_column(Text, deferred=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    submitted_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    reviewer_member_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    review_highlight: Mapped[str] = mapped_column(Text, default="")
+    review_improve: Mapped[str] = mapped_column(Text, default="")
+    return_reason: Mapped[str] = mapped_column(Text, default="")
+    featured: Mapped[bool] = mapped_column(Boolean, default=False)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        ForeignKeyConstraint(["tenant_id", "classroom_id"], ["classroom.tenant_id", "classroom.id"]),
+        ForeignKeyConstraint(["tenant_id", "student_member_id"], ["tenant_member.tenant_id", "tenant_member.id"]),
+        ForeignKeyConstraint(["tenant_id", "reviewer_member_id"], ["tenant_member.tenant_id", "tenant_member.id"]),
+        CheckConstraint("file_kind IN ('html','ipynb')"),
+        CheckConstraint("status IN ('pending','approved','returned','withdrawn','hidden')"),
+        CheckConstraint("revision >= 1"),
+        Index("ix_student_work_status", "tenant_id", "status", "reviewed_at"),
+        Index("ix_student_work_classroom", "tenant_id", "classroom_id", "status"),
+        Index("ix_student_work_student", "tenant_id", "student_member_id", "submitted_at"),
+    )
+
+class StudentWorkVersion(Base, Identity):
+    __tablename__ = 'student_work_version'
+    work_id: Mapped[str] = mapped_column(ForeignKey('student_work.id'), index=True)
+    number: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16))
+    entry: Mapped[str] = mapped_column(String(512), default='')
+    snapshot: Mapped[dict] = mapped_column(JSON, default=dict)
+    report: Mapped[dict] = mapped_column(JSON, default=dict)
+    token: Mapped[str] = mapped_column(String(64), unique=True)
+    expires: Mapped[datetime] = mapped_column(UTCDateTime)
+    paused: Mapped[bool] = mapped_column(Boolean, default=False)
+    legacy_content: Mapped[str | None] = mapped_column(Text, nullable=True, deferred=True)
+    __table_args__ = (UniqueConstraint('work_id','number'),)
+
+
+class StudentWorkFile(Base, Identity):
+    __tablename__ = 'student_work_file'
+    version_id: Mapped[str] = mapped_column(ForeignKey('student_work_version.id'), index=True)
+    path: Mapped[str] = mapped_column(String(512))
+    size: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    mime: Mapped[str] = mapped_column(String(128))
+    material: Mapped[bool] = mapped_column(Boolean, default=False)
+    visibility: Mapped[str] = mapped_column(String(24), default='public')
+    reason: Mapped[str] = mapped_column(String(600), default='')
+    __table_args__ = (UniqueConstraint('version_id','path'),)
+
+
+class StudentWorkReaction(Base, Identity):
+    """Site-wide like and bookmark toggles on approved public works."""
+
+    __tablename__ = "student_work_reaction"
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenant.id"))
+    work_id: Mapped[str] = mapped_column(String(36))
+    kind: Mapped[str] = mapped_column(String(16))
+    actor_key: Mapped[str] = mapped_column(String(80))
+    member_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "work_id"], ["student_work.tenant_id", "student_work.id"]),
+        CheckConstraint("kind IN ('like','save')"),
+        UniqueConstraint("tenant_id", "work_id", "kind", "actor_key", name="uq_work_reaction_actor"),
+        Index("ix_work_reaction_work", "tenant_id", "work_id", "kind"),
+    )
+
+
+class StudentWorkComment(Base, Identity):
+    """Site-wide persisted reader comments on approved public works."""
+
+    __tablename__ = "student_work_comment"
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenant.id"))
+    work_id: Mapped[str] = mapped_column(String(36))
+    author_name: Mapped[str] = mapped_column(String(40))
+    author_role: Mapped[str] = mapped_column(String(16), default="visitor")
+    author_member_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    visitor_key: Mapped[str] = mapped_column(String(64), default="")
+    client_hash: Mapped[str] = mapped_column(String(64), default="")
+    content: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="visible")
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "work_id"], ["student_work.tenant_id", "student_work.id"]),
+        CheckConstraint("author_role IN ('visitor','student','teacher','admin')"),
+        CheckConstraint("status IN ('visible','hidden')"),
+        Index("ix_work_comment_work", "tenant_id", "work_id", "status", "created_at"),
+    )

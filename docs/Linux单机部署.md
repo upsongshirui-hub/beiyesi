@@ -28,7 +28,7 @@ sudo install -d -o bayes -g bayes -m 0750 /srv/bayes/releases /var/lib/bayes/dat
 ```bash
 export PATH=/opt/node/bin:/usr/local/bin:/usr/bin:/bin
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -r backend/requirements-lock.txt
+.venv/bin/python -m pip install -r backend/requirements-lock.txt -r backend/requirements-xiaozhen.txt
 .venv/bin/python -m pip install --no-deps -e backend
 .venv/bin/python -m pip check
 npm ci --no-audit --no-fund

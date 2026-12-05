@@ -10,7 +10,7 @@ import stat
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_DIRS = {".agents", ".github", "backend", "deploy", "docs", "student", "tests", "tools", "web"}
+SOURCE_DIRS = {".agents", ".github", "backend", "deploy", "docs", "student", "tests", "tools", "web", "xiaozhen"}
 EXCLUDED_DIRS = {
     ".git", ".venv", ".tools", ".pytest_cache", ".npm-cache",
     ".npm-cache-probe", ".pnpm-store", "__pycache__", "node_modules",
@@ -37,6 +37,10 @@ def excluded(relative: Path, runtime: bool = False) -> bool:
             return True
     if parts[:2] in {("backend", "data"), ("backend", "backend")}:
         return True
+    if parts[:2] == ("xiaozhen", "data") and len(parts) > 2 and parts[2:] != ("npcs.json",):
+        return True  # Keep fictional definitions, exclude town save files.
+    if parts[:4] == ("xiaozhen", "frontend", "static", "assets") and len(parts) > 4 and parts[4] in {"ground", "sprites", "chars", "ui"}:
+        return True  # The optional site art pack is not part of source/deploy exports.
     if parts[:2] == ("deploy", "config") or relative.as_posix() == "deploy/server.env":
         return True
     if not runtime and parts[:3] == ("web", "vendor", "pyodide"):

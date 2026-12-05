@@ -59,6 +59,8 @@ def visible_lesson(db, actor, course):
         experiment=False, assessment=False, discussion=False, download=False
     )
     lesson["course"]["download"] = False
+    published_dt = course.updated_at or course.created_at
+    lesson["course"]["publishedAt"] = published_dt.isoformat() if published_dt else ""
     return lesson
 
 

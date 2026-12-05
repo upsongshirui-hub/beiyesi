@@ -248,6 +248,31 @@ def cancel(request_id: str, body: Version, request: Request, db: Session = Depen
     return result
 
 
+@router.post('/student/classrooms/{class_id}/leave')
+def leave_class(class_id: str, request: Request, db: Session = Depends(get_db), actor=Depends(require_roles('student'))):
+    """允许学生主动退出已加入的班级，保留历史入班申请与作品审计记录。"""
+    from .core import begin_idempotency, finish_idempotency
+    payload = {'classroom_id': class_id}
+    previous = begin_idempotency(db, request, actor, payload)
+    if previous is not None:
+        return previous
+    membership = db.scalar(select(ClassroomMember).where(
+        ClassroomMember.tenant_id == actor.tenant_id,
+        ClassroomMember.classroom_id == class_id,
+        ClassroomMember.member_id == actor.id,
+    ).with_for_update())
+    if not membership or membership.status != 'active':
+        raise AppError(404, 'CLASSROOM_MEMBERSHIP_NOT_FOUND', '你当前不在该班级中。')
+    membership.status = 'left'
+    membership.ended_at = utcnow()
+    classroom = db.get(Classroom, class_id)
+    audit(db, actor, 'classroom.left', 'classroom_member', membership.id, {'classroom_id': class_id})
+    result = {'classroom_id': class_id, 'classroom_name': classroom.name if classroom else '', 'status': 'left'}
+    finish_idempotency(db, request, actor, payload, result)
+    db.commit()
+    return result
+
+
 @router.get('/student/dashboard', response_model=StudentDashboard)
 def dashboard(db: Session = Depends(get_db), actor=Depends(require_roles('student'))):
     memberships = db.scalars(select(ClassroomMember).where(ClassroomMember.tenant_id == actor.tenant_id, ClassroomMember.member_id == actor.id, ClassroomMember.status == 'active'))

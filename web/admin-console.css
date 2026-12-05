@@ -1,0 +1,99 @@
+/* 管理员控制台新版排版与全站 API 配置中心样式 */
+.admin-page{background:#f5f4ec;color:#1b382f}
+.admin-page .admin-topbar{position:sticky;top:0;z-index:40;background:#fffef9f2;backdrop-filter:blur(8px);border-bottom:1px solid #dfe4d7;padding:13px 28px}
+.admin-page .admin-topbar .brand{display:inline-flex;align-items:center;gap:10px;font-size:20px;letter-spacing:2px}
+.admin-page .admin-topbar .brand small{font-size:12px;letter-spacing:0;font-weight:500;color:#4f6b5b;background:#eaf0e6;padding:3px 10px;border-radius:999px}
+.admin-page .topbar-academy{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:8px;border:1px solid #d5ded0;background:#fff;color:#244b3d;font-size:13px;font-weight:500;text-decoration:none}
+.admin-page .topbar-academy:hover{background:#eef4ea;border-color:#9eb3a0}
+
+.admin-page .admin-shell{max-width:1380px;margin:28px auto 64px;padding:0 24px;display:grid;grid-template-columns:236px minmax(0,1fr);gap:26px;align-items:start}
+.admin-page .admin-sidebar{position:sticky;top:86px;background:#fffef9;border:1px solid #dfe4d8;border-radius:16px;padding:14px;display:grid;gap:6px;box-shadow:0 12px 30px -26px #173b3052}
+.admin-page .side-group-title{font-size:11px;font-weight:600;letter-spacing:.12em;color:#7a8b7d;padding:8px 10px 4px;text-transform:uppercase}
+.admin-page .side-nav-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:#304f41;font-size:14px;font-weight:500;text-align:left;transition:background .18s,border-color .18s,color .18s}
+.admin-page .side-nav-btn:hover{background:#f0f4ec;color:#173b30}
+.admin-page .side-nav-btn.is-active{background:#1d493b;color:#f7f5ed;box-shadow:0 8px 18px -14px #123328b8}
+.admin-page .side-nav-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;color:#285447;font-size:13.5px;font-weight:500;text-decoration:none;border:1px dashed #d3ddd0;background:#f9fbf6;margin-top:4px}
+.admin-page .side-nav-link:hover{background:#eef4ea;border-color:#96ad99}
+.admin-page .side-divider{height:1px;background:#e4e8dc;margin:6px 4px}
+.admin-page .side-pill{padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:#e8efe4;color:#285447;font-variant-numeric:tabular-nums}
+.admin-page .side-nav-btn.is-active .side-pill{background:#ffffff24;color:#f7f5ed}
+.admin-page .side-pill.is-warn{background:#fff1dc;color:#8b5a19}
+
+.admin-page .admin-workspace{min-width:0}
+.admin-page .admin-head{margin-bottom:18px}
+.admin-page .admin-head h1{margin:6px 0 6px;font-size:30px;line-height:1.28}
+.admin-page .admin-section[hidden]{display:none!important}
+
+/* KPI Grid & Overview Cards */
+.admin-page .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:22px}
+.admin-page .kpi-card{background:#fffef9;border:1px solid #dfe4d8;border-radius:14px;padding:20px 20px 18px;display:grid;gap:6px;transition:transform .22s,border-color .22s}
+.admin-page .kpi-card:hover{transform:translateY(-2px);border-color:#aec2af}
+.admin-page .kpi-label{font-size:12.5px;color:#627567;font-weight:500}
+.admin-page .kpi-value{font:600 30px/1.15 Georgia,"Songti SC",serif;color:#173b30;font-variant-numeric:tabular-nums}
+.admin-page .kpi-meta{font-size:12px;color:#5a7061}
+.admin-page .quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.admin-page .quick-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px 18px;border:1px solid #d9e2d3;border-radius:12px;background:#fff;color:#1b382f;text-align:left;cursor:pointer;text-decoration:none;transition:border-color .2s,background .2s}
+.admin-page .quick-card:hover{border-color:#285447;background:#f4f8f1}
+.admin-page .quick-card strong{font-size:14.5px;color:#173b30}
+.admin-page .quick-card span{font-size:12px;color:#617566;line-height:1.5}
+
+/* Sub-tabs (used in Members and Platform APIs) */
+.admin-page .subtabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;border-bottom:1px solid #dfe4d8;padding-bottom:12px}
+.admin-page .subtab{height:36px;padding:0 16px;border-radius:999px;border:1px solid #d4ddd0;background:#fffef9;color:#3d5b4c;font-size:13.5px;font-weight:500}
+.admin-page .subtab:hover{border-color:#8fa794;background:#f3f7ef}
+.admin-page .subtab[aria-selected=true]{background:#285447;border-color:#285447;color:#fff}
+
+/* API Hub Overview Strip & Domain Cards */
+.admin-page .api-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.admin-page .api-chip-card{padding:14px 16px;border-radius:12px;border:1px solid #dce3d5;background:#fffef9;text-align:left;color:#1b382f;display:grid;gap:6px;transition:border-color .2s,box-shadow .2s}
+.admin-page .api-chip-card:hover{border-color:#93aa97}
+.admin-page .api-chip-card.is-selected{border-color:#1d493b;box-shadow:0 0 0 2px #1d493b21;background:#f9fcf6}
+.admin-page .api-chip-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.admin-page .api-chip-top strong{font-size:13.5px}
+.admin-page .api-chip-card small{font-size:12px;color:#627567;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.admin-page .status-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.admin-page .status-pill.is-ok{background:#e2efe1;color:#1d493b}
+.admin-page .status-pill.is-warn{background:#fff2db;color:#825314}
+.admin-page .status-pill.is-off{background:#edf0ea;color:#627265}
+
+.admin-page .api-banner{padding:12px 16px;border-radius:10px;font-size:13.5px;line-height:1.6;margin-bottom:18px;border:1px solid transparent}
+.admin-page .api-banner.is-ok{background:#e7f1e6;border-color:#c6dcc4;color:#1c4738}
+.admin-page .api-banner.is-warn{background:#fff6e7;border-color:#ecd6ad;color:#744d15}
+
+.admin-page .api-domain-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.admin-page .api-subcard{background:#fbfcf8;border:1px solid #dfe5d8;border-radius:12px;padding:18px;display:grid;gap:14px;align-content:start}
+.admin-page .api-subcard-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #e7ece0}
+.admin-page .api-subcard-head h3{margin:0;font-size:15.5px;color:#173b30}
+.admin-page .api-field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-page .api-clear-label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#66786a;cursor:pointer}
+.admin-page .api-clear-label input{width:auto;margin:0}
+.admin-page .api-footer-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid #e2e7dc}
+.admin-page .api-env-path{font:12px/1.4 Consolas,monospace;color:#657668;word-break:break-all}
+.admin-page .api-test-msg{font-size:13px;min-height:1.4em}
+.admin-page .api-test-msg.is-ok{color:#1d493b}
+.admin-page .api-test-msg.is-err{color:#983e26}
+.admin-page .active-chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.admin-page .chain-tag{padding:3px 10px;border-radius:999px;background:#e4efe2;color:#1d493b;font-size:12px;font-weight:500}
+.admin-page .checkbox-inline{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.admin-page .checkbox-inline input{width:auto;margin:0}
+
+/* Keep feedback details cleanly integrated inside its tab */
+.admin-page .admin-feedback{margin-bottom:0}
+.admin-page .admin-feedback summary{cursor:default}
+
+@media(max-width:1120px){
+  .admin-page .kpi-grid,.admin-page .quick-grid,.admin-page .api-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-page .api-domain-grid{grid-template-columns:1fr}
+}
+@media(max-width:940px){
+  .admin-page .admin-shell{grid-template-columns:1fr;gap:18px;margin-top:18px}
+  .admin-page .admin-sidebar{position:static;display:flex;flex-wrap:wrap;gap:6px;padding:10px}
+  .admin-page .side-group-title,.admin-page .side-divider{display:none}
+  .admin-page .side-nav-btn,.admin-page .side-nav-link{width:auto;padding:8px 12px;font-size:13px;margin-top:0}
+}
+@media(max-width:640px){
+  .admin-page .admin-topbar{padding:12px 16px}
+  .admin-page .topbar-academy{display:none}
+  .admin-page .kpi-grid,.admin-page .quick-grid,.admin-page .api-strip,.admin-page .api-field-row{grid-template-columns:1fr}
+}

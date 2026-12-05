@@ -76,6 +76,24 @@ def _fallback_heading_level(text):
     return 0 if chapter else min(8, numbered.group(1).count("."))
 
 
+def _split_embedded_heading(block):
+    # Some Word exports append a Markdown heading to the final sentence of a section.
+    if block.block_type != "paragraph" or block.payload:
+        return [block]
+    match = re.search(r"(?:^|(?<=[。！？.!?])[^\S\n]+|\n[ \t]*)(#{2,6})[ \t]+(\d+(?:\.\d+)+[ \t]+[^\r\n]{1,115})\s*\Z", block.text)
+    if not match:
+        return [block]
+    title = match[2].strip()
+    level = _fallback_heading_level(title)
+    if level is None or level != len(match[1]) - 1:
+        return [block]
+    prefix = block.text[:match.start()].rstrip()
+    heading = block.model_copy(update={"text": title, "block_type": "heading", "outline_level": level,
+        "block_id": block.block_id + "_heading" if prefix else block.block_id,
+        "source_anchor": block.source_anchor + ":heading" if prefix else block.source_anchor})
+    return ([block.model_copy(update={"text": prefix})] if prefix else []) + [heading]
+
+
 def _printed_toc_paragraph(p, text, style_keys):
     # Cached TOC content controls are retained separately below. Hand-built
     # printed contents remain ordinary source paragraphs, including page text.
@@ -302,7 +320,7 @@ def _parse_docx(raw: bytes, filename: str):
             for child in container:
                 kind = _name(child)
                 if kind == "p":
-                    blocks.append(SourceBlock(**paragraph(child)))
+                    blocks.extend(_split_embedded_heading(SourceBlock(**paragraph(child))))
                 elif kind == "tbl":
                     table_count += 1
                     rows = []

@@ -1,0 +1,42 @@
+/* activity-kit v1：只补充活动状态需要的少量样式，外框与按钮沿用页面已有的 teaching-demo / demo-* 样式 */
+[data-activity] [hidden] { display: none !important; }
+[data-activity] [data-role="task"] { margin: 0 0 12px; line-height: 1.75; }
+[data-activity] [data-role="task"] .ak-step { display: inline-block; min-width: 1.6em; padding: 0 .35em; margin-right: .2em; border-radius: 6px; background: #eef3f8; color: #1f4e79; font-weight: 700; text-align: center; }
+
+.ak-predict { margin: 4px 0 12px; padding: 10px 12px; border: 1px dashed #c9b48f; border-radius: 10px; background: #fffaf1; }
+.ak-predict legend { padding: 0 4px; font-size: 13px; font-weight: 700; color: #7a4b12; }
+.ak-predict__options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ak-predict label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid #d9cbb0; border-radius: 999px; background: #fff; cursor: pointer; font-size: 14px; }
+.ak-predict label:has(input:checked) { border-color: #b8541a; background: #fbeee2; color: #7a3410; font-weight: 650; }
+.ak-predict input { accent-color: #b8541a; }
+.ak-locked .ak-predict label { cursor: default; opacity: .85; }
+
+[data-role="feedback"][data-tone="good"] { border-color: #9fcfbf; background: #eef8f4; }
+[data-role="feedback"][data-tone="warn"] { border-color: #e2c08d; background: #fdf5e8; }
+[data-role="feedback"][data-tone="bad"] { border-color: #e2a3ad; background: #fcf0f2; }
+
+.ak-history { margin-top: 12px; overflow-x: auto; }
+.ak-history table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ak-history caption { text-align: left; font-size: 12.5px; color: #5d6478; padding: 0 0 6px; }
+.ak-history th, .ak-history td { padding: 6px 8px; border-bottom: 1px solid #e6e1d6; text-align: right; white-space: nowrap; }
+.ak-history th:first-child, .ak-history td:first-child { text-align: left; }
+.ak-history thead th { background: #f4f1ea; color: #3a4157; font-weight: 650; }
+
+.ak-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 2px 0; font-size: 12.5px; color: #3a4157; }
+.ak-legend__item { display: inline-flex; align-items: center; gap: 6px; }
+.ak-legend__swatch { display: inline-block; width: 22px; height: 0; border-top: 2.5px solid #1f4e79; }
+.ak-legend__swatch.is-box { width: 12px; height: 12px; border: 0; border-radius: 3px; }
+
+.ak-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ak-compare > * { min-width: 0; }
+.ak-compare__head { font-size: 13px; font-weight: 700; color: #1f4e79; margin: 0 0 4px; }
+.ak-same { font-size: 12.5px; color: #5d6478; margin: 6px 0 0; }
+
+@media (max-width: 640px) {
+  .ak-compare { grid-template-columns: 1fr; }
+  .ak-predict label { flex: 1 1 100%; }
+  [data-activity] .demo-actions { flex-wrap: wrap; }
+  [data-activity] .demo-actions button { min-height: 40px; }
+}
+.ak-check { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13.5px; color: #3a4157; cursor: pointer; }
+.ak-check input { width: 18px; height: 18px; accent-color: #1f4e79; }

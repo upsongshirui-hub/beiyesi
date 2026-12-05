@@ -1,0 +1,206 @@
+/* Keep the scrollbar's space while the entry sheet locks scrolling, so the shelf never shifts sideways. */
+html:has(.course-library){scrollbar-gutter:stable}
+/* Paper, letterpress and cloth bindings for the business school catalogue. */
+.course-library{--forest:#1d493b;--paper:#f7f5ed;--rule:#b9bca7;--serif:Georgia,"Songti SC","STSong","SimSun",serif;--mono:ui-monospace,Consolas,monospace;color:var(--forest);background:linear-gradient(160deg,#d9eade,#f4f7ee 65%,#fff);min-height:100svh;padding:clamp(111px,15vh,157px) 0 clamp(30px,5vh,65px);display:flex;flex-direction:column;justify-content:center;isolation:isolate;overflow:hidden}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+
+.archive-wrap{width:min(86%,1230px);margin-inline:auto}
+.archive-mast{padding:0 0 16px}
+.archive-imprint,.shelf-imprint,.shelf-count,.sheet-label,.specimen-note,.sheet-plate,.sheet-brand small,.shelf-pager>span,.shelf-caption #subject-category{font:500 10px/1.5 var(--mono);letter-spacing:.16em;text-transform:uppercase}
+.archive-imprint{display:flex;align-items:center;gap:12px;color:#4c6954}
+.imprint-rule{width:34px;height:2px;background:#a3814d}
+.archive-heading{display:flex;gap:clamp(19px,3vw,49px);align-items:baseline;margin:12px 0 8px}
+.archive-heading h1{font:500 clamp(46px,5vw,84px)/1.08 var(--serif);letter-spacing:-.07em}
+.archive-heading>span{font:italic 400 clamp(21px,2.3vw,38px)/1 var(--serif);color:#7b8067}
+.archive-subline,.shelf-toolbar,.shelf-legend{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.archive-subline p{font-size:clamp(12px,1vw,15px);color:#506456;line-height:1.7}
+.shelf-imprint{color:#737861;font-size:9px;letter-spacing:.13em}
+.shelf-toolbar{border-top:1px solid var(--rule);padding-top:14px}
+.shelf-filters{display:flex;align-items:stretch;gap:4px;flex-wrap:wrap}
+.shelf-filters button{background:transparent;padding:7px 13px;border-radius:3px;border:1px solid transparent;color:#485e4f;font-size:13px;line-height:1.3}
+.shelf-filters button[aria-pressed=true]{color:#fff9e4;background:var(--forest)}
+.shelf-filters button:not([aria-pressed=true]):hover{border-color:#b1b79e}
+.shelf-count{color:#52654f;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.shelf-count i{width:6px;height:6px;background:#a17e49;transform:rotate(45deg)}
+
+/* ---------- The shelf: a 3D stage whose books are posed every frame by classrooms.js ---------- */
+.shelf-stage{--height:clamp(228px,35svh,360px);--front:calc(var(--height)*.655);--spine:clamp(38px,4.25vw,75px);--gap:clamp(3px,.44vw,8px);position:relative;margin-top:clamp(12px,2.1vh,25px);user-select:none;-webkit-user-select:none}
+.shelf-probe{position:absolute;visibility:hidden;pointer-events:none;box-sizing:content-box;height:var(--height);width:var(--spine);padding:0 var(--gap) 0 var(--front)}
+.subject-viewport{position:relative;overflow:hidden;height:calc(var(--height) + 64px);touch-action:pan-y pinch-zoom;cursor:grab;perspective:2200px;perspective-origin:50% 45%;outline:none;--edge-l:calc(50% - var(--win,90vw)/2);--edge-r:calc(50% + var(--win,90vw)/2);-webkit-mask-image:linear-gradient(90deg,transparent calc(var(--edge-l) - var(--fade,90px)),#000 var(--edge-l),#000 var(--edge-r),transparent calc(var(--edge-r) + var(--fade,90px)));mask-image:linear-gradient(90deg,transparent calc(var(--edge-l) - var(--fade,90px)),#000 var(--edge-l),#000 var(--edge-r),transparent calc(var(--edge-r) + var(--fade,90px)))}
+.subject-viewport.is-dragging,.subject-viewport.is-dragging .subject-book{cursor:grabbing}
+.subject-track{position:absolute;bottom:8px;left:50%;width:0;height:0;transform-style:preserve-3d}
+.subject-book{position:absolute;left:0;bottom:0;width:0;height:0;padding:0;border:0;background:none;transform-style:preserve-3d;will-change:transform;cursor:pointer}
+.subject-book[hidden]{display:none}
+.subject-book.landing .volume-face{visibility:hidden}
+.subject-viewport.on-cover .subject-book.active{cursor:zoom-in}
+.subject-book:focus-visible{outline:none}
+.subject-book:focus-visible .volume-face,.subject-book:focus-visible .volume-spine{outline:2px solid #375d4c;outline-offset:4px}
+
+.volume-face,.volume-spine{position:absolute;display:flex;flex-direction:column;align-items:center;overflow:hidden;color:var(--book-ink);background-color:var(--book-color);background-image:linear-gradient(92deg,#0004,transparent 5%,#fff2 7%,transparent 9%,transparent 95%,#0002),repeating-linear-gradient(0deg,transparent 0 2px,#ffffff0a 2px 3px),repeating-linear-gradient(90deg,transparent 0 2px,#0000000b 2px 3px);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.subject-book .volume-face,.subject-book .volume-spine{bottom:0;height:var(--h)}
+.subject-book .volume-spine{left:calc(var(--ws)/-2);width:var(--ws);transform:translateZ(calc(var(--d)/2))}
+.subject-book .volume-face{left:calc(var(--d)/-2);width:var(--d);transform:rotateY(90deg) translateZ(calc(var(--ws)/2));box-shadow:0 26px 50px -24px #2a2a1a8c}
+.shade{position:absolute;inset:0;background:#0b1712;pointer-events:none;border-radius:inherit;z-index:2}
+.volume-spine .shade{opacity:var(--spine-shade,0)}
+.volume-face .shade{opacity:var(--cover-shade,0)}
+.volume-face{border-radius:3px 7px 7px 3px;background:none}
+.volume-spine{border-radius:5px 3px 3px 5px;justify-content:space-between;padding:12px 0 10px;background-image:linear-gradient(90deg,#0004,transparent 12%,#fff1 18%,transparent 35%,transparent 86%,#0003),repeating-linear-gradient(0deg,transparent 0 2px,#ffffff10 2px 3px);box-shadow:inset 0 2px 2px #fff3,inset 0 -3px 2px #152b222b,1px 3px 2px #201f1733}
+.spine-index{font:500 clamp(8px,.7vw,12px)/1 var(--mono);letter-spacing:.06em;border-block:1px solid currentColor;padding:3px 1px}
+.spine-art{width:83%;height:14%;stroke:none;opacity:.88}
+.spine-title{font:600 clamp(12px,1.22vw,21px)/1 var(--serif);writing-mode:vertical-rl;letter-spacing:.12em;max-height:63%;overflow:hidden}
+.spine-foot{font:500 7px/1 var(--mono);letter-spacing:.13em}
+.shelf-ledge{height:8px;pointer-events:none;background:linear-gradient(#c3bfac 0,#ebe7d7 32%,#b4ad97 95%);box-shadow:0 4px 7px #392e1e26,0 13px 21px 1px #54472f20}
+.shelf-stage::before{content:"";position:absolute;bottom:8px;width:100%;height:28px;background:radial-gradient(ellipse at 52% 115%,#685d4152 0,transparent 68%);pointer-events:none}
+
+/* ---------- Caption, pager and entry button ---------- */
+.shelf-legend{display:grid;grid-template-columns:1fr minmax(0,2.3fr) 1fr;align-items:center;margin-top:clamp(23px,4vh,47px)}
+.shelf-pager{display:flex;align-items:center;gap:12px}
+.shelf-pager button{width:39px;height:39px;border:1px solid #bcc0af;border-radius:50%;display:grid;place-items:center;background:transparent;font-size:18px;color:inherit}
+.shelf-pager button:hover{background:#e6ecde}
+.shelf-pager>span{letter-spacing:.08em;white-space:nowrap}
+.shelf-caption{text-align:center;position:relative}
+.cap-line{position:relative;overflow:hidden}
+.cap-sizer{visibility:hidden;display:block}
+.cap-text{position:absolute;inset:0;display:block}
+.shelf-caption #subject-category{color:#5b6d55;font-size:9px}
+.shelf-caption h2{font:500 clamp(25px,2.4vw,40px)/1.3 var(--serif);letter-spacing:-.04em;margin:4px 0}
+.shelf-caption #subject-blurb{font-size:13px;color:#526252;line-height:1.6;text-wrap:balance}
+.shelf-open{justify-self:end;display:inline-flex;align-items:center;gap:16px;padding:11px 18px;border:1px solid #3f5d48;border-radius:3px;background:transparent;font-size:13px;font-weight:600;color:#254837}
+.shelf-open:hover{background:var(--forest);color:white}
+.shelf-open span:last-child{font-size:18px;line-height:1}
+
+/* ---------- Classroom entry: a full sheet of paper that grows out of the cover ---------- */
+.subject-dialog{--serif:Georgia,"Songti SC","STSong","SimSun",serif;--mono:ui-monospace,Consolas,monospace;position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:0;color:#204937;background:transparent;overflow:auto;overscroll-behavior:contain}
+.subject-dialog[open]{display:flex;flex-direction:column}
+.subject-dialog::backdrop{background:transparent}
+.sheet-paper{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 72% 46%,#fffef8 0,transparent 62%),#f6f3e8;pointer-events:none}
+.sheet-bar{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:84px;padding:0 clamp(18px,3vw,40px)}
+.sheet-close{justify-self:start;display:inline-flex;align-items:center;gap:10px;height:34px;padding:0 14px;border:1px solid #8c987e;border-radius:3px;background:transparent;color:#24493a;font-size:13px}
+.sheet-close:hover{background:#264e3d;color:#fffdeb;border-color:#264e3d}
+.sheet-brand{display:grid;justify-items:center;gap:4px}
+.sheet-brand b{font:600 20px/1 var(--serif);letter-spacing:.14em;padding-left:.14em}
+.sheet-brand small{font-size:8.5px;letter-spacing:.3em;color:#687a5d;padding-left:.3em}
+.sheet-plate{justify-self:end;color:#687a5d;font-size:9px}
+.subject-dialog-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4vw;align-items:center;padding:0 6vw 5vh 8vw;min-height:0}
+.subject-sheet{max-width:520px;display:grid;gap:16px;align-content:center}
+.rise{overflow:hidden;margin:0}
+.rise>*{display:block}
+.sheet-label{color:#7a6a45;font-size:10px}
+.subject-sheet h2{font:600 clamp(46px,5.6vw,92px)/1.08 var(--serif);letter-spacing:-.03em;padding-bottom:.06em}
+.sheet-en{font:italic 400 clamp(19px,1.8vw,28px)/1.2 var(--serif);color:#6d775f;margin-top:-8px}
+.sheet-note{font-size:16px;line-height:1.75;color:#4b5e4f;max-width:30em;padding-top:4px}
+.role-label{margin-top:14px;font-size:12px;color:#516550;letter-spacing:.06em}
+.role-links>span{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px}
+.subject-role{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border:1px solid #809379;border-radius:4px;font-size:15px;font-weight:600;color:#24493a;background:#fbf9f0}
+.subject-role.primary,.subject-role:hover{background:#264e3d;color:#fffdeb;border-color:#264e3d}
+.subject-role:focus-visible{outline:2px solid #a3814d;outline-offset:3px}
+.specimen{display:grid;justify-items:center;align-content:center;gap:18px;height:100%;min-height:0}
+.specimen-book{height:min(68vh,640px);aspect-ratio:393/600;transform:rotate(-1.4deg);border-radius:7px;box-shadow:10px 18px 30px -10px #39361f4d;will-change:transform}
+.poster{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:none}
+.volume-face .poster{position:absolute;inset:0}
+.specimen-note{color:#687a5d;font-size:8.5px}
+
+@media(max-width:1120px){.course-library{padding-top:145px}
+.archive-wrap{width:min(90%,950px)}
+.subject-dialog-grid{padding:0 5vw 4vh}
+}
+
+@media(max-width:767px){.subject-dialog[open]{display:block}
+.sheet-bar{height:64px;padding:0 16px;position:sticky;top:0;background:#f6f3e8;z-index:2}
+.sheet-close{height:32px;padding:0 10px;font-size:12px}
+.sheet-brand b{font-size:16px}
+.sheet-brand small{display:none}
+.sheet-plate{font-size:8px;letter-spacing:.08em}
+.subject-dialog-grid{grid-template-columns:1fr;gap:22px;padding:12px 22px 40px}
+.specimen{order:-1;height:auto}
+.specimen-book{height:44svh}
+.subject-sheet{gap:12px}
+.subject-sheet h2{font-size:clamp(36px,11vw,46px)}
+.sheet-en{font-size:18px;margin-top:-4px}
+.sheet-note{font-size:14.5px}
+.role-label{margin-top:6px}
+.role-links>span{grid-template-columns:1fr}
+}
+
+@media(max-width:650px){.course-library{padding:137px 0 38px;justify-content:flex-start}
+.archive-wrap{width:calc(100% - 40px)}
+.archive-imprint{font-size:9px}
+.archive-heading{gap:11px;margin:11px 0 9px}
+.archive-heading h1{font-size:clamp(35px,9vw,47px)}
+.archive-heading>span{font-size:clamp(15px,4.3vw,23px)}
+.archive-subline p{font-size:12px}
+.shelf-imprint{display:none}
+.archive-mast{padding-bottom:13px}
+.shelf-toolbar{align-items:flex-start;gap:5px;padding-top:11px}
+.shelf-filters{gap:2px}
+.shelf-filters button{font-size:11px;padding:7px}
+.shelf-count{font-size:9px;letter-spacing:.025em;min-height:29px;gap:4px}
+.shelf-stage{--height:clamp(195px,min(58vw,33svh),290px);--spine:33px;--gap:4px;margin-top:6px}
+.subject-viewport{height:calc(var(--height) + 52px);perspective:1500px}
+.spine-title{font-size:13px;letter-spacing:.08em}
+.spine-index{font-size:8px}
+.shelf-legend{grid-template-columns:1fr 1fr;row-gap:18px;margin-top:20px}
+.shelf-caption{grid-column:1/-1;grid-row:1}
+.shelf-pager{gap:8px}
+.shelf-pager button{width:36px;height:36px}
+.shelf-open{padding:8px 13px;font-size:12px}
+}
+
+/* Entrance, matching the homepage: each block rises in turn as the page opens. */
+@keyframes shelf-enter{from{opacity:0;transform:translateY(16px)}}
+.course-library .archive-imprint,.course-library .archive-heading h1,.course-library .archive-heading>span,.course-library .archive-subline,.course-library .shelf-toolbar,.course-library .shelf-stage,.course-library .shelf-legend{animation:shelf-enter .9s cubic-bezier(.22,.7,.2,1) var(--enter,0s) backwards}
+.course-library .archive-imprint{--enter:.1s}.course-library .archive-heading h1{--enter:.2s}.course-library .archive-heading>span{--enter:.32s}.course-library .archive-subline{--enter:.42s}
+.course-library .shelf-toolbar{--enter:.52s}.course-library .shelf-stage{--enter:.62s;animation-duration:1.1s}.course-library .shelf-legend{--enter:.85s}
+
+@media(prefers-reduced-motion:reduce){.subject-book{will-change:auto}
+.course-library *{animation:none!important}
+}
+
+/* ---------- Course guide: below the shelf, each volume beside a short introduction to its course ---------- */
+.course-guide{--forest:#1d493b;--rule:#b9bca7;--serif:Georgia,"Songti SC","STSong","SimSun",serif;--mono:ui-monospace,Consolas,monospace;color:var(--forest);background:linear-gradient(180deg,#fff 0,#f7f8f1 40%,#f1f4ea);padding:clamp(56px,9vh,104px) 0 clamp(70px,11vh,130px)}
+.guide-mast{padding-bottom:6px}
+.guide-heading{display:flex;gap:clamp(16px,2.4vw,38px);align-items:baseline;margin:12px 0 8px}
+.guide-heading h2{font:500 clamp(34px,3.4vw,56px)/1.1 var(--serif);letter-spacing:-.05em}
+.guide-heading>span{font:italic 400 clamp(18px,1.7vw,28px)/1 var(--serif);color:#7b8067}
+.course-guide .archive-subline{border-bottom:1px solid var(--rule);padding-bottom:16px}
+.course-guide .shelf-count{font:500 10px/1.5 var(--mono);letter-spacing:.16em}
+.guide-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(36px,5vw,80px)}
+.guide-entry{display:grid;grid-template-columns:clamp(112px,10.5vw,158px) minmax(0,1fr);gap:clamp(20px,2.2vw,34px);align-items:start;padding:clamp(28px,3.4vw,44px) 0;border-bottom:1px solid #d8dacb}
+.guide-book{position:relative;padding:4px 0 0 6px}
+.guide-book::after{content:"";position:absolute;left:4%;right:-2%;bottom:-12px;height:16px;background:radial-gradient(ellipse at 50% 0,#4c43292e,transparent 70%);pointer-events:none}
+.guide-cover{aspect-ratio:393/600;border-radius:3px 7px 7px 3px;transform:rotate(-1.6deg);box-shadow:-5px 0 0 -1px #00000014,8px 14px 22px -12px #39361f66;transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}
+.guide-entry:hover .guide-cover{transform:rotate(0) translateY(-4px);box-shadow:-5px 0 0 -1px #00000014,12px 22px 30px -14px #39361f73}
+.guide-text{min-width:0;padding-top:2px}
+.guide-kicker{font:500 9.5px/1.5 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#7a6a45}
+.guide-text h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:6px 0 10px;font:600 clamp(22px,1.8vw,29px)/1.2 var(--serif);letter-spacing:-.02em}
+.guide-text h3 span{font:italic 400 clamp(13px,1vw,16px)/1.3 var(--serif);color:#7b8067;letter-spacing:0}
+.guide-question{position:relative;padding-left:14px;margin-bottom:10px;font:500 14px/1.6 var(--serif);color:#3d5b49}
+.guide-question::before{content:"";position:absolute;left:0;top:.35em;bottom:.35em;width:2px;background:#a3814d}
+.guide-intro{font-size:13.5px;line-height:1.85;color:#4b5e4f;text-align:justify}
+.guide-topics-label{margin-top:14px;font:500 9.5px/1.5 var(--mono);letter-spacing:.15em;color:#6c7a62}
+.guide-topics{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 0;padding:0;list-style:none}
+.guide-topics li{padding:3px 9px;border:1px solid #c9ccb8;border-radius:3px;font-size:12px;line-height:1.5;color:#3f5847;background:#fbfaf3}
+.guide-pager{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:34px}
+.guide-pager[hidden]{display:none}
+.guide-pager button{width:39px;height:39px;border:1px solid #bcc0af;border-radius:50%;display:grid;place-items:center;background:transparent;font-size:18px;color:inherit}
+.guide-pager button:hover:not(:disabled){background:#e6ecde}
+.guide-pager button:disabled{opacity:.35;cursor:default}
+.guide-pager span{font:500 10px/1.5 var(--mono);letter-spacing:.12em}
+.guide-entry.pending{opacity:0;transform:translateY(22px)}
+.guide-entry.pending.seen{opacity:1;transform:none;transition:opacity .8s cubic-bezier(.22,.7,.2,1) calc(min(var(--i,0),9) % 2 * .12s),transform .9s cubic-bezier(.22,.7,.2,1) calc(min(var(--i,0),9) % 2 * .12s)}
+
+@media(max-width:1120px){.guide-list{grid-template-columns:1fr}
+.guide-entry{grid-template-columns:clamp(112px,16vw,150px) minmax(0,1fr)}
+}
+@media(max-width:650px){.course-guide{padding:44px 0 64px}
+.guide-heading{gap:10px}
+.guide-heading h2{font-size:clamp(28px,8vw,36px)}
+.guide-heading>span{font-size:clamp(14px,4vw,19px)}
+.course-guide .archive-subline{align-items:flex-start;flex-direction:column;gap:6px}
+.guide-entry{grid-template-columns:92px minmax(0,1fr);gap:16px;padding:26px 0}
+.guide-text h3{font-size:21px;margin:4px 0 8px}
+.guide-question{font-size:13.5px}
+.guide-intro{font-size:13px;line-height:1.8;text-align:left}
+.guide-topics li{font-size:11.5px;padding:2px 7px}
+}
+@media(prefers-reduced-motion:reduce){.guide-entry.pending{opacity:1;transform:none}.guide-cover{transition:none}}

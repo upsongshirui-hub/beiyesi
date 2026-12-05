@@ -1,3 +1,4 @@
+import { formatMinuteTime } from "@/gongxiang/jichu/shijian";
 import { Button } from "@/gongxiang/jichu/anniu";
 import { ErrorView, Loading } from "@/gongxiang/jichu/fankui";
 import { PageHeading } from "@/gongxiang/jichu/yemei";
@@ -10,6 +11,7 @@ import { useSession } from "@/yingyong/huihua";
 import { ArrowRight, BookOpen, CheckCheck, CirclePlay, Clock3, GraduationCap, History, LibraryBig, Plus, Settings2, Sun } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CourseActivities } from "../zujian/kecheng_huodong";
+import { ExploreCards } from "@/xueyuan/tansuo";
 import { availableActivities, learningScene, learningState, nextLearning, personalCourses, readingPercent } from "../xuexi/liucheng";
 
 export default function Home() {
@@ -55,6 +57,9 @@ export default function Home() {
             <div className="hang jixu-xinxi">
               <span><Clock3 size={14} />{selected.duration} 分钟课程</span>
               <span><BookOpen size={14} />{selected.points} 个知识模块</span>
+              {formatMinuteTime(selected.publishedAt) && (
+                <span>发布于 {formatMinuteTime(selected.publishedAt)}</span>
+              )}
             </div>
             <Button asChild variant="secondary" size="lg">
               <Link to={"/kecheng/" + encodeURIComponent(selected.id) + "/ketang" + scope(scene)}>
@@ -79,6 +84,7 @@ export default function Home() {
           </div>
           <div className="qibu-tushu" aria-hidden="true"><BookOpen strokeWidth={1} /></div>
         </section>}
+        <ExploreCards />
         {!!otherCourses.length && <section>
           <div className="qukuai-tou"><div><h2>课程速览</h2><span>查看已开放的课程</span></div>
             <Link to="/wode" className="wenzi-lianjie">我的课程<ArrowRight size={15} /></Link>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>栖木咖啡 · 日销量预测 · 贝叶斯小镇</title>
+<link rel="icon" href="/portal-assets/homepage/assets/brand.svg" type="image/svg+xml">
+<script>window.__XZ_BASE__='/xiaozhen';</script>
+<link rel="stylesheet" href="/xiaozhen/static/shiyan/kafei/app.css?v=20261204-xz">
+<link rel="stylesheet" href="/xiaozhen/static/shiyan/kafei/shift-review.css?v=20261204-xz">
+</head>
+<body>
+<div class="kf" id="app" hidden>
+  <header class="kf-top">
+    <div class="kf-brand">
+      <span class="kf-cup" aria-hidden="true"></span>
+      <div><b>栖木咖啡 · 后厨工作台</b><small id="topStore">日销量预测</small></div>
+    </div>
+    <div class="kf-progress" id="topProgress" title="交付进度"></div>
+    <div class="kf-top-r">
+      <button type="button" class="kf-ghost kf-only-sm" id="btnSide" aria-expanded="false" aria-controls="right">方法与对话</button>
+      <button class="kf-ghost" id="btnEggs" title="数据图鉴：你自己发现的规律和坑">图鉴 <span id="eggCount">0</span></button>
+      <a class="kf-ghost" id="btnExport" href="#" title="导出笔记本、代码、数据和报告草稿">导出笔记本</a>
+      <a class="kf-ghost" id="btnStory" href="/xiaozhen/shiyan/kafei/juqing" title="剧情模式：林晓的两周">剧情模式</a>
+      <button class="kf-ghost" id="btnBackTown" title="返回贝叶斯小镇">返回小镇 ✕</button>
+      <span class="kf-who" id="topWho"></span>
+    </div>
+  </header>
+
+  <aside class="kf-left" id="left" aria-label="交付清单"></aside>
+
+  <main class="kf-main">
+    <div class="kf-handoff" id="handoff"></div>
+    <div class="kf-view" id="view"></div>
+    <nav class="kf-belt" id="belt" aria-label="工具腰带"></nav>
+  </main>
+
+  <aside class="kf-right" id="right">
+    <div class="kf-tabs" role="tablist">
+      <button data-rt="method" class="on">随手讲义</button>
+      <button data-rt="talk">对话</button>
+      <button data-rt="code">等价代码</button>
+      <button data-rt="book">工具书</button>
+    </div>
+    <section class="kf-rt" id="rt-method" aria-label="当前操作的方法与读数"></section>
+    <section class="kf-rt" id="rt-talk" hidden>
+      <div class="kf-feed" id="feed"></div>
+      <div class="kf-ask"><button class="kf-btn" id="btnHint">卡住了？问问镇上的人</button><small id="hintInfo"></small></div>
+    </section>
+    <section class="kf-rt" id="rt-code" hidden>
+      <div class="kf-code-head"><b id="codeTitle">还没有操作</b><button class="kf-mini" id="btnCopy">复制</button></div>
+      <pre class="kf-code" id="codeNow"><code>在任何工具里做一步操作，这里就会出现对应的 Python 代码。所有步骤会按任务顺序攒进你的笔记本，随时可以导出运行。</code></pre>
+      <div class="kf-code-list" id="codeList"></div>
+    </section>
+    <section class="kf-rt" id="rt-book" hidden>
+      <input class="kf-search" id="bookSearch" placeholder="查一个词，比如：乘性、ACF、MAPE">
+      <div id="book"></div>
+    </section>
+  </aside>
+</div>
+
+<!-- 入场 -->
+<div class="kf-gate" id="gate">
+  <form class="kf-gate-card" id="gateForm">
+    <div class="kf-gate-pic" aria-hidden="true"><span></span></div>
+    <h1>接下来 14 天，每天卖多少杯？</h1>
+    <p>林晓在栖木咖啡等你。鲜奶、水果隔夜就要倒掉，备少了顾客又要排队。她把三年的账本交给你，请你做一份能直接拿来订货、排班的预测。</p>
+    <p class="kf-gate-rule">门店按学号尾号分配：0–3 广场主店，4–6 海滩露台店，7–9 码头早班档口。每个人的数据都不一样。</p>
+    <label>学号<input name="xh" required maxlength="32" autocomplete="off" pattern="[0-9A-Za-z_\-]{1,32}"></label>
+    <label>姓名<input name="name" maxlength="16" autocomplete="off"></label>
+    <button class="kf-btn primary" type="submit">走进后厨</button>
+    <small id="gateErr" class="kf-err"></small>
+  </form>
+</div>
+
+<div class="kf-modal" id="modal" hidden><div class="kf-modal-card" id="modalCard"></div></div>
+<div class="kf-toast" id="toast" hidden></div>
+
+<script src="/xiaozhen/static/vendor/echarts.min.js"></script>
+<script src="/xiaozhen/static/shiyan/kafei/charts.js?v=20261204-xz"></script>
+<script src="/xiaozhen/static/shiyan/kafei/shift-review.js?v=20261204-xz"></script>
+<script src="/xiaozhen/static/shiyan/kafei/app.js?v=20261204-xz"></script>
+<script>
+(() => {
+  const XZ = window.__XZ_BASE__ ?? '/xiaozhen';
+  const q = new URLSearchParams(location.search);
+  const xh = q.get('xh'); const st = document.getElementById('btnStory');
+  if (xh && st) st.href = XZ + '/shiyan/kafei/juqing?xh=' + encodeURIComponent(xh);
+  document.getElementById('btnBackTown').onclick = () => { if (window.parent !== window) window.parent.postMessage({ type: 'kafei-close' }, '*'); else location.href = XZ + '/'; };
+})();
+</script>
+</body>
+</html>

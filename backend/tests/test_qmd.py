@@ -9,11 +9,13 @@ from app.qmd import (DirectoryConfirmation, QmdStore, build_qmd, parse_source,
                      serialize_qmd, validate_qmd)
 
 
-MATERIALS = Path(r"C:\Users\Lenovo\Desktop\教材文件夹")
+MATERIALS = os.getenv("BAYES_TEST_PRIVATE_MATERIALS")
 
 
 def _sample_path(name: str) -> Path:
-    path = MATERIALS / name
+    if not MATERIALS:
+        pytest.skip("未指定私有教材验收目录；公开测试不读取本机教材")
+    path = Path(MATERIALS) / name
     if not path.exists():
         pytest.skip("本机验收教材未挂载")
     return path

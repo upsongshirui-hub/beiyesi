@@ -56,3 +56,9 @@ student/yunxing_zhuangtai.json
 **/*.pfx
 **/*.jks
 **/*.keystore
+xiaozhen/data/*
+!xiaozhen/data/npcs.json
+xiaozhen/frontend/static/assets/ground
+xiaozhen/frontend/static/assets/sprites
+xiaozhen/frontend/static/assets/chars
+xiaozhen/frontend/static/assets/ui

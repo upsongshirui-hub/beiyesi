@@ -1,0 +1,46 @@
+/* 教师空间 · 作品审核 */
+.wr-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.wr-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:4px;border-radius:10px;background:#eef1e6}
+.wr-tabs button{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:0;border-radius:7px;background:transparent;color:#5d6f5a;font-size:13px}
+.wr-tabs button b{min-width:20px;padding:0 6px;border-radius:9px;background:#dfe6d6;font-size:11px;font-weight:600;color:var(--green);text-align:center}
+.wr-tabs button[aria-selected=true]{background:var(--white);color:var(--ink);box-shadow:0 1px 3px #1d3b2e1f}
+.wr-toolbar select{width:220px}
+.wr-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;align-items:start}
+.wr-list{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}
+.wr-list ol{list-style:none;margin:0;padding:6px}
+.wr-none{padding:22px}
+.wr-item{display:flex;align-items:flex-start;gap:12px;width:100%;padding:13px 12px;border:0;border-radius:9px;background:transparent;text-align:left}
+.wr-item:hover{background:#f4f6ee}
+.wr-item.is-active{background:#eaf0e2;box-shadow:inset 3px 0 0 var(--green)}
+.wr-item-text{flex:1;min-width:0}
+.wr-item-text strong{display:block;font-size:14px;font-weight:600;line-height:1.45;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wr-item-text small{display:block;margin-top:3px;color:var(--muted);font-size:11.5px}
+.wr-kind{flex:none;margin-top:2px;padding:2px 7px;border-radius:5px;background:#e6efe4;color:var(--green);font:600 10.5px/1.6 ui-monospace,Consolas,monospace;text-transform:uppercase}
+.wr-kind.ipynb{background:#f6ead9;color:#9a6524}
+.wr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:22px 24px;border-bottom:1px solid var(--line)}
+.wr-head h2{margin:10px 0 4px;font:500 22px/1.4 var(--serif)}
+.wr-head .muted{font-size:12px}
+.wr-frame{background:#f3f5ee;border-bottom:1px solid var(--line)}
+.wr-frame iframe{display:block;width:100%;height:min(62vh,620px);border:0;background:#fff}
+.wr-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:26px;padding:22px 24px 26px}
+.wr-texts section+section{margin-top:16px}
+.wr-texts h3{font-size:12px;letter-spacing:1.5px;color:var(--gold);margin-bottom:5px}
+.wr-texts p{font-size:14px;line-height:1.85;color:var(--ink)}
+.wr-form{display:grid;gap:12px}
+.wr-form h3{font-size:15px}
+.wr-form .muted{font-size:12px;line-height:1.7}
+.wr-form textarea{width:100%}
+.wr-check{display:flex!important;align-items:center;gap:8px}
+.wr-check input{width:16px;height:16px;accent-color:var(--green)}
+.wr-error{min-height:1px;color:#a04729;font-size:12px}
+.wr-decided{padding:16px 18px;border:1px solid var(--line);border-radius:10px;background:#fafbf5}
+.wr-decided.ok{background:#eef4e9;border-color:#d4e1cc}
+.wr-decided strong{display:block;margin-bottom:8px;color:var(--green)}
+.wr-decided p{font-size:13px;line-height:1.8}
+.wr-decided dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 12px;font-size:13px}
+.wr-decided dt{color:var(--muted)}
+.wr-decided dd{margin:0}
+.btn.danger{color:#963e29;border-color:#e7cdbf}
+.btn.danger:hover{background:#fff3ee}
+@media(max-width:1200px){.wr-body{grid-template-columns:1fr}}
+@media(max-width:900px){.wr-layout{grid-template-columns:1fr}.wr-list{position:static;max-height:none}.wr-toolbar select{width:100%}.wr-head{flex-direction:column}.wr-frame iframe{height:60vh}}

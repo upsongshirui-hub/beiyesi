@@ -1,0 +1,31 @@
+/* 我的作品：提交给老师审核、通过后公开在官网「作业展示」 */
+.zuopin-ye { max-width: 1080px; margin: 0 auto; }
+.zuopin-liucheng { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 28px; padding: 0; list-style: none; }
+.zuopin-liucheng li { display: flex; align-items: center; gap: 9px; padding: 9px 14px; border: 1px solid var(--bianxian); border-radius: 999px; background: #fffdf7; font-size: 13px; color: var(--cizi); }
+.zuopin-liucheng b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--danlv); color: var(--zhuse); font-size: 12px; }
+.zuopin-tou { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.zuopin-tou h2 { font-size: 18px; }
+.zuopin-tou small { color: var(--cizi); font-size: 13px; font-weight: 400; margin-left: 6px; }
+.zuopin-liebiao { margin: 0; padding: 0; list-style: none; }
+.zuopin-hang { display: flex; align-items: flex-start; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--bianxian); }
+.zuopin-hang:last-child { border-bottom: 0; }
+.zuopin-leixing { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: var(--danlv); color: var(--zhuse); }
+.zuopin-leixing.ipynb { background: #f6ead9; color: #9a6524; }
+.zuopin-xinxi { flex: 1; min-width: 0; }
+.zuopin-xinxi strong { font-size: 16px; overflow-wrap: anywhere; }
+.zuopin-xinxi > p { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0 0; font-size: 12.5px; color: var(--cizi); }
+.zuopin-hang.pending [data-slot="badge"] { background: #f8f0d7; border-color: #e7d59e; color: #795920; }
+.zuopin-hang.approved [data-slot="badge"] { background: var(--danlv); color: var(--zhuse); }
+.zuopin-hang.returned [data-slot="badge"], .zuopin-hang.hidden [data-slot="badge"] { background: #f9ece7; color: #924b3a; }
+.zuopin-xinxi .zuopin-yijian { display: block; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fbf3ee; color: #6f3e31; font-size: 13px; line-height: 1.75; }
+.zuopin-xinxi .zuopin-yijian.hao { background: #eef4e9; color: #2f4f3c; }
+.zuopin-caozuo { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 320px; }
+.zuopin-duihua { max-width: min(640px, calc(100vw - 32px)) !important; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.zuopin-liang { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.zuopin-xuanze { width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--bianxian); border-radius: 8px; background: #fff; font: inherit; font-size: 14px; color: inherit; }
+.zuopin-wenjian { width: 100%; padding: 10px; border: 1px dashed #b9c7b1; border-radius: 8px; background: #fafcf6; font-size: 13px; }
+@media (max-width: 640px) {
+  .zuopin-hang { flex-wrap: wrap; }
+  .zuopin-caozuo { width: 100%; max-width: none; justify-content: flex-start; padding-left: 58px; }
+  .zuopin-liang { grid-template-columns: 1fr; }
+}

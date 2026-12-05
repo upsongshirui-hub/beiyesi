@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
   <title id="title">贝叶斯智能教学平台</title>
   <desc id="desc">由希腊字母β与打开的书组成的品牌标识</desc>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="#17324D"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#2b5a4a"/>
   <path d="M24 44V14h8.2c7.1 0 11.3 3.3 11.3 8.3 0 3.5-2 6-5.6 7.1 4.7.8 7.4 3.5 7.4 7.2 0 5.4-4.4 8.4-12.4 8.4H24"
-        fill="none" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+        fill="none" stroke="#F6F6EC" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M13 45.5c6.7-1.8 12.8-.7 19 3.1 6.2-3.8 12.3-4.9 19-3.1"
-        fill="none" stroke="#35D0BA" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M32 48.6v3.2" fill="none" stroke="#35D0BA" stroke-width="3.2" stroke-linecap="round"/>
+        fill="none" stroke="#B9D69F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 48.6v3.2" fill="none" stroke="#B9D69F" stroke-width="3.2" stroke-linecap="round"/>
 </svg>

@@ -1,13 +1,16 @@
 import {initPasswordVisibility} from './password-visibility.js';
 import {BRAND} from './brand.js?v=20261031-bayes-phase1';
 import {courseProductionStatus} from './course-status.js';
-import {createCourseFlow} from './course-flow.js?v=20261104-role-sessions';
+import {createCourseFlow} from './course-flow.js?v=20261204-timestamps';
 import {withReadTimeout,withTimeout} from './request-timeout.js';
 import {requestJson} from './api-response.js?v=20261104-role-sessions';
 import {createLearningAnalytics} from './learning-analytics.js?v=20261024-distribution-pages';
 import {createNarrationStudio} from './narration-studio.js?v=20261031-bayes-phase1';
 import {createVideoStudio} from './video-studio.js';
 import {createSharedReads,createRequestFeedback,requestLabel} from './request-feedback.js';
+import {createPracticeStudio} from './practice-studio.js?v=20261129-academy';
+import {createClassAcademy} from './academy-classroom.js?v=20261201-bookshelf-layout';
+import {createWorkReview} from './work-review.js?v=20261130-bundles';
 
 const iconPaths={
   home:'<path d="M4 11.2 12 4l8 7.2"/><path d="M6 9.8V20h12V9.8"/><path d="M10 20v-5.4h4V20"/>',
@@ -36,8 +39,8 @@ const iconPaths={
 const icon=name=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${iconPaths[name]||iconPaths.book}</svg>`;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pages={
-  dashboard:['教学工作台','home'],upload:['教材导入','upload'],materials:['素材管理','layers'],editor:['课程编辑','book'],studio:['讲解演示','mic'],review:['预览与发布','shield'],lessons:['教案管理','layers'],analytics:['班级学情','chart'],classes:['班级管理','users'],account:['账号设置','settings']};
-let identity,classes=[],selectedClass='',currentPage='dashboard',dialogSequence=0,pageEpoch=0;
+  dashboard:['教学工作台','home'],upload:['教材导入','upload'],materials:['素材管理','layers'],editor:['课程编辑','book'],studio:['讲解演示','mic'],review:['预览与发布','shield'],lessons:['教案管理','layers'],analytics:['班级学情','chart'],works:['作品审核','check'],practice:['经管实验室','flask'],academy:['班级阅读与学者','book'],classes:['班级管理','users'],account:['账号设置','settings']};
+let worksPending=0,identity,classes=[],selectedClass='',currentPage='dashboard',dialogSequence=0,pageEpoch=0;
 // 教案台账：教材制作状态（/source-documents）与已发布课程（/teacher/published-courses）。
 const lessonState={sources:[],courses:[],publicationOf:new Map(),pending:null,error:'',filter:'all',deleted:null,deletedError:'',deletedPending:null};
 const content=document.querySelector('#page-content');
@@ -51,13 +54,14 @@ document.body.append(feedbackHost);
 const requestFeedback=createRequestFeedback(feedbackHost,esc);
 const sharedRead=createSharedReads();
 
-async function api(path,{method='GET',body}={}){
+async function api(path,{method='GET',body,key}={}){
   method=method.toUpperCase();
   const headers={'X-Jinke-Portal':'teacher'};
-  if(body!==undefined)headers['Content-Type']='application/json';
-  if(method!=='GET'){headers['X-CSRF-Token']=identity?.csrf_token||'';headers['Idempotency-Key']=crypto.randomUUID();}
+  const multipart=body instanceof FormData;
+  if(body!==undefined&&!multipart)headers['Content-Type']='application/json';
+  if(method!=='GET'){headers['X-CSRF-Token']=identity?.csrf_token||'';headers['Idempotency-Key']=key||crypto.randomUUID();}
   const request=async signal=>{
-    try{return await requestJson('/api/v1'+path,{method,credentials:'same-origin',headers,body:body===undefined?undefined:JSON.stringify(body),signal});}
+    try{return await requestJson('/api/v1'+path,{method,credentials:'same-origin',headers,body:body===undefined||multipart?body:JSON.stringify(body),signal});}
     catch(error){if(error.status===401)location.replace('/login?portal=teacher');throw error;}
   };
   const execute=async()=>{
@@ -89,7 +93,7 @@ function skeletonPage(count=3){
   return `<div class="skeleton-page" aria-busy="true" aria-label="正在载入"><div class="skeleton-grid">${card.repeat(count)}</div></div>`;
 }
 function openDialog(title,html){dialogSequence++;document.querySelector('#dialog-title').textContent=title;dialogBody.innerHTML=html;initPasswordVisibility(dialogBody);if(!dialog.open)dialog.showModal();}
-function dateText(value){if(!value)return '—';const date=new Date(/(?:Z|[+-]\d\d:\d\d)$/.test(value)?value:value+'Z');return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('zh-CN');}
+function dateText(value){if(!value)return '—';const raw=String(value).trim();const date=new Date(/(?:Z|[+-]\d\d:\d\d)$/i.test(raw)?raw:raw.replace(' ','T')+'Z');if(Number.isNaN(date.getTime()))return '—';const pad=n=>String(n).padStart(2,'0');return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;}
 function button(label,action,kind='',symbol){return `<button type="button" class="btn ${kind}" data-action="${action}">${symbol?icon(symbol):''}${label}</button>`;}
 function pageHead(english,title,subtitle,action=''){return `<div class="page-head"><div><div class="eyebrow">${english}</div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;}
 function metric(symbol,name,value,unit=''){return `<section class="panel metric"><span class="metric-icon">${icon(symbol)}</span><div><div class="metric-name">${name}</div><div class="metric-num">${esc(value)}${unit?`<small>${unit}</small>`:''}</div></div></section>`;}
@@ -97,9 +101,9 @@ function empty(symbol,title,description,action='',compact=false){return `<div cl
 function closeMenu(){document.querySelector('#sidebar').classList.remove('open');document.querySelector('#sidebar-scrim').hidden=true;document.querySelector('#menu-button').setAttribute('aria-expanded','false');}
 function updateNavigation(){
   const pending=classes.reduce((sum,c)=>sum+c.pending_count,0);
-  const nav=(keys)=>keys.map(key=>`<a class="nav-item${currentPage===key?' active':''}" href="#${key}"${currentPage===key?' aria-current="page"':''}>${icon(pages[key][1])}<span>${pages[key][0]}</span>${key==='classes'&&pending?`<span class="nav-count">${pending}</span>`:''}</a>`).join('');
+  const nav=(keys)=>keys.map(key=>`<a class="nav-item${currentPage===key?' active':''}" href="#${key}"${currentPage===key?' aria-current="page"':''}>${icon(pages[key][1])}<span>${pages[key][0]}</span>${key==='classes'&&pending?`<span class="nav-count">${pending}</span>`:''}${key==='works'&&worksPending?`<span class="nav-count" title="待审核作品">${worksPending}</span>`:''}</a>`).join('');
   document.querySelector('#teaching-nav').innerHTML=nav(['dashboard','upload','materials','editor','studio','review']);
-  document.querySelector('#management-nav').innerHTML=nav(['lessons','analytics','classes','account']);
+  document.querySelector('#management-nav').innerHTML=nav(['lessons','analytics','works','practice','academy','classes','account']);
   document.querySelectorAll('#teaching-nav .nav-item,#management-nav .nav-item').forEach(item=>{
     const label=item.querySelector('span')?.textContent?.trim();
     if(label)item.title=label;
@@ -136,6 +140,9 @@ function selected(){return classes.find(c=>c.id===selectedClass);}
 function classSelector(){return `<select id="class-filter" aria-label="选择班级"${classes.length?'':' disabled'}>${classes.length?classes.map(c=>`<option value="${esc(c.id)}"${c.id===selectedClass?' selected':''}>${esc(c.name)}</option>`).join(''):'<option>尚未创建班级</option>'}</select>`;}
 const courseFlow=createCourseFlow({api,identity:()=>identity,classrooms:()=>classes,content,notify,openDialog,dialog,dialogBody,icon,esc});
 const analyticsView=createLearningAnalytics({api,content,openDialog,icon,pageHead,button,empty});
+const practiceStudio=createPracticeStudio({api,content,notify,openDialog,dialog,icon,esc,pageHead});
+const classAcademy=createClassAcademy({api,content,notify,esc,pageHead});
+const workReview=createWorkReview({api,content,notify,icon,esc,pageHead,empty,classrooms:()=>classes,onCount:n=>{if(n!==worksPending){worksPending=n;updateNavigation();}}});
 // Each work area renders into its own host so narration updates preserve video drafts and playback.
 const narrationContent=document.createElement('section');
 narrationContent.setAttribute('aria-label','课件小节讲解');
@@ -262,7 +269,7 @@ async function showPage(){
   if(['upload','editor'].includes(currentPage)&&!['upload','editor'].includes(nextHashPage)){
     try{await courseFlow.autoSaveIfDirty();}catch(error){notify('自动保存失败：'+error.message,true);}
   }
-  courseFlow.leave();analyticsView.leave();narrationStudio.leave();videoStudio.leave();
+  courseFlow.leave();analyticsView.leave();workReview.leave();practiceStudio.leave();classAcademy.leave();narrationStudio.leave();videoStudio.leave();
   currentPage=location.hash.slice(1)||(()=>{try{return localStorage.getItem('jinke-last-page')??localStorage.getItem('jin'+'ke-last-page')??'dashboard';}catch(error){return 'dashboard';}})();
   const openVideo=['videos','studio-video'].includes(currentPage);
   if(openVideo)currentPage='studio';
@@ -278,6 +285,9 @@ async function showPage(){
   if(location.hash!=='#'+currentPage)history.replaceState(null,'','#'+currentPage);
   message.hidden=true;closeMenu();updateNavigation();
   if(currentPage==='analytics'){await analyticsView.mount(selected(),classSelector());}
+  else if(currentPage==='works'){await workReview.mount();}
+  else if(currentPage==='practice'){await practiceStudio.mount(selected(),classSelector());}
+  else if(currentPage==='academy'){await classAcademy.mount(selected(),classSelector());}
   else if(currentPage==='dashboard'){content.innerHTML=skeletonPage();await loadLessons().catch(()=>{});if(epoch!==pageEpoch)return;content.innerHTML=dashboard();}
   else if(currentPage==='lessons'){content.innerHTML=skeletonPage();await loadLessons().catch(error=>{if(epoch===pageEpoch)notify(error.message,true);});if(epoch!==pageEpoch)return;content.innerHTML=lessonLibrary();}
   else if(currentPage==='classes')content.innerHTML=classManagement();
@@ -339,7 +349,8 @@ function dashboard(){
   const inProgress=lessonState.sources.filter(source=>lessonStatusOf(source).key==='progress');
   const recent=lessonState.sources.slice(0,4).map(source=>{
     const id=source.source_document_id||source.id,status=lessonStatusOf(source),publication=lessonState.publicationOf.get(id);
-    const meta=publication?.status==='published'?`已发布 · 版本 ${esc(publication.version)}`:sourceStatusLabel(source);
+    const created=dateText(source.created_at||source.parsed_at);
+    const meta=(publication?.status==='published'?`已发布 · 版本 ${esc(publication.version)}`:sourceStatusLabel(source))+(created!=='—'?` · 制作时间 ${created}`:'');
     const action=publication?.status==='published'?'预览与发布':'继续编辑';
     return `<li class="ledger-row"><span class="ledger-icon">${icon('book')}</span><div class="ledger-copy"><strong>${esc(source.filename||'教材')}</strong><small>${meta}</small></div>${lessonBadge(status)}<button type="button" class="text-button" data-lesson-open="${esc(id)}">${action}</button></li>`;
   }).join('');
@@ -379,7 +390,7 @@ function dashboard(){
       </div>
     </section>`;
   })();
-  const agenda=published.slice(0,3).map(course=>`<li class="agenda-row"><span class="agenda-mark"></span><div><strong>${esc(course.title)}</strong><small>已发布 · ${course.sections} 个小节${course.interactive_ready?'':' · 学生端为旧版互动内容'}</small></div></li>`).join('');
+  const agenda=published.slice(0,3).map(course=>`<li class="agenda-row"><span class="agenda-mark"></span><div><strong>${esc(course.title)}</strong><small>已发布 · ${course.sections} 个小节${course.updated_at?` · 发布于 ${esc(dateText(course.updated_at))}`:''}${course.interactive_ready?'':' · 学生端为旧版互动内容'}</small></div></li>`).join('');
   const pendingRows=classes.filter(c=>c.pending_count>0).map(c=>`<li class="agenda-row"><span class="agenda-mark"></span><div><strong>${esc(c.name)}</strong><small>${c.pending_count} 条历史待审申请</small></div><button type="button" class="text-button" data-requests="${esc(c.id)}">查看 →</button></li>`).join('');
   const resume=inProgress[0],resumeId=resume&&(resume.source_document_id||resume.id);
   return `<section class="hero jinke-hero">
@@ -475,13 +486,13 @@ function lessonLibrary(){
     : (lessonState.deleted===null
       ? '<section class="panel"><div class="panel-body" aria-busy="true"><div class="skeleton-line" style="width:30%"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div></section>'
       : deletedRows.length
-        ? `<div class="table-wrap"><table><thead><tr><th>已删除课件</th><th>原文件</th><th>删除前最近更新</th><th>操作</th></tr></thead><tbody>${deletedRows.map(item=>{const id=item.source_document_id||item.id||'';return `<tr><td><div class="lesson-name"><span class="lesson-file">${icon('book')}</span><div><strong>${esc(item.chapter_title||item.filename||'未命名课件')}</strong><small>${esc(item.parsed_at?'删除前更新于 '+String(item.parsed_at).replace('T',' ').slice(0,16):'已从教案列表移除')}</small></div></div></td><td><small class="muted">${esc(item.filename||'—')}</small></td><td><small class="muted">${dateText(item.parsed_at)}</small></td><td><div class="row"><button type="button" class="btn small" data-lesson-restore="${esc(id)}">恢复课件</button></div></td></tr>`;}).join('')}</tbody></table></div><div class="table-footer"><span>恢复后回到教案列表，学生端需要重新发布后才会出现</span><span>共 ${deletedRows.length} 份</span></div>`
+        ? `<div class="table-wrap"><table><thead><tr><th>已删除课件</th><th>原文件</th><th>制作时间</th><th>操作</th></tr></thead><tbody>${deletedRows.map(item=>{const id=item.source_document_id||item.id||'';const when=dateText(item.created_at||item.parsed_at);return `<tr><td><div class="lesson-name"><span class="lesson-file">${icon('book')}</span><div><strong>${esc(item.chapter_title||item.filename||'未命名课件')}</strong><small>${esc(when!=='—'?'制作于 '+when:'已从教案列表移除')}</small></div></div></td><td><small class="muted">${esc(item.filename||'—')}</small></td><td><small class="muted">${esc(when)}</small></td><td><div class="row"><button type="button" class="btn small" data-lesson-restore="${esc(id)}">恢复课件</button></div></td></tr>`;}).join('')}</tbody></table></div><div class="table-footer"><span>恢复后回到教案列表，学生端需要重新发布后才会出现</span><span>共 ${deletedRows.length} 份</span></div>`
         : `<section class="panel">${empty('layers','还没有删除的课件','删除课件后会进入这里，误删可以随时恢复。','')}</section>`);
-  const table=filter==='deleted'?deletedTable:(visible.length?`<div class="table-wrap"><table><thead><tr><th>教案 / 教材</th><th>状态</th><th>小节</th><th>学生端版本</th><th>最近更新</th><th>操作</th></tr></thead><tbody>${visible.map(({source,id,status,publication})=>`<tr><td><div class="lesson-name"><span class="lesson-file">${icon('book')}</span><div><strong>${esc(source.filename||'教材')}</strong><small>${esc(sourceTitle(source))}</small></div></div></td><td>${lessonBadge(status)}</td><td><small class="muted">${sectionCount(source)} 个小节</small></td><td>${publication?.status==='published'?`<span class="badge">已发布 · ${esc(publication.version)}</span>`:publication?.status==='withdrawn'?'<span class="badge pending">已撤回</span>':'<small class="muted">尚未发布</small>'}</td><td><small class="muted">${dateText(source.parsed_at)}</small></td><td><div class="row"><button type="button" class="btn small" data-lesson-open="${esc(id)}">${status.key==='done'?'查看教案':'继续制作'}</button></div></td></tr>`).join('')}</tbody></table></div><div class="table-footer"><span>按最近更新排序</span><span>共 ${visible.length} 份教案</span></div>`:emptyView);
+  const table=filter==='deleted'?deletedTable:(visible.length?`<div class="table-wrap"><table><thead><tr><th>教案 / 教材</th><th>状态</th><th>小节</th><th>学生端版本</th><th>制作时间</th><th>操作</th></tr></thead><tbody>${visible.map(({source,id,status,publication})=>`<tr><td><div class="lesson-name"><span class="lesson-file">${icon('book')}</span><div><strong>${esc(source.filename||'教材')}</strong><small>${esc(sourceTitle(source))}</small></div></div></td><td>${lessonBadge(status)}</td><td><small class="muted">${sectionCount(source)} 个小节</small></td><td>${publication?.status==='published'?`<span class="badge">已发布 · ${esc(publication.version)}</span>`:publication?.status==='withdrawn'?'<span class="badge pending">已撤回</span>':'<small class="muted">尚未发布</small>'}</td><td><small class="muted">${esc(dateText(source.created_at||source.parsed_at))}</small></td><td><div class="row"><button type="button" class="btn small" data-lesson-open="${esc(id)}">${status.key==='done'?'查看教案':'继续制作'}</button></div></td></tr>`).join('')}</tbody></table></div><div class="table-footer"><span>按最近更新排序</span><span>共 ${visible.length} 份教案</span></div>`:emptyView);
   return pageHead('LESSON LIBRARY','你的教案，都在这里','制作状态与发布版本一目了然，方便随时接着做、随时回看历史。',button('导入新教材','goto-upload','primary','plus'))
     +`<div class="lesson-tabs" role="tablist">${tabs}</div>`
     +`<section class="panel">${table}</section>`
-    +`<section class="section-gap">${lessonState.courses.length?`<div class="panel"><div class="panel-heading"><div><h2>已发布到学生端的课程</h2><p class="panel-heading-note">每次发布都会生成一个新版本，学生从课程列表进入对应版本。</p></div></div><div class="table-wrap"><table><thead><tr><th>课程</th><th>版本</th><th>小节</th><th>互动讲解</th><th>最近更新</th><th>操作</th></tr></thead><tbody>${lessonState.courses.map(course=>`<tr><td><strong>${esc(course.title)}</strong><div class="course-sub">${esc(course.subject||'未标注科目')}</div></td><td><span class="badge${course.status==='published'?'':' pending'}">${course.status==='published'?'发布中':'已撤回'}</span><small class="muted"> ${esc(course.version)}</small></td><td><small class="muted">${course.sections} 个</small></td><td><small class="muted">${(course.narration_sections||[]).length} 节已配讲解${course.interactive_ready?'':' · 旧版互动'}</small></td><td><small class="muted">${dateText(course.updated_at)}</small></td><td><div class="row">${course.status==='published'?`<button type="button" class="text-button" data-withdraw="${esc(course.course_id)}" data-withdraw-title="${esc(course.title)}">撤回</button>`:'<small class="muted">已撤回 · 可在预览与发布重新发布</small>'}</div></td></tr>`).join('')}</tbody></table></div></div>`:`<section class="panel">${empty('shield','还没有发布课程','教案制作完成后，到“预览与发布”选择公开或班级范围，学生即可在自己的课程列表里看到。','<a class="btn" href="#review">去看看发布流程 →</a>',true)}</section>`}</section>`;
+    +`<section class="section-gap">${lessonState.courses.length?`<div class="panel"><div class="panel-heading"><div><h2>已发布到学生端的课程</h2><p class="panel-heading-note">每次发布都会生成一个新版本，学生从课程列表进入对应版本。</p></div></div><div class="table-wrap"><table><thead><tr><th>课程</th><th>版本</th><th>小节</th><th>互动讲解</th><th>发布时间</th><th>操作</th></tr></thead><tbody>${lessonState.courses.map(course=>`<tr><td><strong>${esc(course.title)}</strong><div class="course-sub">${esc(course.subject||'未标注科目')}</div></td><td><span class="badge${course.status==='published'?'':' pending'}">${course.status==='published'?'发布中':'已撤回'}</span><small class="muted"> ${esc(course.version)}</small></td><td><small class="muted">${course.sections} 个</small></td><td><small class="muted">${(course.narration_sections||[]).length} 节已配讲解${course.interactive_ready?'':' · 旧版互动'}</small></td><td><small class="muted">${esc(dateText(course.updated_at))}</small></td><td><div class="row">${course.status==='published'?`<button type="button" class="text-button" data-withdraw="${esc(course.course_id)}" data-withdraw-title="${esc(course.title)}">撤回</button>`:'<small class="muted">已撤回 · 可在预览与发布重新发布</small>'}</div></td></tr>`).join('')}</tbody></table></div></div>`:`<section class="panel">${empty('shield','还没有发布课程','教案制作完成后，到“预览与发布”选择公开或班级范围，学生即可在自己的课程列表里看到。','<a class="btn" href="#review">去看看发布流程 →</a>',true)}</section>`}</section>`;
 }
 function classManagement(){
   return pageHead('CLASSROOM MANAGEMENT','让每一位同学，走进课堂','创建班级，将专属课程／班级码交给学生。',button('创建班级','create-class','primary','plus'))+
@@ -611,7 +622,7 @@ async function boot(){
   try{
     identity=await api('/auth/me');if(identity.role!=='teacher'){location.replace(identity.portal_path);return;}
     document.querySelector('#profile-name').textContent=identity.display_name;document.querySelector('#profile-avatar').textContent=Array.from(identity.display_name)[0]||'师';
-    await Promise.all([loadClasses(),courseFlow.restore()]);document.querySelector('#connection-label').textContent='教师空间 · 已连接';await showPage();
+    await Promise.all([loadClasses(),courseFlow.restore()]);document.querySelector('#connection-label').textContent='教师空间 · 已连接';await showPage();if(currentPage!=='works')workReview.refreshCount();
   }catch(error){document.querySelector('#connection-label').textContent='连接待恢复';content.innerHTML=`<section class="panel">${empty('refresh','暂时无法打开教师空间',esc(error.message),'<button type="button" class="btn" id="reload-page">重新加载</button>')}</section>`;document.querySelector('#reload-page').onclick=()=>location.reload();}
 }
 boot();

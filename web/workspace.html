@@ -1,3 +1,50 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>贝叶斯 BAYES · 管理控制台</title><link rel="stylesheet" href="/portal-assets/portal.css">
-  <link rel="stylesheet" href="/portal-assets/theme-jinke.css?v=20261031-bayes-phase1"><script type="module" src="/portal-assets/workspace.js?v=20261104-login-copy"></script><link rel="icon" href="/portal-assets/brand.svg" type="image/svg+xml">
-</head><body class="admin-page"><header><div class="brand"><span class="brand-mark" aria-hidden="true"><img src="/portal-assets/brand.svg" alt="" width="40" height="40"></span>贝叶斯 <small style="font-size:13px;letter-spacing:0" id="portal-label">工作台</small></div><div class="row"><span id="identity"></span><button type="button" class="secondary" id="password-change">修改密码</button><button type="button" class="secondary" id="logout">退出登录</button></div></header><main class="wrap"><p class="eyebrow">ADMIN CONSOLE</p><h1 id="title">正在加载…</h1><p id="subtitle" class="muted"></p><div id="message" role="status" class="notice hidden"></div><div id="content"></div></main><dialog id="dialog"><h2 id="dialog-title"></h2><div id="dialog-body"></div><div style="margin-top:20px"><button type="button" id="dialog-close" class="secondary">关闭</button></div></dialog></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>贝叶斯 BAYES · 管理控制台</title>
+  <link rel="icon" href="/portal-assets/homepage/assets/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/portal-assets/portal.css">
+  <link rel="stylesheet" href="/portal-assets/theme-jinke.css?v=20261031-bayes-phase1">
+  <link rel="stylesheet" href="/portal-assets/admin-feedback.css?v=20261118-site-feedback">
+  <link rel="stylesheet" href="/portal-assets/admin-console.css?v=20261204-admin-1">
+  <script type="module" src="/portal-assets/workspace.js?v=20261204-admin-1"></script>
+</head>
+<body class="admin-page">
+  <header class="admin-topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><img src="/portal-assets/brand.svg?v=20261204-green" alt="" width="38" height="38"></span>
+      <span>贝叶斯</span>
+      <small id="portal-label">工作台</small>
+    </div>
+    <div class="row">
+      <a class="topbar-academy" href="/admin/academy">学苑内容管理 ↗</a>
+      <span id="identity"></span>
+      <button type="button" class="secondary" id="password-change">修改密码</button>
+      <button type="button" class="secondary" id="logout">退出登录</button>
+    </div>
+  </header>
+
+  <main class="admin-shell">
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="控制台导航"></aside>
+    <div class="admin-workspace">
+      <div class="admin-head">
+        <div>
+          <p class="eyebrow">ADMIN CONSOLE</p>
+          <h1 id="title">正在加载…</h1>
+          <p id="subtitle" class="muted"></p>
+        </div>
+      </div>
+      <div id="message" role="status" class="notice hidden"></div>
+      <div id="content"></div>
+    </div>
+  </main>
+
+  <dialog id="dialog">
+    <h2 id="dialog-title"></h2>
+    <div id="dialog-body"></div>
+    <div style="margin-top:20px"><button type="button" id="dialog-close" class="secondary">关闭</button></div>
+  </dialog>
+</body>
+</html>

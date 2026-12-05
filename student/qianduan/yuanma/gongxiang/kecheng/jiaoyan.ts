@@ -59,6 +59,7 @@ const schema = z
       sceneLabels: z.record(z.string(), z.string()),
       download: z.boolean(),
       revision: id,
+      publishedAt: z.string().optional(),
       capabilities: z.object({ experiment: z.boolean(), assessment: z.boolean(), discussion: z.boolean(), download: z.boolean() }).optional(),
     }),
     sections: z

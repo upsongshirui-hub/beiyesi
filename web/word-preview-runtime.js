@@ -373,6 +373,87 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startReader, { once: true });
     else startReader();
   }
+  const installCodeEditorNormalizer = () => {
+    const looksLikeGutter = el => {
+      if (!(el instanceof Element)) return false;
+      const text = (el.textContent || '').trim();
+      return /^(\d+\s*){3,}$/.test(text);
+    };
+    const isCodeTextarea = ta => {
+      const style = getComputedStyle(ta);
+      if (/mono|consolas|courier|fira|jetbrains/i.test(style.fontFamily)) return true;
+      if (ta.closest('[class*="code"],[class*="editor"],[class*="python"],[class*="py-"],[data-notebook],[data-python-notebook]')) return true;
+      const parent = ta.parentElement;
+      return Boolean(parent && [...parent.children].some(ch => ch !== ta && looksLikeGutter(ch)));
+    };
+    const normalizeCodeEditors = () => {
+      for (const ta of document.querySelectorAll('textarea')) {
+        if (!isCodeTextarea(ta)) continue;
+        if (ta.closest('[class*="expanded"],[class*="fullscreen"]')) continue;
+        const taRect = ta.getBoundingClientRect();
+        if (taRect.width <= 120 || taRect.height <= 40) continue;
+        const wrapper = ta.parentElement;
+        if (!wrapper) continue;
+        const wrapperRect = wrapper.getBoundingClientRect();
+        const wStyle = getComputedStyle(wrapper);
+        const gutter = [...wrapper.children].find(ch => ch !== ta && looksLikeGutter(ch)) || null;
+        const isHorizontalShell = !wStyle.flexDirection.startsWith('column') && (Boolean(gutter) || (wrapper.children.length <= 2 && (wStyle.display.includes('flex') || wStyle.display.includes('grid'))));
+        const hasBlackVoid = isHorizontalShell && (wrapperRect.height - taRect.height > 24);
+        const isTooTall = (isHorizontalShell && wrapperRect.height > 400) || taRect.height > 400;
+        if (!hasBlackVoid && !isTooTall && !ta.dataset.jinkeEditorNormalized) continue;
+        const style = getComputedStyle(ta);
+        const fontSize = parseFloat(style.fontSize) || 13;
+        const lineHeight = parseFloat(style.lineHeight) || Math.round(fontSize * 1.55);
+        const padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+        const lines = Math.max(1, (ta.value || '').split('\n').length);
+        const targetHeight = Math.round(Math.max(168, Math.min(360, lines * lineHeight + padY + 14)));
+        if (isHorizontalShell) {
+          wrapper.style.height = `${targetHeight}px`;
+          wrapper.style.maxHeight = `${targetHeight}px`;
+          wrapper.style.minHeight = '0';
+          wrapper.style.overflow = 'hidden';
+          wrapper.style.alignItems = 'stretch';
+          wrapper.style.boxSizing = 'border-box';
+          ta.style.height = '100%';
+          ta.style.maxHeight = '100%';
+        } else {
+          ta.style.height = `${targetHeight}px`;
+          ta.style.maxHeight = `${targetHeight}px`;
+        }
+        ta.style.minHeight = '0';
+        ta.style.overflowY = 'auto';
+        ta.style.boxSizing = 'border-box';
+        ta.dataset.jinkeEditorNormalized = '1';
+        if (gutter) {
+          ta.style.whiteSpace = 'pre';
+          ta.style.overflowX = 'auto';
+          gutter.style.height = '100%';
+          gutter.style.maxHeight = '100%';
+          gutter.style.overflow = 'hidden';
+          gutter.style.flexShrink = '0';
+          gutter.style.boxSizing = 'border-box';
+          gutter.scrollTop = ta.scrollTop;
+          if (!ta.dataset.jinkeEditorSynced) {
+            ta.dataset.jinkeEditorSynced = '1';
+            ta.addEventListener('scroll', () => { gutter.scrollTop = ta.scrollTop; }, { passive: true });
+            ta.addEventListener('input', () => { gutter.scrollTop = ta.scrollTop; }, { passive: true });
+          }
+        }
+      }
+    };
+    let timer = 0;
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(normalizeCodeEditors, 40);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', normalizeCodeEditors, { once: true });
+    else normalizeCodeEditors();
+    addEventListener('load', normalizeCodeEditors, { once: true });
+    addEventListener('resize', schedule, { passive: true });
+    document.addEventListener('toggle', schedule, true);
+    document.addEventListener('click', schedule, true);
+  };
+  installCodeEditorNormalizer();
   const NativeWorker = globalThis.Worker;
   if (!NativeWorker) return;
   let PreviewWorker;

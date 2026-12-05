@@ -1,0 +1,61 @@
+<link rel="stylesheet" href="/portal-assets/homepage/classrooms.css?v=course-guide-1">
+<section class="course-library" aria-labelledby="section-title">
+  <div class="archive-wrap">
+    <header class="archive-mast">
+      <div class="archive-imprint" aria-hidden="true"><span class="imprint-rule"></span>BAYES &nbsp;/&nbsp; SUBJECT ARCHIVE</div>
+      <div class="archive-heading"><h1 id="section-title">课程选择</h1><span lang="en" aria-hidden="true">The Course Shelf</span></div>
+      <div class="archive-subline"><p data-i18n="从书架上选一门科目，进入你的课堂。">从书架上选一门科目，进入你的课堂。</p><span class="shelf-imprint" lang="en">SCHOOL OF BUSINESS &nbsp;·&nbsp; VOL. 01</span></div>
+    </header>
+    <div class="shelf-toolbar">
+      <div class="shelf-filters" role="group" aria-label="科目分类" data-i18n-attr="aria-label:科目分类">
+        <button type="button" data-group="all" aria-pressed="true" data-i18n="全部科目">全部科目</button><button type="button" data-group="economics" aria-pressed="false" data-i18n="经济与金融">经济与金融</button><button type="button" data-group="management" aria-pressed="false" data-i18n="管理与会计">管理与会计</button><button type="button" data-group="data" aria-pressed="false" data-i18n="数据与方法">数据与方法</button>
+      </div>
+      <span class="shelf-count"><i aria-hidden="true"></i><span id="volume-count"></span></span>
+    </div>
+  </div>
+  <div class="shelf-stage">
+    <div class="subject-viewport" id="subject-viewport" role="group" tabindex="-1" aria-label="商科书架" data-i18n-attr="aria-label:商科书架"><div class="subject-track" id="subject-track"></div></div>
+    <div class="shelf-ledge" aria-hidden="true"></div>
+    <span class="shelf-probe" aria-hidden="true"></span>
+  </div>
+  <div class="archive-wrap shelf-legend">
+    <div class="shelf-pager"><button type="button" data-browse="-1" aria-label="上一本" data-i18n-attr="aria-label:上一本">←</button><span id="volume-number"></span><button type="button" data-browse="1" aria-label="下一本" data-i18n-attr="aria-label:下一本">→</button></div>
+    <div class="shelf-caption">
+      <p class="visually-hidden" id="caption-live" aria-live="off" aria-atomic="true"></p>
+      <div id="caption-inner" aria-hidden="true"><p class="cap-line" id="subject-category"></p><h2 class="cap-line" id="subject-name"></h2><p class="cap-line" id="subject-blurb"></p></div>
+    </div>
+    <button type="button" class="shelf-open" id="enter-subject"><span data-i18n="进入这门课">进入这门课</span><span aria-hidden="true">↗</span></button>
+  </div>
+  <noscript><p class="archive-wrap">请启用 JavaScript 以浏览科目书架。</p></noscript>
+</section>
+<section class="course-guide" aria-labelledby="guide-title">
+  <div class="archive-wrap">
+    <header class="guide-mast">
+      <div class="archive-imprint" aria-hidden="true"><span class="imprint-rule"></span>BAYES &nbsp;/&nbsp; COURSE GUIDE</div>
+      <div class="guide-heading"><h2 id="guide-title" data-i18n="课程介绍">课程介绍</h2><span lang="en" aria-hidden="true">About the Courses</span></div>
+      <div class="archive-subline"><p data-i18n="书架上的每一册，对应一门课程：它研究什么，你将学到什么。">书架上的每一册，对应一门课程：它研究什么，你将学到什么。</p><span class="shelf-count" id="guide-count"></span></div>
+    </header>
+    <div class="guide-list" id="guide-list"></div>
+    <nav class="guide-pager" id="guide-pager" aria-label="课程介绍翻页" data-i18n-attr="aria-label:课程介绍翻页" hidden></nav>
+  </div>
+</section>
+<dialog id="classroom-entry" class="subject-dialog" aria-labelledby="subject-dialog-title">
+  <div class="sheet-paper" aria-hidden="true"></div>
+  <div class="sheet-bar">
+    <button type="button" class="sheet-close"><span aria-hidden="true">←</span><span data-i18n="返回书架">返回书架</span></button>
+    <span class="sheet-brand" aria-hidden="true"><b>贝叶斯</b><small>BAYES · CLASSROOM ENTRY</small></span>
+    <span class="sheet-plate" id="sheet-number" aria-hidden="true"></span>
+  </div>
+  <div class="subject-dialog-grid">
+    <div class="subject-sheet">
+      <p class="rise sheet-label"><span id="subject-dialog-kicker"></span></p>
+      <h2 class="rise" id="subject-dialog-title-wrap"><span id="subject-dialog-title"></span></h2>
+      <p class="rise sheet-en" lang="en"><span id="subject-dialog-en"></span></p>
+      <p class="rise sheet-note"><span id="subject-dialog-note"></span></p>
+      <p class="rise role-label"><span data-i18n="选择身份">选择身份</span></p>
+      <div class="rise role-links"><span><a class="subject-role primary" id="subject-student"><span data-i18n="学生登录">学生登录</span><span aria-hidden="true">↗</span></a><a class="subject-role" id="subject-teacher"><span data-i18n="教师登录">教师登录</span><span aria-hidden="true">↗</span></a></span></div>
+    </div>
+    <div class="specimen" aria-hidden="true"><div class="specimen-book" id="subject-specimen"></div><p class="rise specimen-note"><span>EX LIBRIS · BAYES &nbsp;/&nbsp; SCHOOL OF BUSINESS</span></p></div>
+  </div>
+</dialog>
+<script type="module" src="/portal-assets/homepage/classrooms.js?v=course-guide-1"></script>

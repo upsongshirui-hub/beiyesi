@@ -1,0 +1,98 @@
+/* 会客厅 v3：流式作答、作答过程、引语溯源、会话历史。基于设计系统 token。 */
+.xy3-head-tools { display: flex; align-items: center; gap: 6px; }
+.xy-salon-modes button { position: relative; }
+.xy-salon-modes button:disabled { opacity: .5; cursor: not-allowed; }
+.xy3-dot { position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--bx-copper); }
+.xy-salon-moves span[data-used] { background: var(--bx-copper-soft); border-color: color-mix(in srgb, var(--bx-copper) 45%, transparent); }
+
+.xy3-flow-skel { display: grid; gap: 14px; }
+
+/* 作答过程（不是模型的内部思维链，而是可核对的检索与校验步骤） */
+.xy3-trace { margin: -2px 0 10px; border-radius: var(--bx-r-sm); background: color-mix(in srgb, var(--bx-surface) 70%, transparent); border: 1px solid color-mix(in srgb, var(--bx-copper) 18%, transparent); overflow: hidden; }
+.xy3-trace-head { display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 10px; font-size: var(--bx-t-xs); color: var(--bx-copper); text-align: left; }
+.xy3-trace-head:disabled { cursor: default; }
+.xy3-trace-head svg:last-child { margin-left: auto; transition: transform var(--bx-d2) var(--bx-ease); }
+.xy3-trace[data-open="true"] .xy3-trace-head svg:last-child { transform: rotate(180deg); }
+.xy3-trace-body { padding: 2px 12px 10px; display: grid; gap: 8px; animation: bx-fade var(--bx-d2) var(--bx-ease); }
+.xy3-stages { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; }
+.xy3-stages li { list-style: none; position: relative; padding-left: 16px; font-size: var(--bx-t-xs); color: var(--bx-ink-3); transition: color var(--bx-d2); }
+.xy3-stages li::before { content: ""; position: absolute; left: 0; top: 5px; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; transition: background var(--bx-d2), border-color var(--bx-d2); }
+.xy3-stages li[data-state="done"] { color: var(--bx-good); }
+.xy3-stages li[data-state="done"]::before { background: var(--bx-good); }
+.xy3-stages li[data-state="now"] { color: var(--bx-copper); }
+.xy3-stages li[data-state="now"]::before { animation: xy3-pulse 1.2s infinite; }
+.xy3-trace-sources { display: grid; gap: 4px; margin: 0; padding: 0; }
+.xy3-trace-sources li { list-style: none; display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--bx-ink-2); animation: bx-route-in var(--bx-d3) var(--bx-ease) both; }
+.xy3-trace-sources i { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--bx-copper-soft); color: var(--bx-copper); flex: none; }
+.xy3-trace-sources small { color: var(--bx-ink-3); font-size: 11px; }
+.xy3-trace-moves { font-size: 11.5px; color: var(--bx-ink-3); }
+.xy3-spin { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--bx-copper) 30%, transparent); border-top-color: var(--bx-copper); animation: xy3-spin .8s linear infinite; }
+.xy3-wait { color: var(--bx-ink-3); font-size: 13px; }
+.xy3-wait::after { content: "…"; animation: bx-caret 1s steps(1) infinite; }
+.xy3-flag { margin-top: 8px; font-size: 12px; color: var(--bx-ink-3); }
+.xy3-flag[data-tone="bad"] { color: var(--bx-bad); }
+.xy-letter[data-status="streaming"] .xy-letter-paper { box-shadow: 0 0 0 1px color-mix(in srgb, var(--bx-copper) 22%, transparent), 0 14px 30px -22px var(--bx-copper); }
+
+/* 引语溯源卡：铜色只用于出处 */
+.xy3-quote { position: relative; margin: 14px 0 6px; padding: 14px 16px 12px 44px; border-radius: var(--bx-r-md); background: var(--bx-surface); border: 1px solid color-mix(in srgb, var(--bx-copper) 25%, transparent); animation: bx-pop var(--bx-d3) var(--bx-ease) both; }
+.xy3-quote > svg { position: absolute; left: 14px; top: 14px; color: var(--bx-copper); opacity: .7; }
+.xy3-quote blockquote { margin: 0; font: italic 15px/1.75 Georgia, var(--bx-serif); color: var(--bx-ink); }
+.xy3-quote figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; font-size: 11.5px; color: var(--bx-ink-3); }
+.xy3-quote figcaption a { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; color: var(--bx-brand); }
+.xy3-cites { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin-top: 8px; animation: bx-fade var(--bx-d2); }
+.xy3-cite { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; gap: 0 8px; align-items: center; padding: 8px 10px; border-radius: var(--bx-r-sm); background: var(--bx-surface); border: 1px solid var(--bx-line); color: var(--bx-ink); transition: border-color var(--bx-d1), transform var(--bx-d1) var(--bx-ease); }
+.xy3-cite:hover { border-color: var(--bx-brand); transform: translateY(-1px); }
+.xy3-cite i { grid-row: span 2; font-style: normal; font-size: 10px; padding: 2px 6px; border-radius: 4px; background: var(--bx-copper-soft); color: var(--bx-copper); }
+.xy3-cite i[data-kind="平台补充"] { background: var(--bx-info-soft); color: var(--bx-info); }
+.xy3-cite b { font-size: 12.5px; font-weight: 600; }
+.xy3-cite small { grid-column: 2; font-size: 11px; color: var(--bx-ink-3); }
+.xy3-cite svg { grid-row: 1 / 3; grid-column: 3; color: var(--bx-ink-3); }
+
+.xy3-stop { background: var(--bx-ink) !important; color: var(--bx-surface) !important; }
+
+/* 会话历史 */
+.xy3-sheet-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 20px 20px 12px; border-bottom: 1px solid var(--bx-line); }
+.xy3-sheet-head h2 { font: 600 19px/1.4 var(--bx-serif); color: var(--bx-ink); }
+.xy3-sheet-head p { font-size: 12px; color: var(--bx-ink-3); margin-top: 2px; }
+.xy3-history { flex: 1; overflow-y: auto; padding: 12px; display: grid; align-content: start; gap: 8px; }
+.xy3-history-item { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 12px; border-radius: var(--bx-r-md); border: 1px solid var(--bx-line); background: var(--bx-surface); text-align: left; transition: border-color var(--bx-d1), background var(--bx-d1); }
+.xy3-history-item:hover { border-color: var(--bx-brand); background: var(--bx-brand-soft); }
+.xy3-history-item .xy-salon-avatar { width: 40px; height: 40px; }
+.xy3-history-item b { display: flex; gap: 8px; align-items: baseline; font: 600 14px var(--bx-serif); color: var(--bx-ink); }
+.xy3-history-item em { font: normal 11px var(--bx-sans); color: var(--bx-copper); }
+.xy3-history-item small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; font-size: 12px; line-height: 1.6; color: var(--bx-ink-2); }
+.xy3-history-item time { display: block; margin-top: 4px; font-size: 10.5px; color: var(--bx-ink-3); }
+
+@keyframes xy3-spin { to { transform: rotate(360deg); } }
+@keyframes xy3-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--bx-copper) 25%, transparent); } }
+
+@media (max-width: 1180px) {
+  .xy-page.xy-salon .xy-salon-grid { grid-template-columns: 1fr; }
+  .xy-page.xy-salon .xy-salon-dossier, .xy-page.xy-salon .xy-salon-board { position: static; max-height: none; }
+  .xy-page.xy-salon .xy-salon-dossier { grid-template-columns: 200px 1fr; align-items: start; }
+  .xy-page.xy-salon .xy-salon-stage { height: 220px; grid-row: span 4; }
+  .xy-page.xy-salon .xy-salon-talk { height: 76vh; min-height: 520px; }
+}
+@media (max-width: 680px) {
+  .xy-page.xy-salon { padding: 14px 12px 32px; gap: 14px; }
+  .xy-page.xy-salon .xy-page-top { flex-wrap: wrap; gap: 10px; }
+  .xy-page.xy-salon .xy-local-nav { max-width: 100%; overflow-x: auto; }
+  .xy-page.xy-salon .xy-salon-dossier { grid-template-columns: 120px 1fr; gap: 10px; }
+  .xy-page.xy-salon .xy-salon-dossier > .xy-salon-card { display: none; }
+  .xy-page.xy-salon .xy-salon-stage { height: 150px; grid-row: auto; }
+  .xy-page.xy-salon .xy-salon-name h1 { font-size: 21px; }
+  .xy-page.xy-salon .xy-salon-head { display: grid; grid-template-columns: 1fr; padding: 14px 14px 10px; gap: 8px; }
+  .xy-page.xy-salon .xy-salon-head h2 { font-size: 19px; writing-mode: horizontal-tb; }
+  .xy-page.xy-salon .xy3-head-tools { justify-content: space-between; }
+  .xy-page.xy-salon .xy-salon-modes { overflow-x: auto; }
+  .xy-page.xy-salon .xy-salon-modes button { white-space: nowrap; padding: 6px 10px; font-size: 12px; }
+  .xy-page.xy-salon .xy-salon-talk { height: 72vh; min-height: 460px; }
+  .xy-page.xy-salon .xy-salon-flow { padding: 14px 12px; }
+  .xy-page.xy-salon .xy-letter { max-width: 100%; gap: 8px; }
+  .xy-page.xy-salon .xy-letter > .xy-salon-avatar { display: none; }
+  .xy-page.xy-salon .xy-salon-me { max-width: 88%; }
+  .xy-page.xy-salon .xy-salon-compose { padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xy3-spin, .xy3-stages li[data-state="now"]::before, .xy3-trace-sources li, .xy3-quote { animation: none; }
+}

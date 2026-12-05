@@ -9,6 +9,8 @@
 | [course-preview](course-preview.md) | 制作完成 → 预览配套网页、下载 | 完整样式和资源；Python、讲解浮窗；隔离与权限 |
 | [narration-publication](narration-publication.md) | 讲解演示 → 按需制作视频 → 预览与发布 | 可直接发布；讲解仅挂到所选小节；修订不丢失已有视频 |
 | [student-analytics](student-analytics.md) | 学生读课件 → 标记已读 → 教师查看班级学情 | 学生版本和样式、朗读协议、版本与班级隔离、分页筛选 |
+| [site-feedback](site-feedback.md) | 官网填写 → 真实提交 → 管理员查看处理 | 草稿、幂等、匿名限流、权限隔离与备份恢复 |
+| [student-works](student-works.md) | 学生提交作品 → 教师审核点评 → 官网作业展示 | 班级与角色隔离、修订号、沙箱显示上传文件、仅公开已通过作品 |
 | [account-administration](account-administration.md) | 管理员开通账号、激活与启停用 | 贝叶斯品牌、原教师青瓷主题、后端邀请策略与跨角色权限 |
 | [deployment-readiness](deployment-readiness.md) | 依赖诊断、启动与打包 | 不调用付费服务、默认不含私有数据、私有迁移显式确认 |
 | [generation-execution](generation-execution.md) | 排队 → 独立执行 → 暂停、取消与恢复 | 数据库权威状态、独占领取、失联不自动付费重放 |

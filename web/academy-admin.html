@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学苑内容管理</title>
+<link rel="icon" href="/portal-assets/brand.svg?v=20261204-green" type="image/svg+xml">
+<link rel="stylesheet" href="/portal-assets/academy-admin.css?v=20261201-bookshelf-layout">
+<main>
+  <a href="/admin/">← 管理工作台</a>
+  <h1>学苑内容管理</h1>
+  <p id="status" role="status">正在加载…</p>
+  <section id="editor" hidden>
+    <div id="sections" aria-label="内容分类">
+      <button data-section="works">理论书架</button>
+      <button data-section="scholars">学者档案</button>
+      <button data-section="nodes">知识点</button>
+      <button data-section="edges">图谱关系</button>
+    </div>
+    <div class="editing">
+      <aside><button id="add">新增条目</button><div id="records"></div></aside>
+      <form id="entry"><fieldset id="fields"></fieldset></form>
+    </div>
+    <div class="actions">
+      <button id="examples" hidden>载入示例</button>
+      <label class="import">导入 JSON<input id="import" type="file" accept=".json,application/json"></label>
+      <button id="export">导出 JSON</button>
+      <button id="save">保存草稿</button>
+      <button id="publish">发布到学生端</button>
+    </div>
+    <section aria-label="书目推荐">
+      <h2>书目推荐</h2>
+      <button id="refresh-recommendations" type="button">刷新推荐</button>
+      <div id="recommendations" aria-live="polite"></div>
+    </section>
+  </section>
+</main>
+<script type="module" src="/portal-assets/academy-admin.js?v=20261130-bookshelf"></script>
+</html>

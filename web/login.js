@@ -1,18 +1,43 @@
 import {initPasswordVisibility} from './password-visibility.js';
-import {requestJson} from './api-response.js?v=20261104-role-sessions';
+import {requestJson} from './api-response.js';
 import {BRAND} from './brand.js?v=20261031-bayes-phase1';
 
 document.querySelector('.auth-footer').textContent=`${BRAND.name} ${BRAND.english} · ${BRAND.tagline}`;
+
+function safeBackTarget(raw){
+  if(!raw)return '';
+  try{
+    const url=new URL(raw,location.origin);
+    if(url.origin!==location.origin)return '';
+    const p=url.pathname;
+    if(p==='/login'||p==='/admin/login'||p.startsWith('/student')||p.startsWith('/teacher')||p.startsWith('/admin'))return '';
+    return url.pathname+url.search+url.hash;
+  }catch{return '';}
+}
+const backLink=document.querySelector('#auth-back');
+if(backLink){
+  const backLabel=document.querySelector('#auth-back-label');
+  const referrerTarget=safeBackTarget(document.referrer);
+  const hasReferrer=Boolean(referrerTarget);
+  const backTarget=referrerTarget||'/home';
+  backLink.href=backTarget;
+  if(!hasReferrer){
+    if(backLabel)backLabel.textContent='返回首页';
+    backLink.setAttribute('aria-label','返回首页');
+  }
+  backLink.addEventListener('click',event=>{
+    event.preventDefault();
+    if(hasReferrer&&window.history.length>1)window.history.back();
+    else location.assign(backTarget);
+  });
+}
 
 const form=document.querySelector('#login-form');
 const hidePasswords=initPasswordVisibility(form);
 const adminLogin=location.pathname==='/admin/login';
 const query=new URLSearchParams(location.search);
-// Keep the requested registration entry while its availability is checked.
-let registrationEntryPending=!adminLogin&&query.get('mode')==='register';
 let role=adminLogin?'admin':(query.get('portal')==='teacher'?'teacher':'student');
 let mode=adminLogin?'login':(query.get('mode')==='activate'?'activate':'login');
-let modeVersion=0;
 let busy=false, sending=false, challenge=null, resendAt=0;
 const message=document.querySelector('#message');
 const codeButton=document.querySelector('#send-code');
@@ -20,16 +45,6 @@ const phonePattern=/^(?:\+86)?1[3-9]\d{9}$/;
 const normalizedPhone=()=>form.elements.login_name.value.trim().replace(/^\+86/,'');
 
 function show(text,error=false){message.textContent=text;message.className='notice'+(error?' error':'');}
-function syncLoginUrl(){
-  if(adminLogin)return;
-  const url=new URL(location.href);
-  url.searchParams.set('portal',role);
-  if(!registrationEntryPending){
-    if(mode==='login')url.searchParams.delete('mode');
-    else url.searchParams.set('mode',mode);
-  }
-  if(url.href!==location.href)history.replaceState(history.state,'',url);
-}
 function clearChallenge(){challenge=null;form.elements.code.value='';document.querySelector('#development-code').textContent='';document.querySelector('#development-code').classList.add('hidden');document.querySelector('#code-hint').textContent='';}
 function refreshButtons(){
   const remaining=Math.max(0,Math.ceil((resendAt-Date.now())/1000));
@@ -67,9 +82,9 @@ function render(){
   document.querySelector('#forgot').classList.toggle('hidden',mode!=='login');
   document.querySelector('#legacy-help').classList.toggle('hidden',adminLogin||mode!=='login');
   document.querySelector('#registration-note').textContent=adminLogin?'管理入口独立于师生登录，原有管理员账号继续有效。':registering?'请选择实际使用的身份。同一手机号对应一个账号，学生与教师进入各自空间。':'学生登录后可用老师发放的课程／班级码直接加入课堂。';
-  hidePasswords();refreshButtons();syncLoginUrl();
+  hidePasswords();refreshButtons();
 }
-function switchMode(next){if(busy||sending)return;registrationEntryPending=false;modeVersion++;mode=next;message.classList.add('hidden');form.elements.password.value='';clearChallenge();render();}
+function switchMode(next){if(busy||sending)return;mode=next;message.classList.add('hidden');form.elements.password.value='';clearChallenge();render();}
 document.querySelectorAll('[data-role]').forEach(button=>button.addEventListener('click',()=>{if(busy||sending)return;role=button.dataset.role;clearChallenge();message.classList.add('hidden');render();}));
 const registrationDialog=document.querySelector('#registration-dialog');
 async function registrationAvailable(){
@@ -78,9 +93,8 @@ async function registrationAvailable(){
 }
 document.querySelector('#toggle').onclick=async()=>{
   if(mode!=='login'){switchMode('login');return;}
-  const requestedModeVersion=modeVersion;
   const enabled=await registrationAvailable();
-  if(busy||sending||mode!=='login'||requestedModeVersion!==modeVersion)return;
+  if(busy||sending||mode!=='login')return;
   if(enabled){switchMode('register');return;}
   if(registrationDialog&&!registrationDialog.open)registrationDialog.showModal();
 };
@@ -96,7 +110,7 @@ document.querySelector('#forgot').onclick=()=>show('请联系平台负责人协�
 form.elements.login_name.addEventListener('input',()=>{if(challenge&&normalizedPhone()!==challenge.phone)clearChallenge();});
 
 async function request(path,body){
-  return requestJson('/api/v1/auth/'+path,{method:body?'POST':'GET',credentials:'same-origin',headers:{'X-Jinke-Portal':role,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+  return requestJson('/api/v1/auth/'+path,{method:body?'POST':'GET',credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
 }
 codeButton.onclick=async()=>{
   if(busy||sending||Date.now()<resendAt)return;
@@ -136,12 +150,7 @@ form.onsubmit=async event=>{
 };
 setInterval(refreshButtons,1000);
 render();
-if(registrationEntryPending){
-  registrationAvailable().then(enabled=>{
-    if(!registrationEntryPending)return;
-    registrationEntryPending=false;
-    if(enabled&&mode==='login'&&!busy&&!sending)switchMode('register');
-    else syncLoginUrl();
-  });
+if(!adminLogin&&query.get('mode')==='register'){
+  registrationAvailable().then(enabled=>{if(enabled&&mode==='login')switchMode('register');});
 }
 

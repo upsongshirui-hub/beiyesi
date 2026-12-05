@@ -25,7 +25,7 @@ function errorMessage(body: unknown, status: number): string {
 export async function apiResponse(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("X-Jinke-Portal", "student");
-  if (init.body) headers.set("Content-Type", "application/json");
+  if (typeof init.body === "string" && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const method = (init.method || "GET").toUpperCase();
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
     if (csrfToken) headers.set("X-CSRF-Token", csrfToken);

@@ -7,6 +7,8 @@ import { Boundary } from "./cuowu_bianjie";
 import { queryClient } from "./huancun";
 import { router } from "./luyou";
 import "./yangshi.css";
+import { initTheme } from "@/gongxiang/sheji/zhuti";
+initTheme();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <Boundary>

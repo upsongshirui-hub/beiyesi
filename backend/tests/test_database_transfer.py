@@ -33,7 +33,9 @@ def snapshot(tmp_path, *, queue=True):
         statuses = {'tenant':'active','user_account':'active','tenant_member':'active',
                     'classroom':'active','classroom_join_request':'approved','classroom_member':'active',
                     'published_course':'published','learning_attempt':'submitted',
-                    'discussion_topic':'open','discussion_reply':'visible'}
+                    'discussion_topic':'open','discussion_reply':'visible',
+                    'practice_assignment':'active','practice_attempt':'finished',
+                    'site_feedback':'new','student_work':'approved','student_work_comment':'visible'}
         for table in metadata.sorted_tables:
             if table.name == 'alembic_version':
                 continue
@@ -75,6 +77,16 @@ def snapshot(tmp_path, *, queue=True):
                     row.update(course_id='fixture-course',used_versions_json=['v1'])
             elif table.name == 'reading_progress':
                 row.update(completed_json=['s1'],resume='b1',scene='gongkai',version='v1')
+            elif table.name == 'academy_asset':
+                row['kind'] = 'pdf'
+            elif table.name == 'site_feedback':
+                row['kind'] = 'feedback'
+            elif table.name == 'student_work':
+                row['file_kind'] = 'html'
+            elif table.name == 'student_work_reaction':
+                row['kind'] = 'like'
+            elif table.name == 'student_work_comment':
+                row['author_role'] = 'visitor'
             elif table.name == 'generation_task':
                 root = data/'materials/word-authoring'
                 row.update(job_id='wa_fixture',family='word',root=storage_identity(root,create=True),state='done',
@@ -99,8 +111,11 @@ def test_read_only_full_schema_plan_includes_all_history_and_queue(tmp_path):
     before = sha(path)
     with readonly_source(path) as db:
         metadata, report = source_plan(db,data)
-        assert len(metadata.tables) == 28
-        assert all(item['rows']==1 for item in report['tables'].values())
+        assert set(metadata.tables) == set(report['tables']) == rows.keys() | {'alembic_version'}
+        assert {'academy_shelf', 'practice_attempt', 'site_feedback', 'student_work_file',
+                'student_work_reaction', 'student_work_comment'} <= report['tables'].keys()
+        assert report['include_generation_tables']
+        assert all(item['rows'] == 1 for item in report['tables'].values())
         assert 'school_name' in metadata.tables['tenant_member'].c
         assert report['mode']=='check' and not report['paid_generation_invoked']
         with pytest.raises(Exception):
@@ -109,10 +124,12 @@ def test_read_only_full_schema_plan_includes_all_history_and_queue(tmp_path):
 
 
 def test_legacy_snapshot_without_queue_is_supported(tmp_path):
-    path,data,_=snapshot(tmp_path,queue=False)
+    path,data,rows=snapshot(tmp_path,queue=False)
     with readonly_source(path) as db:
         metadata,report=source_plan(db,data)
-        assert len(metadata.tables)==25 and not report['include_generation_tables']
+        assert set(metadata.tables) == set(report['tables']) == rows.keys() | {'alembic_version'}
+        assert not report['include_generation_tables']
+        assert queue_metadata.tables.keys().isdisjoint(report['tables'])
 
 
 @pytest.mark.parametrize('mutation',[
@@ -172,7 +189,15 @@ def test_cli_requires_stop_assertion_and_never_prints_connection_secrets(tmp_pat
     capsys.readouterr()
     assert main([*arguments,'--apply'])==1
     assert '--confirm-stopped' in capsys.readouterr().out
+    attempts = []
+
+    def refused(**kwargs):
+        attempts.append(kwargs['host'])
+        raise RuntimeError('connection refused to secret-user:private-key@broken.invalid')
+
+    monkeypatch.setattr('psycopg.connect', refused)
     monkeypatch.setenv('BAYES_MIGRATION_TARGET_URL','postgresql+psycopg://secret-user:private-key@broken.invalid/db')
     assert main([*arguments,'--apply','--confirm-stopped'])==1
+    assert attempts == ['broken.invalid']
     output=capsys.readouterr().out
     assert 'private-key' not in output and 'secret-user' not in output and 'broken.invalid' not in output

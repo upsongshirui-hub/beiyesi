@@ -30,8 +30,10 @@ def prerequisite_blocks(item: dict[str, Any]) -> list[QmdBlock]:
             confirmation.include_full_text or not confirmation.selected_node_ids):
         return []
 
-    selected = build_qmd(source, confirmation)
-    selected_ids = {block.block_id for block in selected.blocks}
+    # Reading a saved lesson must not apply newer generation gates to its
+    # frozen selection. Only the first selected source position is needed here;
+    # confirmation and new authoring still validate the complete scope.
+    selected_ids = set(confirmation.selected_node_ids)
     first_selected = next((index for index, block in enumerate(source.blocks)
                            if block.block_id in selected_ids), None)
     if first_selected is None or first_selected == 0:

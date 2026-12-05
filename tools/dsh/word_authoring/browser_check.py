@@ -78,9 +78,31 @@ try:
         record["title"] = page.title()
         record["body_text"] = page.locator("body").inner_text()[:16000]
         record["dom_checks"] = page.evaluate("""() => ({title:document.title,math:document.querySelectorAll('math,mjx-container,.katex').length,canvas:document.querySelectorAll('canvas').length,buttons:document.querySelectorAll('button').length,images:[...document.images].map(x=>({src:x.getAttribute('src'),loaded:x.complete&&x.naturalWidth>0}))})""")
+        record["editor_layout_issues"] = page.evaluate("""() => {
+          const issues = [];
+          for (const ta of document.querySelectorAll('textarea')) {
+            const r = ta.getBoundingClientRect();
+            if (r.width <= 120 || r.height <= 40) continue;
+            const style = getComputedStyle(ta);
+            const parent = ta.parentElement;
+            const pr = parent ? parent.getBoundingClientRect() : null;
+            const pStyle = parent ? getComputedStyle(parent) : null;
+            const hasGutterSibling = parent && [...parent.children].some(ch => ch !== ta && /^(\s*\d+\s*){3,}$/.test((ch.textContent || '').trim()));
+            const isCodeStyle = /mono|consolas|courier|fira|jetbrains/i.test(style.fontFamily) || Boolean(hasGutterSibling) || Boolean(ta.closest('[class*="code"],[class*="editor"],[class*="python"],[class*="py-"],[data-notebook],[data-python-notebook]'));
+            if (!isCodeStyle) continue;
+            const isHorizontalShell = parent && pr && pStyle && !pStyle.flexDirection.startsWith('column') && (hasGutterSibling || (parent.children.length <= 2 && (pStyle.display.includes('flex') || pStyle.display.includes('grid'))));
+            if (isHorizontalShell && (pr.height - r.height > 48)) {
+              issues.push({code: 'black_void', wrapper_height: Math.round(pr.height), textarea_height: Math.round(r.height), gap: Math.round(pr.height - r.height), id: ta.id || ta.name || ''});
+            }
+            if (r.height > 520 && !ta.closest('[class*="expanded"],[class*="fullscreen"]')) {
+              issues.push({code: 'oversized_editor', textarea_height: Math.round(r.height), id: ta.id || ta.name || ''});
+            }
+          }
+          return issues;
+        }""")
         broken_images = [x for x in record["dom_checks"]["images"] if not x["loaded"]]
         record["broken_images"] = broken_images
-        record["passed"] = not any(record[key] for key in ["page_errors", "console_errors", "blocked_external", "failed_requests", "http_errors", "broken_images"]) and all(x["status"] == "passed" for x in record["steps"])
+        record["passed"] = not any(record[key] for key in ["page_errors", "console_errors", "blocked_external", "failed_requests", "http_errors", "broken_images", "editor_layout_issues"]) and all(x["status"] == "passed" for x in record["steps"])
         context.close()
         browser.close()
 except Exception as error:

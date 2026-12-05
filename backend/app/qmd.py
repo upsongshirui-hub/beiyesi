@@ -380,24 +380,10 @@ def build_qmd(source: SourceDocument, confirmation: DirectoryConfirmation) -> Qm
     selected = set(confirmation.selected_node_ids)
     if not confirmation.include_full_text and not selected:
         raise AppError(422, "EMPTY_DIRECTORY_SELECTION", "请选择至少一个教材小节，或选择全文生成")
-    # When the teacher selected sections, include their headings and descendants
-    # until the next heading at the same or a higher level. Full-text remains the
-    # default, which makes the first acceptance sample lossless.
-    selected_blocks = source.blocks
-    if selected and not confirmation.include_full_text:
-        selected_blocks = []
-        active_level: int | None = None
-        active = False
-        for block in source.blocks:
-            if block.block_type == "heading" and active_level is not None and block.outline_level is not None and block.outline_level <= active_level:
-                active = False
-                active_level = None
-            if block.block_id in selected and not active:
-                # A selected child inside an active parent does not narrow
-                # that parent's scope or exclude the child's next sibling.
-                active, active_level = True, block.outline_level
-            if active:
-                selected_blocks.append(block)
+    from .source_scope import selected_source_ranges, validate_selected_scope
+    ranges = selected_source_ranges(source, confirmation)
+    validate_selected_scope(source, confirmation, ranges)
+    selected_blocks = [block for start, end in ranges for block in source.blocks[start:end]]
     qblocks: list[QmdBlock] = []
     for block in selected_blocks:
         if block.block_type == "code":
@@ -530,7 +516,8 @@ def apply_directory_edit(source: SourceDocument, edit: DirectoryEdit) -> SourceD
                 blocks[position] = block.model_copy(update={"outline_level": level})
                 break
 
-    return source.model_copy(update={"directory": directory, "blocks": blocks})
+    summary = {**source.summary, "directory_level_overrides": dict(edit.levels)}
+    return source.model_copy(update={"directory": directory, "blocks": blocks, "summary": summary})
 
 
 def _prune_nodes(nodes: list[DirectoryNode], removed: set[str]) -> list[DirectoryNode]:
@@ -1203,21 +1190,11 @@ def _frontend_blocks(qmd: QmdDocument) -> list[dict[str, Any]]:
 def _scope_counts(source: SourceDocument, confirmation: DirectoryConfirmation,
                   qmd: QmdDocument) -> dict[str, Any]:
     """同一份范围统计，既用于任务里的 generation_scope，也用于确认前的预估。"""
-    selected = set(confirmation.selected_node_ids)
-    titles: list[str] = []
-    def visit(nodes):
-        for node in nodes:
-            if node.node_id in selected:
-                titles.append(node.title)
-            else:
-                visit(node.children)
-    visit(source.directory)
+    from .source_scope import source_scope_summary
     from .qmd_conversion import conversion_payload
     chunks = _qmd_chunks(qmd, preserve_structured=True)
     text_blocks = sum(isinstance(block.content, str) for block in qmd.blocks)
-    return {"include_full_text": confirmation.include_full_text,
-            "selected_titles": titles if not confirmation.include_full_text else [],
-            "selected_block_count": len(qmd.blocks), "total_source_block_count": len(source.blocks),
+    return {**source_scope_summary(source, confirmation, qmd), "total_source_block_count": len(source.blocks),
             "total_batches": len(chunks),
             "text_block_count": text_blocks, "preserved_block_count": len(qmd.blocks) - text_blocks,
             "model_batches": sum(bool(conversion_payload(chunk)["blocks"]) for chunk in chunks),
@@ -1241,6 +1218,7 @@ def _item_view(item: dict[str, Any], full: bool = True) -> dict[str, Any]:
               "course_id": item["course_id"], "chapter_id": item["chapter_id"],
               "head_revision_id": item.get("head_revision_id"), "revision_id": item.get("head_revision_id"),
               "status": item.get("state", "parsed"), "parsed_at": source.parsed_at,
+              "created_at": source.parsed_at,
               "deleted_at": item.get("deleted_at"),
               "chapters": _outline_items(source), "warnings": source.warnings,
               "providers": item.get("providers", {}), "dry_run": item.get("dry_run", False),

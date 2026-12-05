@@ -4,7 +4,15 @@ import {buildResourceForm,collectResource,validateResource} from './resource-par
 import {createDisclosureState} from './disclosure-state.js';
 import {setButtonPending,renderWaiting} from './request-feedback.js';
 import {generationIsComplete} from './course-status.js';
-import {createWordAuthoring} from './word-authoring.js?v=20261024-complete-download';
+import {createWordAuthoring} from './word-authoring.js?v=20261204-timestamps';
+function formatMinuteTime(value){
+  if(!value)return '—';
+  const raw=String(value).trim();
+  const date=new Date(/(?:Z|[+-]\d\d:\d\d)$/i.test(raw)?raw:raw.replace(' ','T')+'Z');
+  if(Number.isNaN(date.getTime()))return '—';
+  const pad=n=>String(n).padStart(2,'0');
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 import {renderWordCoursePreview,mountWordCoursePreview} from './word-course-preview.js?v=20261031-bayes-phase1';
 
 // 正文保存后的影响面提示（T5.4）：改了几个小节的讲解、是自动重做了还是被关掉了。
@@ -78,8 +86,8 @@ let state=initial(),activePage='',timer=null,pollRequest=null,contextEpoch=0,ref
   // 但用户要的是"①导入素材（含转换与目录确认）②素材管理 ③课程编辑 ④讲解演示 ⑤预览与发布"。
   const steps=step=>`<div class="course-stepper">${['导入素材','素材管理','课程编辑','讲解演示','预览与发布'].map((name,index)=>`${index?'<span class="course-step-line"></span>':''}<div class="course-step ${index===step?'active':index<step?'done':''}"><span>${index<step?'✓':index+1}</span>${name}${index===3?'<small class="course-step-optional">可选</small>':''}</div>`).join('')}</div>`;
   const moreMenu=items=>`<details class="course-more"><summary class="btn">更多操作</summary><div class="course-more-menu">${items}${activePage==='editor'?btn('学生视角预览','preview')+[['paragraph','段落'],['heading','标题'],['formula','公式'],['table','表格'],['code','代码']].map(([type,label])=>btn('插入'+label,'block-insert~'+type)).join('')+'<button type="button" class="btn" id="video-open">已有讲解导出 / Wan 素材</button>':''}</div></details>`;
-  const warningView=()=>{
-    const warnings=visibleGenerationWarnings(state.warnings,state.generationEvidence);
+  const warningView=(wordImport=false)=>{
+    const warnings=visibleGenerationWarnings(state.warnings,state.generationEvidence).filter(w=>!wordImport||!(typeof w==='string'&&(/^(有 \d+ 个公式未能转成 LaTeX，|未配置本机 OMML2MML\.XSL：)/.test(w))));
     if(!warnings.length)return '';
     const {gaps,issues}=reviewFindings(state.generationEvidence);
     return `<details class="course-warnings"><summary>生成状态与提示</summary><ul>${warnings.map(warning=>`<li>${esc(typeof warning==='string'?warning:text(warning))}</li>`).join('')}</ul><div class="row">${gaps.length?btn(`查看 ${gaps.length} 项改进建议`,'review-gaps'):''}${issues.length?btn(`查看 ${issues.length} 条复核记录`,'review-issues'):''}${gaps.length||issues.length?btn('按建议优化课件','improve-course',true):''}</div></details>`;
@@ -119,7 +127,7 @@ let state=initial(),activePage='',timer=null,pollRequest=null,contextEpoch=0,ref
   function outlineSourceLabel(item){
     if(item.added)return '教师新增';
     const anchor=String(item.source_anchor||'');
-    const paragraph=/:p(\d+)$/.exec(anchor);
+    const paragraph=/:p(\d+)(?::heading)?$/.exec(anchor);
     if(paragraph)return `原文第 ${paragraph[1]} 段`;
     const line=/:line(\d+)$/.exec(anchor);
     if(line)return `原文第 ${line[1]} 行`;
@@ -170,7 +178,7 @@ let state=initial(),activePage='',timer=null,pollRequest=null,contextEpoch=0,ref
     capture();
     const edit=state.directoryEdit||emptyDirectoryEdit();
     const draft={renames:{...edit.renames},levels:{...edit.levels},removed:[...edit.removed],added:[...(edit.added||[])]};
-    mutator(draft);state.directoryEdit=draft;rebuildOutline();remember();render();
+    mutator(draft);invalidateEstimate();state.directoryEdit=draft;rebuildOutline();remember();render();
   }
   function applyRename(id,value){
     const title=String(value??'').trim();if(!title)return;
@@ -193,6 +201,7 @@ let state=initial(),activePage='',timer=null,pollRequest=null,contextEpoch=0,ref
     if(!directoryEditPending()){notify('没有待应用的目录修改。');return;}
     if(!state.sourceDocumentId)throw new Error('缺少教材版本。');
     const edit=state.directoryEdit||emptyDirectoryEdit();
+    invalidateEstimate();
     const output=await api('/source-documents/'+encode(state.sourceDocumentId)+'/directory-edit',
       {method:'PUT',body:{renames:edit.renames,levels:edit.levels,removed:edit.removed,
         added:edit.added.map(item=>({title:item.title,parent_id:item.parent_id}))}});
@@ -314,6 +323,19 @@ let state=initial(),activePage='',timer=null,pollRequest=null,contextEpoch=0,ref
   let estimateToken=0;
   function scopeSignature(){return JSON.stringify({full:state.includeFullText,ids:state.includeFullText?[]:selected()});}
   function currentEstimate(){const estimate=state.estimate;return estimate&&estimate.signature===scopeSignature()?estimate:null;}
+  function invalidateEstimate(){estimateToken++;state.estimate=null;}
+  function wordScopePreview(){
+    const estimate=currentEstimate(),title='<strong>核对实际范围：</strong>';
+    if(estimate?.loading)return `<div class="hint" id="word-scope-preview">${title}正在读取教材范围…</div>`;
+    if(estimate?.error)return `<div class="hint" id="word-scope-preview" role="alert">${title}<p>${esc(estimate.error)}</p><p>请先处理范围问题，再重新核对并开始制作。</p>${btn('重新核对实际范围','estimate')}</div>`;
+    const scope=estimate?.scope;
+    if(scope){
+      const titles=Array.isArray(scope.selected_titles)?scope.selected_titles:[],ranges=Array.isArray(scope.ranges)?scope.ranges:[];
+      const boundaries=ranges.map(range=>range.next_heading_title?`<p>结束于 ${esc(range.next_heading_title)} 之前（不包含该小节）</p>`:'<p>范围延续至教材末尾。</p>').join('');
+      return `<div class="hint" id="word-scope-preview">${title}<p>${scope.include_full_text?'完整教材':titles.length?titles.map(esc).join('；'):'未返回所选小节标题'}</p>${Number.isInteger(scope.selected_block_count)?`<p>${scope.selected_block_count.toLocaleString('zh-CN')} 个正文内容块</p>`:''}${boundaries}${btn('重新核对实际范围','estimate')}</div>`;
+    }
+    return state.includeFullText||!selected().length?'':btn('核对实际范围','estimate');
+  }
   function estimateView(){
     const estimate=currentEstimate();
     if(estimate&&estimate.loading)return '<div class="hint" id="scope-estimate"><strong>本次生成的代价：</strong>正在估算…</div>';
@@ -330,17 +352,21 @@ let state=initial(),activePage='',timer=null,pollRequest=null,contextEpoch=0,ref
   }
   async function refreshEstimate(){
     if(activePage!=='upload'||state.stage!=='outline'||!state.sourceDocumentId)return;
-    const signature=scopeSignature(),token=++estimateToken;
+    capture();
+    if(directoryEditPending())throw new Error('还有未应用的目录修改，请先点「应用目录修改」再核对范围。');
+    if(!state.includeFullText&&!selected().length)throw new Error('请至少选择一个小节，或选择完整教材。');
+    const signature=scopeSignature(),token=++estimateToken,epoch=contextEpoch,sourceId=state.sourceDocumentId,version=state.sourceVersionId;
+    const current=()=>token===estimateToken&&epoch===contextEpoch&&sourceId===state.sourceDocumentId&&version===state.sourceVersionId&&signature===scopeSignature();
     state.estimate={loading:true,signature};render();
     try{
-      const output=await api('/source-documents/'+encode(state.sourceDocumentId)+'/generation-estimate',{method:'POST',body:{chapter_ids:selected(),include_full_text:state.includeFullText}});
-      if(token!==estimateToken)return;
+      const output=await api('/source-documents/'+encode(sourceId)+'/generation-estimate',{method:'POST',body:{chapter_ids:selected(),include_full_text:state.includeFullText}});
+      if(!current())return;
       state.estimate={...output,signature};
     }catch(error){
-      if(token!==estimateToken)return;
+      if(!current())return;
       state.estimate={error:error.message,signature};
     }
-    render();
+    capture();render();
   }
   function onboardingStrip(){
   const steps=[['01','导入教材','上传 Word / PDF'],['02','确认目录','勾选生成范围'],['03','课程编辑','检查内容与实验'],['04','讲解演示','制作讲解或视频'],['05','预览与发布','发布到班级']];
@@ -412,7 +438,7 @@ function outlineHidden(index){
 }
 function outlinePage(){
     ensurePresetCapabilities();
-    return head('确认章节与教学结构',state.fileName,btn('导入另一份教材','new'))+steps(0)+warningView()+ocrPagesView()+`<div class="outline-grid"><section class="panel"><div class="panel-heading"><h2>解析出的目录</h2><span class="tag">${state.outline.length} 个节点</span><span class="grow"></span><button type="button" class="btn small" data-course-action="dir-expand-all">全部展开</button><button type="button" class="btn small" data-course-action="dir-collapse-all">全部收起</button></div><div class="panel-body"><fieldset class="course-scope"><legend>本次生成范围</legend><label class="course-check"><input type="radio" name="course-scope" value="all"${state.includeFullText?' checked':''}>完整教材</label><label class="course-check"><input type="radio" name="course-scope" value="selected"${!state.includeFullText?' checked':''}${!state.outline.length?' disabled':''}>只生成勾选的小节</label></fieldset><div class="hint">选择父小节会同时勾选全部子小节；取消任一子小节后，父级会变为半选。</div>${scopeSummary()}${isWordSource()?'<div class="hint word-authoring-input-note">确认后，DSH 将直接依据 Word 和 v12 规则制作教案、配套网页与实验，再进行质量审核和必要修订。</div>':estimateView()}${directoryEditNotice()}${!state.includeFullText?btn('清空勾选','scope-clear'):''}${directoryEditBanner()}<div class="source-outline">${state.outline.length?state.outline.map((item,index)=>`<div class="outline-row${state.includeFullText||item.selected||item.indeterminate?' selected':''}${item.added?' teacher-added':''}${outlineHidden(index)?' outline-hidden':''}" style="padding-left:${Math.min(40,Number(item.level)*14)}px">${outlineHasChildren(index)?`<button type="button" class="outline-toggle" data-course-action="dir-collapse~${esc(item.id)}" aria-label="${state.outlineCollapsed[item.id]?'展开子小节':'收起子小节'}" aria-expanded="${!state.outlineCollapsed[item.id]}">${state.outlineCollapsed[item.id]?'▸':'▾'}</button>`:'<span class="outline-toggle placeholder" aria-hidden="true"></span>'}<span class="course-check"><input type="checkbox" data-outline-index="${index}" aria-label="选择 ${esc(item.title)}" aria-checked="${state.includeFullText||item.selected?'true':item.indeterminate?'mixed':'false'}"${state.includeFullText||item.selected?' checked':''}${state.includeFullText?' disabled':''}></span><input class="outline-rename" data-dir-rename="${esc(item.id)}" value="${esc(item.title)}" maxlength="200" aria-label="小节标题 ${index+1}"><span class="muted outline-meta">${esc(outlineSourceLabel(item))}</span><span class="outline-tools"><button type="button" class="btn small" data-course-action="dir-level~${esc(item.id)}~-1" title="提升一级" aria-label="提升一级">↑</button><button type="button" class="btn small" data-course-action="dir-level~${esc(item.id)}~1" title="降低一级" aria-label="降低一级">↓</button>${item.added?'':`<button type="button" class="btn small" data-course-action="dir-add~${esc(item.id)}" title="新增子小节" aria-label="新增子小节">＋</button>`}<button type="button" class="btn small" data-course-action="dir-delete~${esc(item.id)}" title="删除小节" aria-label="删除小节">✕</button></span></div>`).join(''):'<p class="muted">未识别到标题，将按全文段落生成。</p>'}</div></div></section><aside class="panel"><div class="panel-heading"><h2>课程信息</h2></div><div class="panel-body import-form"><label>课程名称<input id="flow-course-title" value="${esc(state.courseTitle)}" maxlength="200"></label><label>章标题<input id="flow-chapter-title" value="${esc(state.chapterTitle)}" maxlength="200"></label>${isWordSource()?`<label>教学对象<select id="flow-audience">${['本科生 · 入门','本科生 · 进阶','研究生'].map(value=>`<option${state.audience===value?' selected':''}>${value}</option>`).join('')}</select></label>`:''}${presetField()}<label>学习目标<textarea id="outline-objectives" rows="6">${esc(state.learningObjectives.join('\n'))}</textarea></label>${isWordSource()?'':`<details><summary>开发验收选项</summary><label class="course-check"><input id="dry-run" type="checkbox" ${state.dryRun?'checked':''}>本地结构验证（不调用模型）</label><p class="muted">此选项只检查流程与格式，产物不代表模型生成效果。</p></details>`}</div></aside></div><div class="actions-bottom"><span class="note-inline">${isWordSource()?'确认后固定范围，由 DSH 制作并审核。':'确认后固定范围；先转换教材格式，再自动生成交互与测验。'}</span>${btn(isWordSource()?(state.includeFullText?'确认全文并制作教案':'确认所选小节并制作教案'):(state.includeFullText?'确认全文并转换、生成':'确认所选小节并转换、生成'),'confirm',true)}</div>`;
+    return head('确认章节与教学结构',state.fileName,btn('导入另一份教材','new'))+steps(0)+warningView(isWordSource())+ocrPagesView()+`<div class="outline-grid"><section class="panel"><div class="panel-heading"><h2>解析出的目录</h2><span class="tag">${state.outline.length} 个节点</span><span class="grow"></span><button type="button" class="btn small" data-course-action="dir-expand-all">全部展开</button><button type="button" class="btn small" data-course-action="dir-collapse-all">全部收起</button></div><div class="panel-body"><fieldset class="course-scope"><legend>本次生成范围</legend><label class="course-check"><input type="radio" name="course-scope" value="all"${state.includeFullText?' checked':''}>完整教材</label><label class="course-check"><input type="radio" name="course-scope" value="selected"${!state.includeFullText?' checked':''}${!state.outline.length?' disabled':''}>只生成勾选的小节</label></fieldset>${isWordSource()?wordScopePreview():scopeSummary()+estimateView()}${directoryEditNotice()}${!state.includeFullText?btn('清空勾选','scope-clear'):''}${directoryEditBanner()}<div class="source-outline">${state.outline.length?state.outline.map((item,index)=>`<div class="outline-row${state.includeFullText||item.selected||item.indeterminate?' selected':''}${item.added?' teacher-added':''}${outlineHidden(index)?' outline-hidden':''}" style="padding-left:${Math.min(40,Number(item.level)*14)}px">${outlineHasChildren(index)?`<button type="button" class="outline-toggle" data-course-action="dir-collapse~${esc(item.id)}" aria-label="${state.outlineCollapsed[item.id]?'展开子小节':'收起子小节'}" aria-expanded="${!state.outlineCollapsed[item.id]}">${state.outlineCollapsed[item.id]?'▸':'▾'}</button>`:'<span class="outline-toggle placeholder" aria-hidden="true"></span>'}<span class="course-check"><input type="checkbox" data-outline-index="${index}" aria-label="选择 ${esc(item.title)}" aria-checked="${state.includeFullText||item.selected?'true':item.indeterminate?'mixed':'false'}"${state.includeFullText||item.selected?' checked':''}${state.includeFullText?' disabled':''}></span><input class="outline-rename" data-dir-rename="${esc(item.id)}" value="${esc(item.title)}" maxlength="200" aria-label="小节标题 ${index+1}"><span class="muted outline-meta">${esc(outlineSourceLabel(item))}</span><span class="outline-tools"><button type="button" class="btn small" data-course-action="dir-level~${esc(item.id)}~-1" title="提升一级" aria-label="提升一级">↑</button><button type="button" class="btn small" data-course-action="dir-level~${esc(item.id)}~1" title="降低一级" aria-label="降低一级">↓</button>${item.added?'':`<button type="button" class="btn small" data-course-action="dir-add~${esc(item.id)}" title="新增子小节" aria-label="新增子小节">＋</button>`}<button type="button" class="btn small" data-course-action="dir-delete~${esc(item.id)}" title="删除小节" aria-label="删除小节">✕</button></span></div>`).join(''):'<p class="muted">未识别到标题，将按全文段落生成。</p>'}</div></div></section><aside class="panel"><div class="panel-heading"><h2>课程信息</h2></div><div class="panel-body import-form"><label>课程名称<input id="flow-course-title" value="${esc(state.courseTitle)}" maxlength="200"></label><label>章标题<input id="flow-chapter-title" value="${esc(state.chapterTitle)}" maxlength="200"></label>${isWordSource()?`<label>教学对象<select id="flow-audience">${['本科生 · 入门','本科生 · 进阶','研究生'].map(value=>`<option${state.audience===value?' selected':''}>${value}</option>`).join('')}</select></label>`:''}${presetField()}<label>学习目标<textarea id="outline-objectives" rows="6">${esc(state.learningObjectives.join('\n'))}</textarea></label>${isWordSource()?'':`<details><summary>开发验收选项</summary><label class="course-check"><input id="dry-run" type="checkbox" ${state.dryRun?'checked':''}>本地结构验证（不调用模型）</label><p class="muted">此选项只检查流程与格式，产物不代表模型生成效果。</p></details>`}</div></aside></div><div class="actions-bottom"><span class="note-inline">${isWordSource()?'确认后固定范围，由 DSH 制作并审核。':'确认后固定范围；先转换教材格式，再自动生成交互与测验。'}</span>${btn(isWordSource()?(state.includeFullText?'确认全文并制作教案':'确认所选小节并制作教案'):(state.includeFullText?'确认全文并转换、生成':'确认所选小节并转换、生成'),'confirm',true)}</div>`;
   }
   // 只讲**产品语言**：教师不需要看到底层模型名（那是运维配置，落在任务证据里）。
   // 用户明确问过"怎么还有 gpt？" —— 界面就不该出现模型名。
@@ -748,7 +774,7 @@ function outlinePage(){
     const versions=state.versions;
     if(!versions.length)return '';
     return `<section class="panel version-history"><div class="panel-heading"><h2>发布历史</h2><span class="tag">${versions.length} 个版本</span></div><div class="panel-body">
-      <ol class="version-list">${versions.map(item=>`<li class="version-row${item.current?' current':''}"><div><strong>${esc(String(item.version||'').slice(0,12))}</strong><small>${esc(String(item.created_at||'').replace('T',' ').slice(0,19))} · ${Number(item.sections)||0} 个章节${item.restored_from?` · 回滚自 ${esc(String(item.restored_from).slice(0,12))}`:''}</small></div>${item.current?'<span class="tag">当前</span>':btn('回滚到此版本',`rollback~${item.version}`)}</li>`).join('')}</ol>
+      <ol class="version-list">${versions.map(item=>`<li class="version-row${item.current?' current':''}"><div><strong>${esc(String(item.version||'').slice(0,12))}</strong><small>${esc(formatMinuteTime(item.created_at))} · ${Number(item.sections)||0} 个章节${item.restored_from?` · 回滚自 ${esc(String(item.restored_from).slice(0,12))}`:''}</small></div>${item.current?'<span class="tag">当前</span>':btn('回滚到此版本',`rollback~${item.version}`)}</li>`).join('')}</ol>
       <p class="muted">回滚会生成一个<strong>新的</strong>发布版本，内容等于所选历史版本；历史记录不会被删除，随时可以再回滚回去。</p>
     </div></section>`;
   }
@@ -779,7 +805,7 @@ function outlinePage(){
     if(!state.blocks.length)return head('预览与发布','先导入教材并生成课程草稿。')+`<section class="panel empty-state"><h3>尚无可预览的课程草稿</h3>${btn('前往教材导入','import')}</section>`+sourceList();
     const available=typeof classrooms==='function'?classrooms():[],publication=state.publication;
     const classOptions=available.length?available.map(item=>`<label class="course-check publish-class"><input type="checkbox" data-publish-classroom value="${esc(item.id)}"${state.releaseClassroomIds.includes(item.id)?' checked':''}><span><strong>${esc(item.name)}</strong><small>${esc(item.term||'未设置学期')} · ${item.members} 名学生</small></span></label>`).join(''):'<p class="muted">尚未创建班级。可先发布为公开课程，或到班级管理创建班级。</p>';
-    const publicationView=publication?`<div class="publication-result"><span class="tag">${publication.status==='published'?'已发布':'已撤回'}</span><div><strong>${esc(publication.title||state.chapterTitle)}</strong><p>${publication.sections} 个学生端章节 · 版本 ${esc(shortRevision(publication.version))}</p></div></div>${publication.status==='published'&&publication.interactive_ready===false?'<p class="course-warnings">当前学生课件是旧发布版本。请点击“更新发布版本”，将完整公式、习题和互动内容同步给学生。</p>':''}`:'<p class="muted">尚未发布。发布后，符合公开或班级授权的学生会在课程列表中看到。</p>';
+    const publicationView=publication?`<div class="publication-result"><span class="tag">${publication.status==='published'?'已发布':'已撤回'}</span><div><strong>${esc(publication.title||state.chapterTitle)}</strong><p>${publication.sections} 个学生端章节 · 版本 ${esc(shortRevision(publication.version))}${publication.updated_at?` · 发布时间 ${esc(formatMinuteTime(publication.updated_at))}`:''}</p></div></div>${publication.status==='published'&&publication.interactive_ready===false?'<p class="course-warnings">当前学生课件是旧发布版本。请点击“更新发布版本”，将完整公式、习题和互动内容同步给学生。</p>':''}`:'<p class="muted">尚未发布。发布后，符合公开或班级授权的学生会在课程列表中看到。</p>';
     const publicationAction=publication?.status==='published'?'更新发布版本':'发布课程';
     return head('预览与发布',state.chapterTitle||state.fileName,'<span class="page-head-role">学生端验收 · 生成发布版本</span>'+btn('返回智慧讲解','go-narration')+btn('返回课程编辑','editor')+btn('打开学生视角','preview')+moreMenu(btn('导出学生版 HTML（含讲解）','export-student')+btn('导出教师存档版 HTML','export-archive')))+steps(4)+`<div class="workflow-note review-note"><strong>这里负责决定学生看到什么</strong><span>先检查学生视角预览，再选择公开或班级范围。每次发布都会生成不可变版本；已有发布课程要同步最新修改时，点击下方“更新发布版本”。</span></div>${narrationSummary()}`+warningView()+acceptancePanel()+reviewBlockersPanel()+versionsPanel()+`<section class="panel review-summary"><div class="panel-body"><div class="review-summary-heading"><div><span class="eyebrow">READY TO RELEASE</span><h2>${esc(state.chapterTitle||'当前课程草稿')}</h2></div><span class="review-summary-status">${publication?.status==='published'?'已有学生端版本':'尚未发布'}</span></div><div class="review-summary-facts"><span><strong>${state.blocks.length}</strong>正文内容块</span><span><strong>${state.resources.length}</strong>课程资源</span><span><strong>${publication?.sections||'—'}</strong>已发布章节</span></div><div class="version-row"><span>当前编辑版本</span><strong>${esc(shortRevision(state.headRevisionId||'初始草稿'))}</strong></div><p>${state.dirty?'有未保存修改，点击发布时会先保存。':'当前显示服务器已保存版本。'}</p><p class="muted">${state.reviewDraftJobId?'本草稿尚未通过模型审核，请按审核意见继续修订。 ':''}习题会统一放在学生端正文最后，并按小节顺序排列。</p><div class="row review-secondary-actions">${state.wordSite?btn('查看制作成果','editor'):btn('导出已保存 QMD','download')}${publication||state.wordSite?'':btn('继续编辑','editor')}</div></div></section><section class="panel publication-panel"><div class="panel-heading"><div><h2>${publication?.status==='published'?'发布版本管理':'发布到学生端'}</h2><p>${publication?.status==='published'?'当前已有学生端版本；更新后学生需从课程列表重新进入。':'选择学生可见范围，发布后符合授权的学生会在课程列表中看到。'}</p></div></div><div class="panel-body"><fieldset class="publish-audiences"><legend>发布范围</legend><label class="course-check publish-class"><input id="publish-public" type="checkbox"${state.releasePublic?' checked':''}><span><strong>公开课程</strong><small>所有已登录学生都可以在课程广场看到</small></span></label>${classOptions}</fieldset>${publicationView}<div class="row publication-actions"><span class="publication-action-hint">${publication?.status==='published'?'这就是你要找的更新入口：点击右侧按钮生成新学生端版本。':'发布后，按钮会变为“更新发布版本”。'}</span>${btn(publicationAction,'publish',true)}</div></div></section>`;
   }
@@ -1267,11 +1293,11 @@ function render(){
       const warnings=Array.isArray(item.warnings)?item.warnings.length:0;
       const generated=Boolean(item.head_revision_id);
       const status=generated?'已生成课件':(item.status==='parsed'?'已解析，待确认范围':'处理中');
-      const when=item.parsed_at?String(item.parsed_at).replace('T',' ').slice(0,16):'—';
+      const when=formatMinuteTime(item.created_at||item.parsed_at);
       const title=item.chapter_title||item.filename||'未命名素材';
       return `<article class="material-row" data-material="${id}">
         <div class="between"><strong>${esc(title)}</strong><span class="badge">${esc(status)}</span></div>
-        <p class="muted">文件：${esc(item.filename||'—')} · 解析于 ${esc(when)} · 解析提示 ${warnings} 条${item.resource_warnings&&item.resource_warnings.length?` · 资源提示 ${item.resource_warnings.length} 条`:''}</p>
+        <p class="muted">文件：${esc(item.filename||'—')} · 制作时间 ${esc(when)} · 解析提示 ${warnings} 条${item.resource_warnings&&item.resource_warnings.length?` · 资源提示 ${item.resource_warnings.length} 条`:''}</p>
         <p class="row"><button class="btn" data-source-id="${id}">打开继续编辑</button>${btn('删除课件','delete-source~'+(item.source_document_id||''))}</p>
       </article>`;
     }).join('');
@@ -1684,7 +1710,7 @@ function render(){
     else if(action.startsWith('delete-source~'))confirmDeleteSource(action.slice('delete-source~'.length));
     else if(action==='go-review')await goToReview();
     else if(action==='go-narration')await goToNarration();
-    else if(action==='scope-clear'){capture();restoreScope([]);remember();render();}
+    else if(action==='scope-clear'){capture();restoreScope([]);invalidateEstimate();remember();render();}
     else if(action.startsWith('dir-'))await directoryAction(action);
     else if(action.startsWith('table-'))await tableAction(action);
     else if(action.startsWith('param-row-'))paramAction(action);
@@ -1795,7 +1821,7 @@ function render(){
     content.querySelectorAll('[data-qmd-index],#editor-goals,#editor-chapter-title').forEach(input=>input.addEventListener('input',()=>{markDirty();capture();}));
     content.querySelectorAll('[name="course-scope"],[data-outline-index],#dry-run').forEach(input=>{
       if(input.dataset.outlineIndex!==undefined)input.indeterminate=!state.includeFullText&&Boolean(state.outline[Number(input.dataset.outlineIndex)]?.indeterminate);
-      input.addEventListener('change',()=>{capture();if(input.dataset.outlineIndex!==undefined)selectOutlineNode(Number(input.dataset.outlineIndex),input.checked);remember();render();});
+      input.addEventListener('change',()=>{capture();if(input.dataset.outlineIndex!==undefined)selectOutlineNode(Number(input.dataset.outlineIndex),input.checked);invalidateEstimate();remember();render();});
     });
     content.querySelectorAll('[data-dir-rename]').forEach(input=>input.addEventListener('change',()=>applyRename(input.dataset.dirRename,input.value)));
     content.querySelectorAll('[data-table-cell]').forEach(input=>input.addEventListener('change',()=>applyTableCell(input.dataset.tableCell,input.value)));
@@ -1815,7 +1841,17 @@ function render(){
     mountFormulaPreviews();
     content.querySelectorAll('[data-editor-jump]').forEach(button=>button.onclick=()=>content.querySelector('#edit-block-'+button.dataset.editorJump)?.scrollIntoView({block:'start'}));
     content.querySelectorAll('[data-edit-resource]').forEach(button=>button.onclick=()=>editResource(Number(button.dataset.editResource)));
-    content.querySelectorAll('[data-source-id]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{capture();if(state.dirty)await save();await resume(button.dataset.sourceId);if(state.wordAuthoringActive||state.blocks.length){activePage='editor';location.hash='editor';render();}}catch(error){notify(error.message,true);}finally{button.disabled=false;}});
+    content.querySelectorAll('[data-source-id]').forEach(button=>button.onclick=async()=>{
+      button.disabled=true;
+      try{
+        capture();if(state.dirty)await save();
+        const sourceId=button.dataset.sourceId;
+        await resume(sourceId);
+        if(state.sourceDocumentId!==sourceId||!activePage)return;
+        activePage=state.wordAuthoringActive||state.blocks.length?'editor':'upload';
+        location.hash=activePage;render();
+      }catch(error){notify(error.message,true);}finally{button.disabled=false;}
+    });
   }
   window.addEventListener('beforeunload',event=>{capture();if(state.dirty||directoryEditPending()){event.preventDefault();event.returnValue='';}});
   dialog.addEventListener('close',()=>{previewCleanup?.();previewCleanup=null;dialog.classList.remove('course-dialog','course-preview-dialog','generation-success-dialog');queueMicrotask(showCompletion);});
@@ -1858,7 +1894,10 @@ function render(){
         }
         activePage='editor';location.hash='editor';render();wordAuthoring.refresh();return;
       }
-      if(state.blocks.length){activePage=page;if(location.hash!=='#'+page)location.hash=page;render();if(page==='review')loadNarrationInfo();}
+      if(state.sourceDocumentId!==sourceId)return;
+      activePage=state.blocks.length?page:'upload';
+      if(location.hash!=='#'+activePage)location.hash=activePage;
+      render();if(activePage==='review')loadNarrationInfo();
     },
     async restore(){if(restoring)return;restoring=true;try{await Promise.all([checkCapabilities(),listSources()]);let record;try{record=JSON.parse(sessionStorage.getItem(storageKey())||'null');}catch{}if(record?.sourceId)await resume(record.sourceId,{...record,page:['#review','#studio'].includes(location.hash)?location.hash.slice(1):record.page});}catch(error){if(error.status!==404)notify('先前教材未恢复：'+error.message,true);}finally{restoring=false;}}
   };

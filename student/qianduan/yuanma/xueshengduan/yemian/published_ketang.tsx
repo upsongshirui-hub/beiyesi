@@ -1,6 +1,8 @@
+import { formatMinuteTime } from "@/gongxiang/jichu/shijian";
 import { Button } from "@/gongxiang/jichu/anniu";
 import { ErrorView } from "@/gongxiang/jichu/fankui";
 import { api } from "@/gongxiang/jiekou/qingqiu";
+import { readHash } from "@/gongxiang/jiekou/dizhi";
 import type { Lesson } from "@/gongxiang/kecheng/xieyi";
 import { useResumeSave } from "@/xueshengduan/shuju/weizhi";
 import type { useLesson } from "@/xueshengduan/shuju/kecheng";
@@ -29,6 +31,8 @@ export default function PublishedClassroom({ lesson, context }: {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const first = lesson.sections[0];
+  const fromGraph = readHash(window.location.hash);
+  const entryBlock = lesson.sections.flatMap(section => section.blocks).find(block => block.id === fromGraph)?.id;
   const lessonReading = useLessonReading({
     frame,
     resolve: (readerId) => {
@@ -79,7 +83,7 @@ export default function PublishedClassroom({ lesson, context }: {
       if (event.data.type === "ready") sendLesson();
       if (event.data.type === "mounted") {
         mounted.current = true;
-        const resume = resumeSave.restoredResume || progress.data?.resume || first.blocks[0].id;
+        const resume = entryBlock || resumeSave.restoredResume || progress.data?.resume || first.blocks[0].id;
         jump(resume);
       }
       if (event.data.type === "position" && mounted.current && typeof event.data.anchor === "string") {
@@ -89,15 +93,15 @@ export default function PublishedClassroom({ lesson, context }: {
     };
     window.addEventListener("message", handle);
     return () => window.removeEventListener("message", handle);
-  }, [lesson, scene, progress.data?.resume, resumeSave.restoredResume]);
+  }, [lesson, scene, progress.data?.resume, resumeSave.restoredResume, entryBlock]);
 
   useEffect(() => {
     if (!progress.isSuccess) return;
-    const candidate = resumeSave.restoredResume || progress.data?.resume;
+    const candidate = entryBlock || resumeSave.restoredResume || progress.data?.resume;
     const initial = lesson.sections.flatMap(section => section.blocks).find(block => block.id === candidate)?.id || first.blocks[0].id;
     state.setLesson(JSON.stringify([...key, lesson.version]), initial);
     if (mounted.current) jump(initial);
-  }, [progress.isSuccess, progress.data?.resume, lesson.version]);
+  }, [progress.isSuccess, progress.data?.resume, lesson.version, entryBlock]);
 
   useEffect(() => () => useClassroom.getState().leave(), []);
 
@@ -123,7 +127,13 @@ export default function PublishedClassroom({ lesson, context }: {
   return <div className="published-classroom aiz-classroom" style={{ "--tutor-width": `${tutorWidth.value}px` } as CSSProperties}>
     <div className="published-classroom-bar">
       <Link to={`/kecheng/${encodeURIComponent(lesson.course.id)}?scene=${encodeURIComponent(scene)}`} className="fanhu-lianjie"><ArrowLeft size={16} />课程概览</Link>
+      <Link className="fanhu-lianjie" to={context.link("tupu") + "&anchor=" + encodeURIComponent(state.current || current.blocks[0]?.id || "")}>本节知识图谱</Link>
       <strong title={lesson.course.title}>{lesson.course.title}</strong>
+      {formatMinuteTime(lesson.course.publishedAt) && (
+        <span className="published-reading-time">
+          发布于 {formatMinuteTime(lesson.course.publishedAt)}
+        </span>
+      )}
       <span className="published-reading-location">{current.title}</span>
       <span className="published-reading-count">{progress.data?.completed.length || 0} / {lesson.sections.length} 节已读</span>
       <Button size="sm" variant="outline" disabled={saving || !progress.isSuccess || progress.data?.completed.includes(current.id)} onClick={() => void markRead()}>

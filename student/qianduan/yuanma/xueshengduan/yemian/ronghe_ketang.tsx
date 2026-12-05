@@ -30,6 +30,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Headphones,
@@ -89,6 +90,7 @@ function ClassroomContent({
   const tutorWidth = useAiWidth();
   const narration = useNarration(lesson, environment);
   const [videoError, setVideoError] = useState(false);
+  const [readingCollapsed, setReadingCollapsed] = useState(false);
   const initialized = useRef(false),
     manualScroll = useRef(false),
     lastHash = useRef(""),
@@ -235,6 +237,7 @@ function ClassroomContent({
           <ArrowLeft size={15} />
           课程概览
         </Link>
+        <Link className="fanhu-lianjie" to={link("tupu") + "&anchor=" + encodeURIComponent(state.current || "")}>本节知识图谱</Link>
         <div className="mulu-fengmian">
           <CourseArt kind={lesson.course.cover} />
           <h2>{lesson.course.subject}</h2>
@@ -412,66 +415,90 @@ function ClassroomContent({
           onCitation={jump}
         />
       </Suspense>
-      <div className={cn("langdu-tiao", state.assistant && "cebian-dakai")}>
-        <Button
-          variant={state.playing ? "secondary" : "default"}
-          size="icon"
-          disabled={state.blockers.length > 0 || !narration.blocks.length}
-          onClick={() =>
-            state.playing ? state.pause("已暂停朗读") : state.resume()
-          }
-          aria-label={state.playing ? "暂停教材朗读" : "开始教材朗读"}
+      {readingCollapsed ? (
+        <button
+          type="button"
+          className={cn("langdu-fubiao", state.playing && "is-playing")}
+          onClick={() => setReadingCollapsed(false)}
+          aria-label="展开教材朗读浮窗"
+          title={state.playing ? "正在朗读，点击展开朗读条" : "展开教材朗读条"}
         >
-          {state.playing ? <Pause /> : <Play />}
-        </Button>
-        <div className="langdu-zhuangtai">
-          <strong>
-            <Headphones size={14} />
-            {state.playing ? "正在朗读：" : "教材朗读 · "}
-            {currentSection.title}
-          </strong>
-          <small>
-            {state.playing ? "跟随已发布文字讲解" : state.pausedReason}
-          </small>
-        </div>
-        <div className="langdu-duanluo">
+          <Headphones size={20} />
+          {state.playing && <span className="langdu-fubiao-bo" aria-hidden="true" />}
+        </button>
+      ) : (
+        <div className={cn("langdu-tiao", state.assistant && "cebian-dakai")}>
+          <Button
+            variant={state.playing ? "secondary" : "default"}
+            size="icon"
+            disabled={state.blockers.length > 0 || !narration.blocks.length}
+            onClick={() =>
+              state.playing ? state.pause("已暂停朗读") : state.resume()
+            }
+            aria-label={state.playing ? "暂停教材朗读" : "开始教材朗读"}
+          >
+            {state.playing ? <Pause /> : <Play />}
+          </Button>
+          <div className="langdu-zhuangtai">
+            <strong>
+              <Headphones size={14} />
+              {state.playing ? "正在朗读：" : "教材朗读 · "}
+              {currentSection.title}
+            </strong>
+            <small>
+              {state.playing ? "跟随已发布文字讲解" : state.pausedReason}
+            </small>
+          </div>
+          <div className="langdu-duanluo">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="上一段"
+              disabled={narration.index === 0}
+              onClick={() => jump(narration.blocks[narration.index - 1].id)}
+            >
+              <ChevronLeft />
+            </Button>
+            <span>
+              段落 {narration.index + 1} / {narration.blocks.length}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="下一段"
+              disabled={narration.index === narration.blocks.length - 1}
+              onClick={() => jump(narration.blocks[narration.index + 1].id)}
+            >
+              <ChevronRight />
+            </Button>
+          </div>
+          <label className="yusu">
+            <Volume2 size={16} />
+            <select
+              aria-label="朗读语速"
+              value={state.rate}
+              onChange={(e) => state.setRate(+e.target.value)}
+            >
+              {[0.75, 1, 1.25, 1.5].map((r) => (
+                <option key={r} value={r}>
+                  {r}×
+                </option>
+              ))}
+            </select>
+          </label>
           <Button
             variant="ghost"
-            size="icon-sm"
-            aria-label="上一段"
-            disabled={narration.index === 0}
-            onClick={() => jump(narration.blocks[narration.index - 1].id)}
+            size="sm"
+            className="langdu-shouqi"
+            onClick={() => setReadingCollapsed(true)}
+            aria-label="收起朗读浮窗"
+            title="收起为圆形浮标"
           >
-            <ChevronLeft />
-          </Button>
-          <span>
-            段落 {narration.index + 1} / {narration.blocks.length}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="下一段"
-            disabled={narration.index === narration.blocks.length - 1}
-            onClick={() => jump(narration.blocks[narration.index + 1].id)}
-          >
-            <ChevronRight />
+            <ChevronDown size={15} />
+            <span>收起</span>
           </Button>
         </div>
-        <label className="yusu">
-          <Volume2 size={16} />
-          <select
-            aria-label="朗读语速"
-            value={state.rate}
-            onChange={(e) => state.setRate(+e.target.value)}
-          >
-            {[0.75, 1, 1.25, 1.5].map((r) => (
-              <option key={r} value={r}>
-                {r}×
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      )}
       <Dialog
         open={!!state.video}
         onOpenChange={(open) => {

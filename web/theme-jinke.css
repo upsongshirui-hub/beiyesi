@@ -298,6 +298,13 @@ dialog::backdrop{background:rgba(20,32,27,.42);backdrop-filter:blur(3px)}
 .auth-note{font-size:10.5px;color:var(--faint);line-height:1.7;margin-top:9px}
 .auth-footer{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.04em}
 .auth-page .notice{margin-bottom:10px;font-size:11.5px;padding:8px 10px}
+.auth-back{position:fixed;top:20px;left:24px;z-index:20;display:inline-flex;align-items:center;gap:6px;
+  padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.88);border:1px solid var(--line);
+  color:var(--ink);font-size:12.5px;font-weight:500;text-decoration:none;box-shadow:var(--shadow-card);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:background .15s,border-color .15s,color .15s}
+.auth-back:hover{background:var(--white);border-color:var(--green);color:var(--green)}
+.auth-back:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 
 @media (max-width:1180px){
   .auth-split{grid-template-columns:minmax(0,1fr) 396px minmax(0,1fr)}
@@ -307,7 +314,8 @@ dialog::backdrop{background:rgba(20,32,27,.42);backdrop-filter:blur(3px)}
 @media (max-width:980px){
   .auth-split{grid-template-columns:1fr;background:var(--paper)}
   .auth-stage{display:none}
-  .auth-mid{min-height:100vh;padding:36px 20px}
+  .auth-back{top:14px;left:16px;padding:7px 12px;font-size:12px}
+  .auth-mid{min-height:100vh;padding:68px 20px 36px}
   .auth-card{max-width:400px}
 }
 @media (max-width:520px){

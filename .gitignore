@@ -1,71 +1,49 @@
-.venv/
-**/__pycache__/
-.pytest_cache/
-*.pyc
-.env
+# Runtime data & secrets (never commit)
 backend/data/
-backend/*.db*
-*.db
-*.db-shm
-*.db-wal
-backend/*.egg-info/
-student/**/node_modules/
-student/qianduan/dist/
-student/yunxing_zhuangtai.json
-artifacts/
-*.log
-# Generated build output from the original student demo
-student/qianduan/chanwu/
-# Local environment overrides
+.env
 .env.*
-!.env.example
-# ������������ʱĿ¼���������߲��䣩
-release/
-.pnpm-store/
-student/qianduan/.startup-build-*/
-# pytest basetemp������ tempfile.gettempdir() ����˵��ֿ��Ŀ¼
-pytest-of-*/
-# ���� ffmpeg �������� npm ���棨�������ڰ�װ������ֿ��ύ��
-.tools/
-.npm-cache/
-# OCR spike �ĺϳ�ҳ�������tools/mcp/make_synthetic_page.py ���ؽ���������⡣
-tools/mcp/synthetic-page.png
-tools/mcp/synthetic-page.pdf
-# ��������ʱ������������ֿ�����ӣ��� tools/provision_tools_runtime.py ���ɣ�
-node_modules/
-artifacts/tools-runtime/
-tmp*/
-# Pyodide 运行时由 tools/vendor_pyodide.py 拉到站内（几十 MB，不进版本库）
-web/vendor/pyodide/
-# Playwright 的临时目录（沙箱不允许写系统 TEMP）
-artifacts/pw-temp/
-artifacts/ui-walkthrough/
-deploy/server.env
-deploy/config/
-# 迭代期临时目录（截图/调试脚本）
-.tmp/
-# Local verification evidence and sensitive delivery material
-outputs/
-verification-artifacts/
-docs/交付验收-*/
+*.db
 *.sqlite
 *.sqlite3
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.backup-*/
+
+# Local data, unverified fixtures, and generated release assets
+!.env.example
+*.db-*
 *.sqlite-*
-*.pem
+*.sqlite3-*
+*.dump
+*.bak
 *.key
-# Failed dependency copies, old builds and private CLI configuration
-**/node_modules.*/
-**/dist.pre-*/
+*.pem
+*.pfx
+/output/
+/artifacts/
+/qa_tmp/
+/backend/evaluation/
+/student/qianduan/dist/
+
+# Private configuration and runtime caches
+/deploy/server.env
+/deploy/config/
 .dsh/
 .bailian/
-**/credentials.json
-**/credentials.yaml
-**/.credentials.yaml
-.test-tmp/
-.acl-recovery/
-*.db-journal
-*.sqlite3-*
-*.p12
-*.pfx
-*.jks
-*.keystore
+credentials.json
+credentials.yaml
+.credentials.yaml
+test-identities.json
+*.log
+/student/qianduan/.prebuilt-build.json
+/xiaozhen/data/*
+!/xiaozhen/data/npcs.json
+/xiaozhen/frontend/static/assets/ground/
+/xiaozhen/frontend/static/assets/sprites/
+/xiaozhen/frontend/static/assets/chars/
+/xiaozhen/frontend/static/assets/ui/

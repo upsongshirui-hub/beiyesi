@@ -10,7 +10,26 @@
 - 展示三阶段、服务器提供的一位小数进度、真实活动和用量。
 - 生成中暂停；暂停后继续；失败后重试；通过后按教师要求修订复核。
 - 成功状态显示“预览配套网页”“下载完整资源包”和讲解演示入口；未完成时保留原任务控制。
+- 后端使用 v2 执行请求显式传递任务身份及 `efficient-v1`，数据库模式不依赖任务目录中的 `job.json` 选择运行器。身份与工作区不匹配或协议不完整时明确拒绝，不静默回退 Windows 专用旧路径；未携带显式身份的旧协议保持兼容。
+- 制作和审核以已确认的 `selected_blocks` 为范围，原 Word 全文只用于核对选区来源、公式和图片。任务公开视图及 context 保存同源范围摘要；摘要作为派生显示信息，不改变未修改输入的旧任务哈希。
+- 打开旧课件、读取未完成任务、已有网页预览和资源包不重新执行新范围门禁；冻结内容、检查点和原状态保持。新生成与重试仍严格检查范围，不借读取兼容绕过提交校验。
 - 制作前读取 `/api/v1/word-authoring/capabilities`，逐项展示本地依赖缺项；提交接口也先检查，未就绪时返回 `503 WORD_RUNTIME_UNAVAILABLE`，不创建任务、工作区或模型调用。旧任务的查询、预览和资源包下载不检查当前供应商状态。
+
+## 耗时诊断与复用（2026-11-29）
+
+`tools/word_timing_report.py <任务工作区>` 只读拆分一个任务的启动/阶段交接、各阶段模型响应间隔与工具耗时（视觉、网页、依赖、渲染等），并标出对同一页面图片的重复视觉检查；没有工具记录的任务判为启动失败，不作耗时样本。数据库模式用 `--job-json` 提供导出的任务记录。服务器导出时需要：任务的 `created_at`/`updated_at`/`status`/`usage`/`revision_round`，以及工作区 `evidence/*/tools.jsonl`、`evidence/*/session.json`、`evidence/*/visual-inspection-*.json`。
+
+依据 10-21 真实任务（67.1 分钟，其中视觉逐页 24.4 分钟、一次修订复核 31.7 分钟），efficient 工具做了三处调整：`inspect_images` 每页固定基础排版问题，额外核对写在 `focus`，制作/审核/修订/复核之间同一页面字节复用真实观察；重新渲染后字节未变的页面把原观察重新绑定到新路径并记录 `reused_from`（后端仍逐页核对当前路径与哈希）；默认并行 4 页（`JINKE_WORD_VISION_CONCURRENCY` 可调 1–6）。`render_docx` 追加 `layout_check.py` 的几何测量：页面墨迹越出版心（容差 8pt）、表格声明宽度或单元格宽度合计超过版心（Word 会按单元格宽度撑开）、图片宽于版心；只作旁证，不改变审核判定。工具账本新增 `duration_ms` 与目标路径，便于下次导出分析。提示词补充放在 `word_runtime_efficient.mjs` 的执行适配中，不改 v12 文件，以免改变旧任务的 `context_sha256`。
+
+## 网页教学活动与自动走查（2026-11-29）
+
+针对历史 8.1 成品的问题（“先提交再揭示”的曲线在提交前已全部画出、反馈不随输入变化、双情景冲击总量不同不可比、重做不恢复基准），制作链路分三层调整，不改 v12 文件：
+
+- 活动设计：`word_runtime_efficient.mjs` 的执行适配用【网页教学活动】段替换原“交互模块成品基线”（后者把每个交互推向“滑块＋读数＋播放”）。要求先在 `analysis/interaction_design.md` 为每个候选活动写明易误解点、能区分两种解释的单一操作、学会的证据；按知识选择参数权衡/单步推进/先判断后揭示/双栏对照或保留静态图文，整节最多两三个。审核提示增加逐个活动核对“只改一个可比条件、反馈讲原因与适用条件、不把特定参数结论写成普遍规律”。
+- 交互实现：新 MCP 工具 `install_activity_kit` 把 `tools/dsh/word_authoring/site_kit/activity-kit.{js,css}` 复制到 `output/site/assets/`，提供先判断后揭示、单步推进、基准快照与重置、与 Python 逐位一致的可复现随机数（`with_python_rng` 返回 `rng_reference.py` 源码）。只管活动状态，计算与反馈由各页按教材写。标记契约为 `data-activity` + `data-role`（task/controls/prediction/commit/next/reset/evidence/step/play/back/feedback/history/legend）。
+- 审核漏检：`browser_check.py` 每次在新页面调用 `activity_audit.py`（AUDIT_VERSION=1）按契约走查：任务说明、反馈区、图例；先判断活动提交前证据隐藏、未判断不能提交、提交后证据出现且输入锁定；单步有状态变化；改动后重置回到加载时基准；390px 宽度不溢出、控件不出屏。errors 使 `check_site` 不通过；未声明 `data-activity` 的旧交互只给 warning。`evidence_reuse.mjs` 不复用没有当前版本 `activity_audit` 或其未通过的旧网页证据。
+
+自动走查只证明活动行为，不证明交互贴合教材或反馈讲对；后者仍由审核者阅读判断。真实 DSH 是否按新规则产出需要一次真实生成确认。单元：`efficient_tools.test.mjs` 新增“activity kit installs real assets and check_site walks every declared activity”；`evidence_reuse.test.mjs` 覆盖无走查/走查失败不复用。
 
 ## 用户入口和实际操作
 
@@ -21,10 +40,12 @@
 ## 文件和现有检查
 
 - `web/word-authoring.js`、`web/course-flow.js`、`web/word-authoring.css`。
+- 网页活动：`tools/dsh/word_authoring/site_kit/`、`activity_audit.py`（由 `browser_check.py` 调用）。
 - `backend/app/word_authoring.py`、`backend/app/word_progress.py`；DSH 适配在 `tools/dsh/word_authoring/`。
 - 本地依赖诊断：`backend/app/runtime_readiness.py`、`tools/check_runtime.py`、`backend/tests/test_runtime_readiness.py`。现有能力字段保留，新增 `prerequisites_ready`、`checks`、`assessment`、`network_verified: false` 和检查边界。
 - 单元：`tests/test_word_authoring_frontend.mjs`；DSH 目录内有关超时、检查点、共享资源和证据复用的 `.test.mjs`。
 - 接口：`backend/tests/test_word_authoring.py`、`test_word_progress.py`。
+- 数据库任务无 JSON 侧车的回归需从后端实际请求走到路由；纯函数通过或单独执行 LibreOffice helper 不能证明任务选中了正确运行器。路由测试与本地替代模型验证不证明生产环境已启用或真实 DSH 质量、耗时。
 
 ```powershell
 .venv\Scripts\python.exe tools\jinke_verify.py plan --feature word-authoring

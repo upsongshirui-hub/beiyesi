@@ -1,0 +1,5 @@
+# Runtime scientific dependencies required by Bayes Town (/xiaozhen) experiments
+numpy>=1.26
+scipy>=1.11
+pandas>=2.1
+scikit-learn>=1.4
