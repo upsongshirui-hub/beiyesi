@@ -7,7 +7,7 @@ export function createWorkspace(directory) {
   mkdirSync(join(root, 'output'), {recursive: true});
   const inside = (path, parent) => { const rel = relative(parent, path); return rel === '' || (!rel.startsWith('..' + sep) && rel !== '..' && !isAbsolute(rel)); };
   function pathFor(value, writing = false) {
-    if (typeof value !== 'string' || value.includes('\0') || isAbsolute(value)) throw Error('只允许工作区相对路径');
+    if (typeof value !== 'string' || value.includes('\0') || value.includes('\\') || isAbsolute(value)) throw Error('只允许使用 / 分隔的工作区相对路径');
     const target = resolve(root, value);
     const boundary = writing ? join(root, 'output') : root;
     if (!inside(target, boundary) || (!writing && !['input', 'output', 'evidence'].includes(relative(root, target).split(sep)[0]))) {

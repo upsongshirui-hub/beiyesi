@@ -59,22 +59,27 @@ jobs:
         run: |
           .venv/bin/python tools/jinke_verify.py doctor
           .venv/bin/python tools/jinke_verify.py run --feature deployment-readiness --feature generation-execution --feature database-portability --feature site-recovery --feature student-analytics --layer api --output artifacts/verification/linux-api
+      - name: Install locked student dependencies
+        working-directory: student/qianduan
+        run: pnpm install --frozen-lockfile
       - name: Verify generation and courseware controllers
         run: |
           .venv/bin/python tools/jinke_verify.py run --feature word-authoring --feature course-preview --feature narration-publication --feature student-analytics --layer unit --output artifacts/verification/controllers
       - name: Build student application from locked dependencies
         working-directory: student/qianduan
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm run build --manifest
+        run: pnpm run build --manifest
       - name: Check public source package boundary
         run: .venv/bin/python tools/package_source.py --output artifacts/verification/public-source.zip
-      - name: Show API failure summary
+      - name: Show isolated test failure summaries
         if: failure()
         run: |
-          log=artifacts/verification/linux-api/api-selected.log
-          if [ -f "$log" ]; then
-            sed -n '/short test summary info/,$p' "$log" | tail -n 50
+          api_log=artifacts/verification/linux-api/api-selected.log
+          unit_log=artifacts/verification/controllers/unit-selected.log
+          if [ -f "$api_log" ]; then
+            sed -n '/short test summary info/,$p' "$api_log" | tail -n 50
+          fi
+          if [ -f "$unit_log" ]; then
+            tail -n 50 "$unit_log"
           fi
       - name: Keep verification report
         if: always()

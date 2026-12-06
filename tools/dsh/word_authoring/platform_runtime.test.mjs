@@ -4,7 +4,8 @@ import {resolve} from 'node:path';
 import {wordPython,helperRuntimeEnvironment} from './platform_runtime.mjs';
 import {killProcessTree} from './process_tree.mjs';
 import {spawn} from 'node:child_process';
-import {existsSync,readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
+import {setTimeout as sleep} from 'node:timers/promises';
 
 test('Word helpers use an absolute configured interpreter, no cwd-dependent override',()=>{
   assert.equal(wordPython(resolve('fixture'),{},'linux'),resolve('fixture','.venv/bin/python'));
@@ -31,7 +32,15 @@ test('termination removes descendants even after their group leader exits',{skip
     parent.stdout.on('data',data=>{const match=String(data).match(/READY:(\d+)/);if(match){clearTimeout(timer);done(Number(match[1]));}});
   });
   await killProcessTree(parent,100);
-  await new Promise(done=>setTimeout(done,100));
   const status=`/proc/${descendant}/status`;
-  assert.ok(!existsSync(status)||/State:\s+Z/.test(readFileSync(status,'utf8')),'descendant still running');
+  for (let attempt=0;attempt<20;attempt++) {
+    try {
+      if (/State:\s+Z/.test(readFileSync(status,'utf8'))) return;
+    } catch (error) {
+      if (error.code==='ENOENT') return;
+      throw error;
+    }
+    await sleep(50);
+  }
+  assert.fail('descendant still running');
 });

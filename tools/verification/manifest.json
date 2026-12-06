@@ -27,6 +27,7 @@
       "title": "DSH 制作、审核、暂停与重试",
       "map": "docs/jinke-engineering/features/word-authoring.md",
       "paths": [
+        "docs/jinke-engineering/features/word-authoring.md",
         "web/word-authoring*",
         "web/course-flow.js",
         "backend/app/word_authoring.py",
