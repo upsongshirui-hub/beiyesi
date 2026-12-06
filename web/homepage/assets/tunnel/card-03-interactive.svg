@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" fill="none">
+  <defs>
+    <linearGradient id="bg-03" x1="0" y1="0" x2="1280" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DFF1E8"/>
+      <stop offset="55%" stop-color="#F7FBF8"/>
+      <stop offset="100%" stop-color="#E7F4EC"/>
+    </linearGradient>
+    <radialGradient id="glow-03" cx="68%" cy="34%" r="58%">
+      <stop offset="0%" stop-color="#B2DBC4" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#B2DBC4" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid-03" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="#173B30" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <filter id="card-shadow-03" x="-12%" y="-12%" width="124%" height="130%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#173B30" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="800" fill="url(#bg-03)"/>
+  <rect width="1280" height="800" fill="url(#glow-03)"/>
+  <rect width="1280" height="800" fill="url(#grid-03)"/>
+
+  <g filter="url(#card-shadow-03)">
+    <rect x="130" y="118" width="1020" height="564" rx="28" fill="#FFFFFF" stroke="#D3E5DA" stroke-width="1.5"/>
+    <rect x="130" y="118" width="1020" height="64" rx="28" fill="#F2F8F4"/>
+    <circle cx="174" cy="150" r="7" fill="#8CC0A4"/>
+    <circle cx="198" cy="150" r="7" fill="#B6DCC7"/>
+    <circle cx="222" cy="150" r="7" fill="#D5E8DD"/>
+    <text x="640" y="156" text-anchor="middle" fill="#3D5A4A" font-family="PingFang SC, sans-serif" font-size="15" font-weight="500">交互演示 · 贝叶斯后验分布实时推演沙盘</text>
+    <!-- Posterior distribution curves -->
+    <rect x="176" y="218" width="600" height="414" rx="20" fill="#F8FCF9" stroke="#DCEBE2"/>
+    <line x1="220" y1="576" x2="736" y2="576" stroke="#BFD6C8" stroke-width="1.5"/>
+    <line x1="220" y1="260" x2="220" y2="576" stroke="#BFD6C8" stroke-width="1.5"/>
+    <!-- Prior curve -->
+    <path d="M224 574 C290 572, 330 410, 410 410 C490 410, 530 572, 728 574" stroke="#8AB49E" stroke-width="3" stroke-dasharray="8 6"/>
+    <!-- Posterior filled curve -->
+    <path d="M224 574 C330 574, 415 560, 470 390 C505 282, 545 282, 580 390 C635 560, 685 574, 728 574 Z" fill="#B6DCC7" fill-opacity="0.45"/>
+    <path d="M224 574 C330 574, 415 560, 470 390 C505 282, 545 282, 580 390 C635 560, 685 574, 728 574" stroke="#173B30" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="525" cy="309" r="8" fill="#173B30" stroke="#FFFFFF" stroke-width="3"/>
+    <rect x="455" y="246" width="140" height="34" rx="17" fill="#173B30"/>
+    <text x="525" y="268" text-anchor="middle" fill="#FFFFFF" font-family="Helvetica Neue, sans-serif" font-size="14" font-weight="600">MAP = 0.684</text>
+    <!-- Right interactive sliders -->
+    <g transform="translate(808,218)">
+      <rect width="296" height="190" rx="20" fill="#F2F8F4" stroke="#D5E7DC"/>
+      <text x="26" y="44" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="17" font-weight="600">先验信念 α / β</text>
+      <rect x="26" y="72" width="244" height="8" rx="4" fill="#D5E6DC"/>
+      <rect x="26" y="72" width="162" height="8" rx="4" fill="#2B5A4A"/>
+      <circle cx="188" cy="76" r="11" fill="#173B30" stroke="#FFFFFF" stroke-width="3"/>
+      <text x="26" y="124" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="17" font-weight="600">样本观测容量 n = 120</text>
+      <rect x="26" y="148" width="244" height="8" rx="4" fill="#D5E6DC"/>
+      <rect x="26" y="148" width="204" height="8" rx="4" fill="#37715D"/>
+      <circle cx="230" cy="152" r="11" fill="#37715D" stroke="#FFFFFF" stroke-width="3"/>
+    </g>
+    <g transform="translate(808,432)">
+      <rect width="296" height="200" rx="20" fill="#173B30"/>
+      <text x="26" y="44" fill="#B9D69F" font-family="Helvetica Neue, monospace" font-size="12" letter-spacing="1.8">IMMERSIVE READER</text>
+      <text x="26" y="84" fill="#FFFFFF" font-family="PingFang SC, sans-serif" font-size="22" font-weight="500">拖动滑块，直觉即刻建立</text>
+      <text x="26" y="122" fill="#CAE2D4" font-family="PingFang SC, sans-serif" font-size="14">将抽象公式转化为可触摸的动态曲线</text>
+      <rect x="26" y="146" width="136" height="32" rx="16" fill="#295948"/>
+      <text x="94" y="167" text-anchor="middle" fill="#E8F5EC" font-family="PingFang SC, sans-serif" font-size="13">沉浸式无干扰视图</text>
+    </g>
+  </g>
+
+  <g><rect x="888" y="738" width="330" height="38" rx="19" fill="#173B30" fill-opacity=".90"/><text x="1053" y="763" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Microsoft YaHei, sans-serif" font-size="17">功能示意 · SAMPLE DATA</text></g>
+</svg>

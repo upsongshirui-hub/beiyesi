@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" fill="none">
+  <defs>
+    <linearGradient id="bg-09" x1="0" y1="0" x2="1280" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E2F2E9"/>
+      <stop offset="55%" stop-color="#F7FBF8"/>
+      <stop offset="100%" stop-color="#D8ECE0"/>
+    </linearGradient>
+    <radialGradient id="glow-09" cx="68%" cy="34%" r="58%">
+      <stop offset="0%" stop-color="#B4DBC4" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#B4DBC4" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid-09" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="#173B30" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <filter id="card-shadow-09" x="-12%" y="-12%" width="124%" height="130%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#173B30" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="800" fill="url(#bg-09)"/>
+  <rect width="1280" height="800" fill="url(#glow-09)"/>
+  <rect width="1280" height="800" fill="url(#grid-09)"/>
+
+  <g filter="url(#card-shadow-09)">
+    <rect x="136" y="124" width="1008" height="552" rx="28" fill="#FFFFFF" stroke="#D3E5DA" stroke-width="1.5"/>
+    <text x="188" y="186" fill="#37715D" font-family="Helvetica Neue, monospace" font-size="13" letter-spacing="2">CLASSROOM &amp; ANALYTICS</text>
+    <text x="188" y="232" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="30" font-weight="600">让每一次学习，都有据可循</text>
+    <rect x="900" y="176" width="192" height="44" rx="22" fill="#173B30"/>
+    <text x="996" y="204" text-anchor="middle" fill="#B9D69F" font-family="PingFang SC, sans-serif" font-size="15" font-weight="600">班级码一键入班</text>
+    <!-- 3 KPI cards -->
+    <g transform="translate(188,268)">
+      <rect width="280" height="132" rx="18" fill="#F3FAF6" stroke="#D4E6DC"/>
+      <text x="26" y="42" fill="#5A7B69" font-family="PingFang SC, sans-serif" font-size="15">章节平均阅读完成率</text>
+      <text x="26" y="98" fill="#173B30" font-family="Helvetica Neue, sans-serif" font-size="44" font-weight="600">92.4%</text>
+    </g>
+    <g transform="translate(500,268)">
+      <rect width="280" height="132" rx="18" fill="#F3FAF6" stroke="#D4E6DC"/>
+      <text x="26" y="42" fill="#5A7B69" font-family="PingFang SC, sans-serif" font-size="15">Python 实验动手运行人次</text>
+      <text x="26" y="98" fill="#2B5A4A" font-family="Helvetica Neue, sans-serif" font-size="44" font-weight="600">1,480</text>
+    </g>
+    <g transform="translate(812,268)">
+      <rect width="280" height="132" rx="18" fill="#173B30"/>
+      <text x="26" y="42" fill="#B9D69F" font-family="PingFang SC, sans-serif" font-size="15">优秀学生作品公开展览</text>
+      <text x="26" y="98" fill="#FFFFFF" font-family="Helvetica Neue, sans-serif" font-size="44" font-weight="600">全站互动</text>
+    </g>
+    <!-- Bar chart -->
+    <rect x="188" y="430" width="904" height="198" rx="20" fill="#F7FBF8" stroke="#DAEAE0"/>
+    <g transform="translate(236,464)">
+      <rect x="0" y="64" width="56" height="76" rx="10" fill="#B6DCC7"/>
+      <rect x="104" y="42" width="56" height="98" rx="10" fill="#8EC2A6"/>
+      <rect x="208" y="24" width="56" height="116" rx="10" fill="#65957B"/>
+      <rect x="312" y="8" width="56" height="132" rx="10" fill="#37715D"/>
+      <rect x="416" y="28" width="56" height="112" rx="10" fill="#65957B"/>
+      <rect x="520" y="0" width="56" height="140" rx="10" fill="#173B30"/>
+      <rect x="624" y="18" width="56" height="122" rx="10" fill="#2B5A4A"/>
+      <rect x="728" y="6" width="56" height="134" rx="10" fill="#173B30"/>
+    </g>
+  </g>
+
+  <g><rect x="888" y="738" width="330" height="38" rx="19" fill="#173B30" fill-opacity=".90"/><text x="1053" y="763" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Microsoft YaHei, sans-serif" font-size="17">功能示意 · SAMPLE DATA</text></g>
+</svg>

@@ -23,11 +23,14 @@
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   dialog.addEventListener('close', () => { if (!document.querySelector('dialog[open]')) document.body.classList.remove('dialog-open'); opener?.focus({preventScroll:true}); });
 
-  if (!statement) return; // The other public pages share only the portal dialog.
+  const heroTitle = document.querySelector('#hero-title');
+  const hasTunnel = Boolean(document.querySelector('#tunnel-stage'));
+  if (!statement && !heroTitle) return; // The other public pages share only the portal dialog.
 
   // Keep one full accessible heading while animating graphemes visually.
   const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('zh', {granularity: 'grapheme'}) : null;
   function splitCharacters(element) {
+    if (!element) return [];
     const plainText = element.innerHTML.replace(/<br\s*\/?\s*>/gi, ' ').replace(/<[^>]+>/g, '');
     element.setAttribute('aria-label', plainText);
     const visual = document.createElement('span');
@@ -52,7 +55,7 @@
     }
     return characters;
   }
-  let heroChars = splitCharacters(document.querySelector('#hero-title'));
+  let heroChars = hasTunnel ? [] : splitCharacters(heroTitle);
   let statementChars = splitCharacters(statementTitle);
   let splitChars = splitCharacters(document.querySelector('#split-title'));
   function paintCharacters(chars, progress, spread, final, accent, ghost) {
@@ -118,7 +121,7 @@
 
   let frame = null, lastTime = 0, started = performance.now();
   let current = bowlTarget(scrollY / innerHeight);
-  let introCompleted = reduced.matches || scrollY > 10;
+  let introCompleted = hasTunnel || reduced.matches || scrollY > 10;
   let lastHero = -1, lastStatement = -1, lastSplit = -1;
   let lastNavOn = false, lastProgress = -1;
   function start() { if (frame === null && !document.hidden) frame = requestAnimationFrame(render); }
@@ -129,22 +132,23 @@
     lastTime = now;
     const elapsed = now - started;
     const height = innerHeight;
-    const q = scrollY / height;
+    const tunnelVel = Number(window.__bayesTunnelVelocity || 0);
+    const q = (scrollY / height) + tunnelVel * .08;
     const target = bowlTarget(q);
     const p = clamp((q - .56) / 2.03);
-    const splitTop = split.getBoundingClientRect().top;
+    const splitTop = split ? split.getBoundingClientRect().top : height;
     const p2 = clamp((.8 - splitTop / height) / .65);
-    const heroP = reduced.matches ? 1 : clamp((elapsed - 150) / 1250);
+    const heroP = hasTunnel || reduced.matches ? 1 : clamp((elapsed - 150) / 1250);
     if (heroP !== lastHero) { paintCharacters(heroChars, heroP, .35, ink, green, white); lastHero = heroP; }
-    if (p !== lastStatement) { paintCharacters(statementChars, p, .16, ink, green, white); lastStatement = p; }
-    if (p2 !== lastSplit) { paintCharacters(splitChars, p2, .35, white, [190,225,173], [89,119,99]); lastSplit = p2; }
+    if (statementChars.length && p !== lastStatement) { paintCharacters(statementChars, p, .16, ink, green, white); lastStatement = p; }
+    if (splitChars.length && p2 !== lastSplit) { paintCharacters(splitChars, p2, .35, white, [190,225,173], [89,119,99]); lastSplit = p2; }
     const rise = reduced.matches ? 0 : .205 * Math.pow(1 - clamp((q - .69) / .74), 2) * height;
-    statementTitle.style.transform = `translateY(${rise}px)`;
-    statement.classList.toggle('finished', reduced.matches || p >= .98);
-    row.classList.toggle('visible', reduced.matches || p2 > .92);
-    sheet.style.setProperty('--sheet-scale', reduced.matches ? '1' : String(1.08 - .08 * clamp(1 - splitTop / height)));
+    if (statementTitle) statementTitle.style.transform = `translateY(${rise}px)`;
+    if (statement) statement.classList.toggle('finished', reduced.matches || p >= .98);
+    if (row) row.classList.toggle('visible', reduced.matches || p2 > .92);
+    if (sheet) sheet.style.setProperty('--sheet-scale', reduced.matches ? '1' : String(1.08 - .08 * clamp(1 - splitTop / height)));
     const navOn = reduced.matches ? scrollY > height * .55 : p > .4;
-    if (navOn !== lastNavOn) {
+    if (nav && navOn !== lastNavOn) {
       nav.classList.toggle('on', navOn);
       lastNavOn = navOn;
     }
@@ -174,7 +178,7 @@
   });
   reduced.addEventListener('change', () => { lastHero = lastStatement = lastSplit = -1; introCompleted = true; start(); });
   window.addEventListener('bayes:languagechange', () => {
-    heroChars = splitCharacters(document.querySelector('#hero-title'));
+    heroChars = hasTunnel ? [] : splitCharacters(document.querySelector('#hero-title'));
     statementChars = splitCharacters(statementTitle);
     splitChars = splitCharacters(document.querySelector('#split-title'));
     lastHero = lastStatement = lastSplit = -1;

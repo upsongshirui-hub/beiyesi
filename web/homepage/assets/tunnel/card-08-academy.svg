@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" fill="none">
+  <defs>
+    <linearGradient id="bg-08" x1="0" y1="0" x2="1280" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5F3EC"/>
+      <stop offset="55%" stop-color="#F7FBF8"/>
+      <stop offset="100%" stop-color="#DBEBE1"/>
+    </linearGradient>
+    <radialGradient id="glow-08" cx="68%" cy="34%" r="58%">
+      <stop offset="0%" stop-color="#B8DEC8" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#B8DEC8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid-08" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="#173B30" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <filter id="card-shadow-08" x="-12%" y="-12%" width="124%" height="130%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#173B30" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="800" fill="url(#bg-08)"/>
+  <rect width="1280" height="800" fill="url(#glow-08)"/>
+  <rect width="1280" height="800" fill="url(#grid-08)"/>
+
+  <g filter="url(#card-shadow-08)">
+    <rect x="136" y="124" width="1008" height="552" rx="28" fill="#FFFFFF" stroke="#D3E5DA" stroke-width="1.5"/>
+    <!-- Knowledge Graph edges -->
+    <g stroke="#8AB79F" stroke-width="2.2">
+      <line x1="640" y1="360" x2="360" y2="240"/>
+      <line x1="640" y1="360" x2="910" y2="236"/>
+      <line x1="640" y1="360" x2="390" y2="516"/>
+      <line x1="640" y1="360" x2="900" y2="510"/>
+      <line x1="360" y1="240" x2="390" y2="516" stroke-dasharray="6 6"/>
+      <line x1="910" y1="236" x2="900" y2="510" stroke-dasharray="6 6"/>
+    </g>
+    <!-- Center hub -->
+    <circle cx="640" cy="360" r="78" fill="#173B30"/>
+    <text x="640" y="352" text-anchor="middle" fill="#B9D69F" font-family="Helvetica Neue, monospace" font-size="12" letter-spacing="1.6">KNOWLEDGE</text>
+    <text x="640" y="380" text-anchor="middle" fill="#FFFFFF" font-family="PingFang SC, sans-serif" font-size="22" font-weight="600">学科知识图谱</text>
+    <!-- Outer nodes -->
+    <g>
+      <rect x="242" y="196" width="236" height="88" rx="20" fill="#F2F8F4" stroke="#2B5A4A" stroke-width="2"/>
+      <text x="360" y="234" text-anchor="middle" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="19" font-weight="600">亚当·斯密《国富论》</text>
+      <text x="360" y="262" text-anchor="middle" fill="#5A7C69" font-family="PingFang SC, sans-serif" font-size="13">分工 · 市场秩序 · 古典学派</text>
+    </g>
+    <g>
+      <rect x="792" y="192" width="236" height="88" rx="20" fill="#F2F8F4" stroke="#2B5A4A" stroke-width="2"/>
+      <text x="910" y="230" text-anchor="middle" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="19" font-weight="600">凯恩斯《就业通论》</text>
+      <text x="910" y="258" text-anchor="middle" fill="#5A7C69" font-family="PingFang SC, sans-serif" font-size="13">有效需求 · 宏观调控 · 预期</text>
+    </g>
+    <g>
+      <rect x="272" y="472" width="236" height="88" rx="20" fill="#E7F4ED" stroke="#85B49B" stroke-width="1.5"/>
+      <text x="390" y="510" text-anchor="middle" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="18" font-weight="600">与经济学家对话</text>
+      <text x="390" y="538" text-anchor="middle" fill="#5A7C69" font-family="PingFang SC, sans-serif" font-size="13">自由提问 · 追问原著 · 观点辩论</text>
+    </g>
+    <g>
+      <rect x="782" y="466" width="236" height="88" rx="20" fill="#E7F4ED" stroke="#85B49B" stroke-width="1.5"/>
+      <text x="900" y="504" text-anchor="middle" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="18" font-weight="600">理论书架与出处定位</text>
+      <text x="900" y="532" text-anchor="middle" fill="#5A7C69" font-family="PingFang SC, sans-serif" font-size="13">从书到概念，从概念到课堂联系</text>
+    </g>
+  </g>
+
+  <g><rect x="888" y="738" width="330" height="38" rx="19" fill="#173B30" fill-opacity=".90"/><text x="1053" y="763" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Microsoft YaHei, sans-serif" font-size="17">功能示意 · SAMPLE DATA</text></g>
+</svg>

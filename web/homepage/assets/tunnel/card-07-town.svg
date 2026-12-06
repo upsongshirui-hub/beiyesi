@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" fill="none">
+  <defs>
+    <linearGradient id="bg-07" x1="0" y1="0" x2="1280" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DEEFE5"/>
+      <stop offset="55%" stop-color="#F7FBF8"/>
+      <stop offset="100%" stop-color="#D6EBDD"/>
+    </linearGradient>
+    <radialGradient id="glow-07" cx="68%" cy="34%" r="58%">
+      <stop offset="0%" stop-color="#AED8BE" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#AED8BE" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid-07" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="#173B30" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <filter id="card-shadow-07" x="-12%" y="-12%" width="124%" height="130%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#173B30" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="800" fill="url(#bg-07)"/>
+  <rect width="1280" height="800" fill="url(#glow-07)"/>
+  <rect width="1280" height="800" fill="url(#grid-07)"/>
+
+  <!-- Isometric Bayes Town Map Card -->
+  <g filter="url(#card-shadow-07)">
+    <rect x="136" y="120" width="1008" height="560" rx="28" fill="#F6FBF8" stroke="#CFE3D7" stroke-width="1.5"/>
+    <!-- River & roads -->
+    <path d="M136 470 Q440 390, 690 480 T1144 430 L1144 680 L136 680 Z" fill="#E3F2EA"/>
+    <path d="M220 560 C420 430, 660 520, 1040 330" stroke="#B6DCC7" stroke-width="34" stroke-linecap="round"/>
+    <path d="M220 560 C420 430, 660 520, 1040 330" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="12 12"/>
+    <!-- Bank Building -->
+    <g transform="translate(270,220)">
+      <rect x="0" y="70" width="230" height="156" rx="16" fill="#FFFFFF" stroke="#2B5A4A" stroke-width="2.5"/>
+      <polygon points="-16,74 115,6 246,74" fill="#173B30"/>
+      <rect x="30" y="104" width="24" height="92" rx="6" fill="#DCECE3"/>
+      <rect x="78" y="104" width="24" height="92" rx="6" fill="#DCECE3"/>
+      <rect x="126" y="104" width="24" height="92" rx="6" fill="#DCECE3"/>
+      <rect x="174" y="104" width="24" height="92" rx="6" fill="#DCECE3"/>
+      <rect x="48" y="-26" width="134" height="36" rx="18" fill="#2B5A4A"/>
+      <text x="115" y="-3" text-anchor="middle" fill="#FFFFFF" font-family="PingFang SC, sans-serif" font-size="15" font-weight="600">小镇银行 · 信贷审批</text>
+    </g>
+    <!-- Coffee Shop Building -->
+    <g transform="translate(730,190)">
+      <rect x="0" y="76" width="250" height="164" rx="18" fill="#FFFFFF" stroke="#37715D" stroke-width="2.5"/>
+      <rect x="-10" y="54" width="270" height="38" rx="14" fill="#37715D"/>
+      <rect x="36" y="118" width="96" height="76" rx="10" fill="#E6F3EC"/>
+      <rect x="154" y="118" width="62" height="122" rx="10" fill="#173B30"/>
+      <rect x="52" y="-12" width="146" height="36" rx="18" fill="#173B30"/>
+      <text x="125" y="11" text-anchor="middle" fill="#B9D69F" font-family="PingFang SC, sans-serif" font-size="15" font-weight="600">栖木咖啡 · 销量预测</text>
+    </g>
+    <!-- Student identity badge -->
+    <rect x="184" y="576" width="440" height="64" rx="32" fill="#173B30"/>
+    <circle cx="222" cy="608" r="16" fill="#B9D69F"/>
+    <text x="254" y="614" fill="#FFFFFF" font-family="PingFang SC, sans-serif" font-size="17" font-weight="500">学号自动对齐 · 沉浸式商业决策实验</text>
+    <rect x="866" y="576" width="230" height="64" rx="32" fill="#FFFFFF" stroke="#BFD9CA" stroke-width="1.5"/>
+    <text x="981" y="614" text-anchor="middle" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="17" font-weight="600">贝叶斯小镇 →</text>
+  </g>
+
+  <g><rect x="888" y="738" width="330" height="38" rx="19" fill="#173B30" fill-opacity=".90"/><text x="1053" y="763" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Microsoft YaHei, sans-serif" font-size="17">功能示意 · SAMPLE DATA</text></g>
+</svg>

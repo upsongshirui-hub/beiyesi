@@ -19,6 +19,8 @@
     '从一份教材，':'From one textbook,',
     '展开课堂的更多可能。':'open up more possibilities for learning.',
     '进入贝叶斯':'Enter Bayes',
+    '项目介绍':'About Bayes',
+    '了解更多':'Learn more',
     '贝叶斯教学能力':'What you can do with Bayes',
     'Word 教材':'Word textbooks',
     '教案制作':'Lesson creation',

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" fill="none">
+  <defs>
+    <linearGradient id="bg-02" x1="0" y1="0" x2="1280" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6F3EA"/>
+      <stop offset="55%" stop-color="#F7FBF8"/>
+      <stop offset="100%" stop-color="#D8ECE0"/>
+    </linearGradient>
+    <radialGradient id="glow-02" cx="68%" cy="34%" r="58%">
+      <stop offset="0%" stop-color="#C3E4CE" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#C3E4CE" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid-02" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="#173B30" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <filter id="card-shadow-02" x="-12%" y="-12%" width="124%" height="130%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#173B30" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="800" fill="url(#bg-02)"/>
+  <rect width="1280" height="800" fill="url(#glow-02)"/>
+  <rect width="1280" height="800" fill="url(#grid-02)"/>
+
+  <g filter="url(#card-shadow-02)">
+    <rect x="140" y="128" width="1000" height="544" rx="28" fill="#FFFFFF" stroke="#D5E6DC" stroke-width="1.5"/>
+    <rect x="140" y="128" width="290" height="544" rx="28" fill="#F2F8F4"/>
+    <text x="184" y="188" fill="#37715D" font-family="Helvetica Neue, monospace" font-size="13" letter-spacing="2">LESSON PLANNER</text>
+    <text x="184" y="232" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="26" font-weight="600">课堂节奏编排</text>
+    <g transform="translate(184,274)">
+      <rect width="202" height="56" rx="14" fill="#173B30"/>
+      <text x="20" y="34" fill="#FFFFFF" font-family="PingFang SC, sans-serif" font-size="16">01 · 导入案例 (10m)</text>
+      <rect y="74" width="202" height="56" rx="14" fill="#FFFFFF" stroke="#CFE2D6"/>
+      <text x="20" y="108" fill="#2B5A4A" font-family="PingFang SC, sans-serif" font-size="16">02 · 模型推导 (20m)</text>
+      <rect y="148" width="202" height="56" rx="14" fill="#FFFFFF" stroke="#CFE2D6"/>
+      <text x="20" y="182" fill="#2B5A4A" font-family="PingFang SC, sans-serif" font-size="16">03 · 沙盘实验 (15m)</text>
+      <rect y="222" width="202" height="56" rx="14" fill="#E6F3EC"/>
+      <text x="20" y="256" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="16">04 · 思辨讨论 (10m)</text>
+    </g>
+    <!-- Right canvas -->
+    <text x="486" y="194" fill="#65957B" font-family="Helvetica Neue, monospace" font-size="13" letter-spacing="1.8">TEACHING OBJECTIVES &amp; KEY INSIGHTS</text>
+    <text x="486" y="242" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="30" font-weight="500">信息不对称与信贷配给机制</text>
+    <rect x="486" y="276" width="596" height="126" rx="18" fill="#F6FBF7" stroke="#D5E7DC"/>
+    <text x="518" y="318" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="18" font-weight="500">核心教学目标</text>
+    <rect x="518" y="338" width="460" height="10" rx="5" fill="#BFDDC9"/>
+    <rect x="518" y="362" width="380" height="10" rx="5" fill="#DAEBE0"/>
+    <g transform="translate(486,428)">
+      <rect width="286" height="186" rx="18" fill="#EDF6F0" stroke="#D2E5D9"/>
+      <text x="28" y="44" fill="#2B5A4A" font-family="PingFang SC, sans-serif" font-size="18" font-weight="600">学情重难点拆解</text>
+      <rect x="28" y="68" width="210" height="10" rx="5" fill="#9AC5AD"/>
+      <rect x="28" y="92" width="180" height="10" rx="5" fill="#C4DFCF"/>
+      <rect x="28" y="132" width="118" height="28" rx="14" fill="#FFFFFF"/>
+      <text x="87" y="151" text-anchor="middle" fill="#2B5A4A" font-family="PingFang SC, sans-serif" font-size="13">逆向选择</text>
+    </g>
+    <g transform="translate(796,428)">
+      <rect width="286" height="186" rx="18" fill="#173B30"/>
+      <text x="28" y="44" fill="#B9D69F" font-family="PingFang SC, sans-serif" font-size="18" font-weight="600">可导出标准教案</text>
+      <text x="28" y="84" fill="#E3F1E8" font-family="PingFang SC, sans-serif" font-size="15">支持一键打包 Word / Markdown</text>
+      <text x="28" y="112" fill="#E3F1E8" font-family="PingFang SC, sans-serif" font-size="15">自动记录精确到分钟制作时间</text>
+      <circle cx="242" cy="146" r="20" fill="#B9D69F"/>
+      <path d="M235 146 h14 m-6 -6 l6 6 l-6 6" stroke="#173B30" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <g><rect x="888" y="738" width="330" height="38" rx="19" fill="#173B30" fill-opacity=".90"/><text x="1053" y="763" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Microsoft YaHei, sans-serif" font-size="17">功能示意 · SAMPLE DATA</text></g>
+</svg>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" fill="none">
+  <defs>
+    <linearGradient id="bg-06" x1="0" y1="0" x2="1280" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E1F1E8"/>
+      <stop offset="55%" stop-color="#F7FBF8"/>
+      <stop offset="100%" stop-color="#DCEEE3"/>
+    </linearGradient>
+    <radialGradient id="glow-06" cx="68%" cy="34%" r="58%">
+      <stop offset="0%" stop-color="#B4DBC4" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#B4DBC4" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid-06" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="#173B30" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <filter id="card-shadow-06" x="-12%" y="-12%" width="124%" height="130%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#173B30" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="800" fill="url(#bg-06)"/>
+  <rect width="1280" height="800" fill="url(#glow-06)"/>
+  <rect width="1280" height="800" fill="url(#grid-06)"/>
+
+  <g filter="url(#card-shadow-06)">
+    <rect x="148" y="130" width="984" height="420" rx="28" fill="#173B30"/>
+    <rect x="192" y="172" width="164" height="32" rx="16" fill="#275345"/>
+    <circle cx="216" cy="188" r="5" fill="#B9D69F"/>
+    <text x="284" y="193" text-anchor="middle" fill="#E3F2E8" font-family="Helvetica Neue, monospace" font-size="12" letter-spacing="1.5">AI VOICE &amp; VIDEO</text>
+    <text x="192" y="256" fill="#FFFFFF" font-family="PingFang SC, sans-serif" font-size="34" font-weight="500">点哪一段，老师就从哪一段讲起</text>
+    <text x="192" y="298" fill="#BBD5C6" font-family="PingFang SC, sans-serif" font-size="17">小节级精准对齐课文朗读 + 自动化微课讲解视频合成</text>
+    <!-- Acoustic waveform bars -->
+    <g transform="translate(192,348)" fill="#B9D69F">
+      <rect x="0" y="36" width="10" height="48" rx="5"/><rect x="22" y="20" width="10" height="80" rx="5"/>
+      <rect x="44" y="8" width="10" height="104" rx="5"/><rect x="66" y="28" width="10" height="64" rx="5"/>
+      <rect x="88" y="0" width="10" height="120" rx="5"/><rect x="110" y="18" width="10" height="84" rx="5"/>
+      <rect x="132" y="32" width="10" height="56" rx="5"/><rect x="154" y="12" width="10" height="96" rx="5"/>
+      <rect x="176" y="4" width="10" height="112" rx="5"/><rect x="198" y="24" width="10" height="72" rx="5"/>
+      <rect x="220" y="38" width="10" height="44" rx="5"/><rect x="242" y="16" width="10" height="88" rx="5"/>
+    </g>
+    <g transform="translate(478,348)" fill="#4D7C69">
+      <rect x="0" y="30" width="10" height="60" rx="5"/><rect x="22" y="42" width="10" height="36" rx="5"/>
+      <rect x="44" y="22" width="10" height="76" rx="5"/><rect x="66" y="14" width="10" height="92" rx="5"/>
+      <rect x="88" y="34" width="10" height="52" rx="5"/><rect x="110" y="44" width="10" height="32" rx="5"/>
+      <rect x="132" y="26" width="10" height="68" rx="5"/><rect x="154" y="38" width="10" height="44" rx="5"/>
+    </g>
+    <!-- Floating collapsible orb preview -->
+    <circle cx="998" cy="360" r="78" fill="#255243" stroke="#B9D69F" stroke-width="2"/>
+    <polygon points="984,334 984,386 1026,360" fill="#F6F6EC"/>
+  </g>
+  <!-- Bottom floating reader pill -->
+  <g filter="url(#card-shadow-06)">
+    <rect x="210" y="582" width="860" height="96" rx="48" fill="#FFFFFF" stroke="#D3E5DA" stroke-width="1.5"/>
+    <circle cx="264" cy="630" r="28" fill="#2B5A4A"/>
+    <polygon points="257,618 257,642 277,630" fill="#FFFFFF"/>
+    <text x="314" y="624" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="18" font-weight="600">教材朗读 · 第 8 章 系统性风险传染</text>
+    <text x="314" y="650" fill="#638271" font-family="PingFang SC, sans-serif" font-size="14">支持一键收起为轻量圆形浮标，不遮挡课件正文视野</text>
+    <rect x="920" y="608" width="114" height="44" rx="22" fill="#EDF6F0"/>
+    <text x="977" y="636" text-anchor="middle" fill="#173B30" font-family="Helvetica Neue, sans-serif" font-size="15" font-weight="600">1.25× 语速</text>
+  </g>
+
+  <g><rect x="888" y="738" width="330" height="38" rx="19" fill="#173B30" fill-opacity=".90"/><text x="1053" y="763" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Microsoft YaHei, sans-serif" font-size="17">功能示意 · SAMPLE DATA</text></g>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" fill="none">
+  <defs>
+    <linearGradient id="bg-04" x1="0" y1="0" x2="1280" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E3F2EA"/>
+      <stop offset="55%" stop-color="#F7FBF8"/>
+      <stop offset="100%" stop-color="#D9ECE2"/>
+    </linearGradient>
+    <radialGradient id="glow-04" cx="68%" cy="34%" r="58%">
+      <stop offset="0%" stop-color="#B6DCC7" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#B6DCC7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid-04" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="#173B30" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <filter id="card-shadow-04" x="-12%" y="-12%" width="124%" height="130%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#173B30" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="800" fill="url(#bg-04)"/>
+  <rect width="1280" height="800" fill="url(#glow-04)"/>
+  <rect width="1280" height="800" fill="url(#grid-04)"/>
+
+  <g filter="url(#card-shadow-04)">
+    <rect x="130" y="126" width="600" height="548" rx="26" fill="#16352B"/>
+    <circle cx="172" cy="166" r="6.5" fill="#6CA388"/>
+    <circle cx="194" cy="166" r="6.5" fill="#9BC8AF"/>
+    <circle cx="216" cy="166" r="6.5" fill="#CAE5D5"/>
+    <rect x="576" y="148" width="122" height="34" rx="17" fill="#B9D69F"/>
+    <text x="637" y="170" text-anchor="middle" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="14" font-weight="600">▶ 运行实验</text>
+    <g font-family="Consolas, Monaco, monospace" font-size="18">
+      <text x="172" y="236" fill="#89B49E"># Pyodide Wasm · 零配置实证分析</text>
+      <text x="172" y="278" fill="#B9D69F">import <tspan fill="#FFFFFF">numpy</tspan> as <tspan fill="#FFFFFF">np</tspan></text>
+      <text x="172" y="314" fill="#B9D69F">from <tspan fill="#FFFFFF">sklearn.linear_model</tspan> import <tspan fill="#FFFFFF">Ridge</tspan></text>
+      <text x="172" y="366" fill="#FFFFFF">X, y = load_panel_dataset(<tspan fill="#F2D29B">"yangtze_city"</tspan>)</text>
+      <text x="172" y="402" fill="#FFFFFF">model = Ridge(alpha=<tspan fill="#B9D69F">1.25</tspan>).fit(X, y)</text>
+      <text x="172" y="438" fill="#FFFFFF">r2 = model.score(X, y)</text>
+      <text x="172" y="474" fill="#89B49E">print(<tspan fill="#F2D29B">f"Out-of-sample R² = {r2:.4f}"</tspan>)</text>
+    </g>
+    <rect x="166" y="520" width="528" height="120" rx="16" fill="#0F261F" stroke="#2C5748"/>
+    <text x="194" y="558" fill="#89B49E" font-family="Consolas, monospace" font-size="14">STDOUT · 0.18s</text>
+    <text x="194" y="596" fill="#DDF3E4" font-family="Consolas, monospace" font-size="20">Out-of-sample R² = 0.8942  [PASS]</text>
+  </g>
+  <!-- Output chart card -->
+  <g filter="url(#card-shadow-04)">
+    <rect x="764" y="166" width="386" height="468" rx="26" fill="#FFFFFF" stroke="#D3E5DA" stroke-width="1.5"/>
+    <text x="804" y="218" fill="#37715D" font-family="Helvetica Neue, monospace" font-size="13" letter-spacing="1.8">LIVE REGRESSION FIT</text>
+    <text x="804" y="258" fill="#173B30" font-family="PingFang SC, sans-serif" font-size="24" font-weight="600">浏览器原地运行与绘图</text>
+    <rect x="804" y="290" width="306" height="228" rx="16" fill="#F4FAF6" stroke="#D8EAE0"/>
+    <line x1="832" y1="486" x2="1082" y2="324" stroke="#173B30" stroke-width="3.5" stroke-linecap="round"/>
+    <g fill="#37715D">
+      <circle cx="850" cy="468" r="6"/><circle cx="882" cy="458" r="6"/><circle cx="908" cy="426" r="6"/>
+      <circle cx="944" cy="416" r="6"/><circle cx="972" cy="388" r="6"/><circle cx="1010" cy="374" r="6"/>
+      <circle cx="1042" cy="342" r="6"/><circle cx="1068" cy="336" r="6"/>
+    </g>
+    <text x="804" y="562" fill="#547664" font-family="PingFang SC, sans-serif" font-size="15">自适应代码窗高度 · 长脚本顺滑滚动</text>
+    <text x="804" y="590" fill="#547664" font-family="PingFang SC, sans-serif" font-size="15">无需安装 Anaconda，打开网页即可实操</text>
+  </g>
+
+  <g><rect x="888" y="738" width="330" height="38" rx="19" fill="#173B30" fill-opacity=".90"/><text x="1053" y="763" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Microsoft YaHei, sans-serif" font-size="17">功能示意 · SAMPLE DATA</text></g>
+</svg>

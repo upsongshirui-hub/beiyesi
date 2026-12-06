@@ -401,6 +401,24 @@
       ],
       "browser": false
     },
+    "homepage-motion": {
+      "title": "官网首页功能示意隧道和介绍视频",
+      "map": "docs/jinke-engineering/features/homepage-motion.md",
+      "paths": [
+        "web/homepage/index.html",
+        "web/homepage/tunnel-home.*",
+        "web/homepage/data/feature-cards.js",
+        "web/homepage/assets/tunnel/card-*.svg",
+        "web/homepage/preview.js",
+        "web/homepage/site-i18n.js",
+        "web/homepage/assets/demo-media.js",
+        "web/homepage/assets/media/*",
+        "web/homepage/showcase.js"
+      ],
+      "unit": [],
+      "api": [],
+      "browser": false
+    },
     "student-works": {
       "title": "学生提交作品、教师审核与官网作业展示",
       "map": "docs/jinke-engineering/features/student-works.md",
