@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import inspect
 
-from app.database_transfer import TransferError
+from app.database_transfer import TransferError, readonly_source
 from app import site_archive as site
 from test_postgresql_transfer import postgres
 from test_site_archive import archive_fixture
@@ -15,14 +15,16 @@ pytestmark = pytest.mark.skipif(not os.getenv('BAYES_TEST_POSTGRES_URL'),
 
 
 def test_real_postgresql_restore_backup_and_sqlite_roundtrip(tmp_path,postgres):
-    _, data, archive, _, _ = archive_fixture(tmp_path,documents=True)
+    path, data, archive, _, _ = archive_fixture(tmp_path,documents=True)
+    with readonly_source(path) as db:
+        expected_tables = set(inspect(db).get_table_names())
     url = postgres.url.render_as_string(hide_password=False)
     destination = tmp_path/'postgres-restored'
     assert site.restore(archive,destination,target_url=url)['mode'] == 'restore_check'
     assert not destination.exists()
     site.restore(archive,destination,target_url=url,apply=True)
     assert site.check_restored(archive,destination,target_url=url)['all_checksums_match']
-    assert len(inspect(postgres).get_table_names()) == 30
+    assert set(inspect(postgres).get_table_names()) == expected_tables
     from app.config import Settings
     from app.main import create_app
     from fastapi.testclient import TestClient

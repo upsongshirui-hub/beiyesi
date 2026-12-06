@@ -46,14 +46,19 @@ class LauncherTests(unittest.TestCase):
                 self.assertEqual(launcher.dependency_plan()[1:], (False, True))
 
     def test_windows_browser_opens_the_verified_local_url_in_a_visible_window(self):
-        with patch.object(launcher.os, "name", "nt"), \
-                patch.dict(os.environ, {"ProgramFiles(x86)": "C:/Program Files (x86)"}), \
-                patch.object(launcher.Path, "is_file", return_value=True), \
-                patch.object(launcher.subprocess, "Popen") as popen, \
-                patch.object(launcher.webbrowser, "open") as default_browser:
-            self.assertTrue(launcher.open_platform_browser("http://127.0.0.1:8000/login"))
-            self.assertEqual(popen.call_args.args[0][1:], ["--new-window", "http://127.0.0.1:8000/login"])
-            default_browser.assert_not_called()
+        with tempfile.TemporaryDirectory(prefix="jinke-browser-") as folder:
+            browser = Path(folder) / "Microsoft/Edge/Application/msedge.exe"
+            browser.parent.mkdir(parents=True)
+            browser.touch()
+            # Simulate the launcher branch without changing pathlib's host OS.
+            windows = SimpleNamespace(name="nt", environ={"ProgramFiles(x86)": folder})
+            url = "http://127.0.0.1:8000/login"
+            with patch.object(launcher, "os", windows), \
+                    patch.object(launcher.subprocess, "Popen") as popen, \
+                    patch.object(launcher.webbrowser, "open") as default_browser:
+                self.assertTrue(launcher.open_platform_browser(url))
+                popen.assert_called_once_with([str(browser), "--new-window", url], close_fds=True)
+                default_browser.assert_not_called()
 
     def test_browser_launch_failure_keeps_the_running_service_available(self):
         with patch.object(launcher.Path, "is_file", return_value=False), \
@@ -66,7 +71,8 @@ class LauncherTests(unittest.TestCase):
         expected = {"DATABASE_URL": "sqlite:///./backend/data/jinke.db",
                     "ALLOWED_ORIGINS": "http://127.0.0.1:8000,http://localhost:8000",
                     "SMS_MODE": "development"}
-        with tempfile.TemporaryDirectory(prefix="jinke-runtime-defaults-") as folder:
+        with tempfile.TemporaryDirectory(prefix="jinke-runtime-defaults-",
+                                         dir=os.environ.get("JINKE_VERIFY_SCRATCH")) as folder:
             paths = self.isolated_runtime_tree(Path(folder))
             with patch.multiple(launcher, **paths):
                 with patch.dict(os.environ, {}, clear=True):
@@ -314,7 +320,8 @@ class LauncherTests(unittest.TestCase):
                          and node.func.attr == "getenv" and node.args and isinstance(node.args[0], ast.Constant)}
         keys = settings_keys | {"ZHIPU_API_KEY", "MOONSHOT_API_KEY", "ARK_API_KEY", "AI_ZHUJIAO_LLM_PROVIDERS",
                                 "XFYUN_APP_ID", "TENCENTCLOUD_SECRET_KEY", "MODEL_READ_TIMEOUT_SECONDS"}
-        with tempfile.TemporaryDirectory(prefix="jinke-runtime-environment-") as folder:
+        with tempfile.TemporaryDirectory(prefix="jinke-runtime-environment-",
+                                         dir=os.environ.get("JINKE_VERIFY_SCRATCH")) as folder:
             paths = self.isolated_runtime_tree(Path(folder))
             with patch.multiple(launcher, **paths), patch.dict(os.environ, {}, clear=True):
                 baseline = launcher.runtime_digest()

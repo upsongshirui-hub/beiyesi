@@ -38,8 +38,11 @@ def postgres():
 def test_real_postgresql_full_snapshot_roundtrip_and_repeated_transfer_refusal(tmp_path,postgres):
     path,data,_=snapshot(tmp_path)
     with readonly_source(path) as db:
+        expected_tables = set(inspect(db).get_table_names())
         report=transfer(db,postgres,data)
-        assert report['all_table_signatures_match'] and len(report['tables'])==28
+        assert report['all_table_signatures_match']
+        assert set(report['tables']) == expected_tables
+    assert set(inspect(postgres).get_table_names()) == expected_tables
     with readonly_source(path) as db,pytest.raises(TransferError,match='空'):
         transfer(db,postgres,data)
 
