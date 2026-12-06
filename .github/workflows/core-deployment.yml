@@ -58,23 +58,23 @@ jobs:
       - name: Verify isolated Python and PostgreSQL behavior
         run: |
           .venv/bin/python tools/jinke_verify.py doctor
-          .venv/bin/python tools/jinke_verify.py run --feature deployment-readiness --feature generation-execution --feature database-portability --feature site-recovery --feature student-analytics --layer api --output verification-artifacts/linux-api
+          .venv/bin/python tools/jinke_verify.py run --feature deployment-readiness --feature generation-execution --feature database-portability --feature site-recovery --feature student-analytics --layer api --output artifacts/verification/linux-api
       - name: Verify generation and courseware controllers
         run: |
-          .venv/bin/python tools/jinke_verify.py run --feature word-authoring --feature course-preview --feature narration-publication --feature student-analytics --layer unit --output verification-artifacts/controllers
+          .venv/bin/python tools/jinke_verify.py run --feature word-authoring --feature course-preview --feature narration-publication --feature student-analytics --layer unit --output artifacts/verification/controllers
       - name: Build student application from locked dependencies
         working-directory: student/qianduan
         run: |
           pnpm install --frozen-lockfile
           pnpm run build --manifest
       - name: Check public source package boundary
-        run: .venv/bin/python tools/package_source.py --output verification-artifacts/public-source.zip
+        run: .venv/bin/python tools/package_source.py --output artifacts/verification/public-source.zip
       - name: Keep verification report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: verification-reports
           path: |
-            verification-artifacts/**/report.json
-            verification-artifacts/**/source-hashes.json
+            artifacts/verification/**/report.json
+            artifacts/verification/**/source-before.json
           if-no-files-found: ignore
