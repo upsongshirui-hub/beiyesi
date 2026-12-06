@@ -419,6 +419,25 @@
       "api": [],
       "browser": false
     },
+    "student-navigation": {
+      "title": "学生主菜单、探索专区与经管实验返回",
+      "map": "docs/jinke-engineering/features/student-navigation.md",
+      "paths": [
+        "student/qianduan/yuanma/xueshengduan/zujian/waike.tsx",
+        "student/qianduan/yuanma/xueyuan/*",
+        "student/qianduan/yuanma/shijian/*",
+        "student/qianduan/yuanma/yingyong/shipei.css",
+        "student/qianduan/yuanma/yingyong/tigongqi.tsx",
+        "xiaozhen/frontend/index.html",
+        "xiaozhen/frontend/experiments.html",
+        "xiaozhen/frontend/shiyan/kafei.html",
+        "xiaozhen/frontend/shiyan/yinhang.html",
+        "xiaozhen/frontend/static/js/xiaozhen.js"
+      ],
+      "unit": [],
+      "api": [],
+      "browser": false
+    },
     "student-works": {
       "title": "学生提交作品、教师审核与官网作业展示",
       "map": "docs/jinke-engineering/features/student-works.md",

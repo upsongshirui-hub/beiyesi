@@ -54,7 +54,8 @@ export function Root() {
   }, []);
   useEffect(() => {
     document.title = "贝叶斯 · " + (
-      location.pathname.startsWith("/shijian") ? "贝叶斯小镇" :
+      location.pathname.startsWith("/shijian") ? "经管实验" :
+      /^\/xueyuan\/(?:xuezhe|huiketing)(?:\/|$)/.test(location.pathname) ? "与大师对话" :
       location.pathname.startsWith("/geren/banji") ? "我的班级" :
       location.pathname.startsWith("/geren") ? "个人中心" : "我的学习"
     );

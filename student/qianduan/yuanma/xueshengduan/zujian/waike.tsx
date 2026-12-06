@@ -6,7 +6,7 @@ import { useSession } from "@/yingyong/huihua";
 import { useQueryClient } from "@tanstack/react-query";
 import { GraduationCap, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { createPath, Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { TutorProvider } from "@/zhujiao/peizhi";
 export default function StudentShell() {
@@ -44,13 +44,17 @@ export default function StudentShell() {
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="回到顶部" title="回到顶部">↑</button>
       {!isClassroom && <header className="dinglan">
         <Logo />
-        <nav aria-label="主要导航">
+        <nav className="student-main-nav" aria-label="主要导航">
           {[
             ["/", "学习首页"],
             ["/wode", "我的课程"],
             ["/guangchang", "公开课程"],
             ["/zuopin", "我的作品"],
-          ].map(([to, label]) => <NavLink end={to === "/"} key={to} to={to}>{label}</NavLink>)}
+            ["/xueyuan/xuezhe", "与大师对话"],
+            ["/shijian", "经管实验"],
+          ].map(([to, label]) => <NavLink end={to === "/"} key={to} to={to}
+            state={to === "/shijian" ? (location.pathname === to ? location.state : { fromStudentPage: createPath(location) }) : undefined}
+          >{label}</NavLink>)}
         </nav>
         <div className="dinglan-you">
           <Link to="/geren/banji?join=1" className="sousuo-rukou"><GraduationCap size={16} /><span>加入班级</span></Link>

@@ -3,10 +3,17 @@
    视觉主线：故事地图像一条分叉的河——走过的路实线，没走的分支虚线。
    ========================================================================== */
 .xz-town-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   width: 100%;
   height: calc(100dvh - var(--dinggao, 72px));
   overflow: hidden;
   background: #2f6b55;
+}
+.xz-town-return {
+  padding: 7px clamp(12px, 2vw, 32px);
+  border-bottom: 1px solid var(--bianxian);
+  background: var(--beijing);
 }
 .xz-town-frame {
   display: block;

@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronRight, Focus, Maximize2, MessageSquare, Minus, Plus, RotateCcw, Route, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { createPath, Link, useLocation, useSearchParams } from "react-router-dom";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { api, ApiError, post } from "@/gongxiang/jiekou/qingqiu";
@@ -483,7 +483,7 @@ function Atlas({ course }: { course: boolean }) {
           {course && <span>{selected.personal ? "个人补充" : "课件提取"}</span>}
           {!course && !!selected.importance && <span>重要度 {"●".repeat(selected.importance)}{"○".repeat(3 - selected.importance)}</span>}
           {mastery[selected.id] === "mastered" && <span data-source="course">已掌握</span>}
-          {practiced.includes(selected.id) && <Link className="xy-atlas-practiced" to="/shijian">在贝叶斯小镇用过 ↗</Link>}
+          {practiced.includes(selected.id) && <Link className="xy-atlas-practiced" to="/shijian" state={{ fromStudentPage: createPath(location) }}>在经管实验中用过 ↗</Link>}
         </div>
         {selected.summary && <p className="xy-atlas-summary">{selected.summary}</p>}
       </div>
@@ -501,8 +501,9 @@ function Atlas({ course }: { course: boolean }) {
           <b>{p.name}</b><p>{p.view}</p><span>去讨论 <ArrowRight size={12} /></span></Link>)}</section>}
       {!course && !!selected.evidence?.length && <section className="xy-atlas-section"><h3>出处</h3>
         {selected.evidence.map((ev, index) => <Link key={ev.title + index} className="xy-atlas-anchor" to={ev.location === "经管实验室" ?
-          "/shijian" : "/xueyuan/tushuguan?book=" + encodeURIComponent(ev.title) + "&tab=map"}>
-          <BookOpen size={15} /><span>{ev.title}<small>{ev.location === "经管实验室" ? "贝叶斯小镇" : ev.location}</small></span><ChevronRight size={14} /></Link>)}</section>}
+          "/shijian" : "/xueyuan/tushuguan?book=" + encodeURIComponent(ev.title) + "&tab=map"}
+          state={ev.location === "经管实验室" ? { fromStudentPage: createPath(location) } : undefined}>
+          <BookOpen size={15} /><span>{ev.title}<small>{ev.location === "经管实验室" ? "经管实验" : ev.location}</small></span><ChevronRight size={14} /></Link>)}</section>}
       {!course && <RelatedCourses concept={selected.id} />}
       <div className="xy-atlas-actions">
         {course && <>

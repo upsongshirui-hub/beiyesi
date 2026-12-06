@@ -24,7 +24,7 @@ export function Gallery() {
     .filter(group => group.people.length) : [{ year: 0, people: matches ?? [] }];
   return <div className="ye-rongqi xy-page">
     <div className="xy-page-top"><Link className="fanhu-lianjie" to="/">← 学习首页</Link><AcademyNav /></div>
-    <PageHeading eyebrow="贝叶斯学苑空间" title="经济学家画廊" description="从他们关注的问题，认识一种理解世界的方式。"
+    <PageHeading eyebrow="贝叶斯学苑空间" title="与大师对话" description="从他们关注的问题，认识一种理解世界的方式。"
       action={<label className="xy-searchbox"><Search size={16} /><input aria-label="查找学者" placeholder="搜索学者、作品或理论" value={search} onChange={e => setSearch(e.target.value)} /></label>} />
     <div className="xy-filter" role="group" aria-label="学者范围"><button aria-pressed={!awards} onClick={() => setAwards(false)}>全部人物</button>
       {!!years.length && <button aria-pressed={awards} onClick={() => setAwards(true)}>诺奖得主</button>}</div>

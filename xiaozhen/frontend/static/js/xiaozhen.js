@@ -1,4 +1,4 @@
-/* 贝叶斯小镇 · 前端（Phaser 3）
+/* 经管实验 · 前端（Phaser 3）
  * 等角 2:1：世界格 (i, j) → 屏幕 x = OX + (i − j)·32，y = OY + (i + j)·16
  * 图层：地面分块（四季）→ 物件/人物按 y 排序 → 昼夜色调 → 灯光（ADD 混合）→ 天气粒子
  */
@@ -66,7 +66,7 @@
         const i = Phaser.Math.Linear(a[0], b[0], t), j = Phaser.Math.Linear(a[1], b[1], t);
         const p = iso(i, j);
         const townSide = side % 2 === 1;
-        scene.add.text(p.x, p.y, townSide ? '贝叶斯小镇' : '模拟实验', {
+        scene.add.text(p.x, p.y, townSide ? '经管实验' : '模拟实验', {
           fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', fontStyle: 'bold',
           color: '#fff4cf', backgroundColor: townSide ? '#34483d' : '#534432', padding: { x: 9, y: 3 },
           resolution: 2,

@@ -233,6 +233,32 @@
     padding-inline: 28px;
   }
 }
+@media (max-width: 800px) {
+  :root { --dinggao: 88px; }
+  body:has(.shouye-buju, .xy-page, .xz-town-shell) { min-width: 0; }
+  .dinglan {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) 38px;
+    max-width: 100vw;
+    gap: 0 8px;
+    padding: 4px 10px;
+  }
+  .dinglan-you { grid-column: 2; grid-row: 1; }
+  .dinglan > nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    gap: 2px;
+    justify-content: space-between;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .dinglan .student-main-nav a { flex: none; font-size: 12px; padding: 7px 5px; }
+  .dinglan .student-main-nav a:focus-visible { outline-offset: -2px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
