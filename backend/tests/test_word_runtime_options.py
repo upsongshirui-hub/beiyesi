@@ -90,6 +90,9 @@ def test_converter_timeout_kills_its_process_group(tmp_path):
     child_pid=int(pid.read_text())
     for _ in range(30):
         status=Path(f'/proc/{child_pid}/status')
-        if not status.exists() or '\nState:\tZ' in status.read_text():break
+        try:
+            if '\nState:\tZ' in status.read_text():break
+        except FileNotFoundError:
+            break  # The kernel reaped the child before reading its status.
         time.sleep(.05)
     else:pytest.fail('Timed-out converter left its child running')

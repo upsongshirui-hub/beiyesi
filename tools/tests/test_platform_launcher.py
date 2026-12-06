@@ -1,5 +1,6 @@
 """Launcher regression checks use isolated files and never start or stop a server."""
 import ast
+from contextlib import contextmanager
 import importlib.util
 import json
 import os
@@ -18,15 +19,24 @@ with patch.dict(os.environ):
 
 
 class LauncherTests(unittest.TestCase):
-    def isolated_runtime_tree(self, base):
-        backend = base / "backend"
-        (backend / "app").mkdir(parents=True)
-        (backend / "app/config.py").write_text("# synthetic application configuration\n", encoding="utf-8")
-        (backend / ".env").write_text("DEEPSEEK_API_KEY=fixture-only\n", encoding="utf-8")
-        entry = base / "tools/start_platform.py"
-        entry.parent.mkdir()
-        entry.write_text("# synthetic launcher source\n", encoding="utf-8")
-        return {"ROOT": base, "BACKEND": backend, "STATE": base / "state", "__file__": str(entry)}
+    @contextmanager
+    def isolated_runtime_tree(self, prefix):
+        with tempfile.TemporaryDirectory(prefix=prefix, dir=os.environ.get("JINKE_VERIFY_SCRATCH")) as folder:
+            base = Path(folder).resolve()
+            backend = base / "backend"
+            env_file = backend / ".env"
+            try:
+                (backend / "app").mkdir(parents=True)
+                (backend / "app/config.py").write_text("# synthetic application configuration\n", encoding="utf-8")
+                env_file.write_text("DEEPSEEK_API_KEY=fixture-only\n", encoding="utf-8")
+                entry = base / "tools/start_platform.py"
+                entry.parent.mkdir()
+                entry.write_text("# synthetic launcher source\n", encoding="utf-8")
+                yield {"ROOT": base, "BACKEND": backend, "STATE": base / "state", "__file__": str(entry)}
+            finally:
+                # Linux's rmtree may use a relative '.env' with dir_fd; the guard
+                # cannot identify that as our scratch file. Remove it by absolute path.
+                env_file.unlink(missing_ok=True)
 
     def test_dependency_plan_uses_actual_package_metadata_and_installation_path(self):
         with tempfile.TemporaryDirectory(prefix="jinke-launcher-") as folder:
@@ -71,9 +81,7 @@ class LauncherTests(unittest.TestCase):
         expected = {"DATABASE_URL": "sqlite:///./backend/data/jinke.db",
                     "ALLOWED_ORIGINS": "http://127.0.0.1:8000,http://localhost:8000",
                     "SMS_MODE": "development"}
-        with tempfile.TemporaryDirectory(prefix="jinke-runtime-defaults-",
-                                         dir=os.environ.get("JINKE_VERIFY_SCRATCH")) as folder:
-            paths = self.isolated_runtime_tree(Path(folder))
+        with self.isolated_runtime_tree("jinke-runtime-defaults-") as paths:
             with patch.multiple(launcher, **paths):
                 with patch.dict(os.environ, {}, clear=True):
                     launcher.configure_runtime_defaults(8000)
@@ -320,9 +328,7 @@ class LauncherTests(unittest.TestCase):
                          and node.func.attr == "getenv" and node.args and isinstance(node.args[0], ast.Constant)}
         keys = settings_keys | {"ZHIPU_API_KEY", "MOONSHOT_API_KEY", "ARK_API_KEY", "AI_ZHUJIAO_LLM_PROVIDERS",
                                 "XFYUN_APP_ID", "TENCENTCLOUD_SECRET_KEY", "MODEL_READ_TIMEOUT_SECONDS"}
-        with tempfile.TemporaryDirectory(prefix="jinke-runtime-environment-",
-                                         dir=os.environ.get("JINKE_VERIFY_SCRATCH")) as folder:
-            paths = self.isolated_runtime_tree(Path(folder))
+        with self.isolated_runtime_tree("jinke-runtime-environment-") as paths:
             with patch.multiple(launcher, **paths), patch.dict(os.environ, {}, clear=True):
                 baseline = launcher.runtime_digest()
                 for key in keys:
