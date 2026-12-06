@@ -5,6 +5,7 @@ Provider fakes record the submitted content and never access the network.
 """
 from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from io import BytesIO
 import asyncio
 import json
@@ -59,11 +60,8 @@ def sample_docx() -> bytes:
 
 
 class TeacherClient:
-    def __init__(self, app, login_name: str):
-        self.http = TestClient(app)
-        # Generation runs on asyncio tasks after the POST returns. Keep one
-        # event loop alive across submission, polling, and concurrent edits.
-        self.http.__enter__()
+    def __init__(self, http: TestClient, login_name: str):
+        self.http = http
         response = self.http.post(PREFIX + "/auth/login", json={
             "login_name": login_name, "password": PASSWORD, "requested_portal": "teacher",
         }, headers={"Origin": ORIGIN, "Idempotency-Key": str(uuid4())})
@@ -115,15 +113,23 @@ def workflow(tmp_path, monkeypatch):
             db.add(TenantMember(tenant_id=settings.tenant_id, user_id=user.id, role="teacher",
                                 display_name=name, status="active"))
         db.commit()
-    clients = []
-    def client(name="teacher_a", target_app=None):
-        result = TeacherClient(target_app or app, name)
-        clients.append(result)
-        return result
-    yield app, settings, client
-    for item in clients:
-        item.http.__exit__(None, None, None)
-    app.state.engine.dispose()
+    try:
+        with ExitStack() as stack:
+            lifespans = {}
+
+            def client(name="teacher_a", target_app=None):
+                target = target_app or app
+                if target not in lifespans:
+                    lifespans[target] = stack.enter_context(TestClient(target))
+                # Separate login cookies; one event loop for each app's background jobs.
+                http = TestClient(target)
+                http.portal = lifespans[target].portal
+                stack.callback(http.close)
+                return TeacherClient(http, name)
+
+            yield app, settings, client
+    finally:
+        app.state.engine.dispose()
 
 
 def ok(response, statuses=(200, 201, 202)):

@@ -69,6 +69,13 @@ jobs:
           pnpm run build --manifest
       - name: Check public source package boundary
         run: .venv/bin/python tools/package_source.py --output artifacts/verification/public-source.zip
+      - name: Show API failure summary
+        if: failure()
+        run: |
+          log=artifacts/verification/linux-api/api-selected.log
+          if [ -f "$log" ]; then
+            sed -n '/short test summary info/,$p' "$log" | tail -n 50
+          fi
       - name: Keep verification report
         if: always()
         uses: actions/upload-artifact@v4
