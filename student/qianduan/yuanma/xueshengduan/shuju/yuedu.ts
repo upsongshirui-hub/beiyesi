@@ -1,27 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { api } from "@/gongxiang/jiekou/qingqiu";
+import type { useResumeSave } from "./weizhi";
 import type { Lesson } from "@/gongxiang/kecheng/xieyi";
 import { useSession } from "@/yingyong/huihua";
 import { useClassroom } from "../xuexi/ketang";
 import type { useLesson } from "./kecheng";
-import type { Progress } from "./leixing";
 import { learningStorageKey, readLocal, readingSchema, writeLocal } from "./bendi";
 
-export function useAutoReading(lesson: Lesson, context: ReturnType<typeof useLesson>, expanded: boolean) {
+export function useAutoReading(lesson: Lesson, context: ReturnType<typeof useLesson>, expanded: boolean, save: ReturnType<typeof useResumeSave>) {
   const { user } = useSession();
-  const queryClient = useQueryClient();
-  const storageKey = learningStorageKey("reading", [user?.tenantId, user?.id], [...context.key, lesson.version]);
-  const [record] = useState(() => readLocal(storageKey, readingSchema) || { seen: [], pending: {} });
+  const storageKey = learningStorageKey("reading", [user?.tenantId,user?.id,user?.memberId], [context.id,context.scene,lesson.version]);
+  const [record] = useState(() => readLocal(storageKey, readingSchema) ||
+    readLocal(learningStorageKey("reading", [user?.tenantId,user?.id], [...context.key,lesson.version]),readingSchema) || { seen: [], pending: {} });
   const [, refresh] = useState(0);
-  const [error, setError] = useState("");
   const [storageError, setStorageError] = useState("");
-  const [saving, setSaving] = useState(false);
-  const latest = useRef(context);
-  latest.current = context;
-  const mounted = useRef(true);
-  const sending = useRef(false);
-  const controller = useRef<AbortController | null>(null);
+  const latest = useRef({context,save});
+  latest.current = {context,save};
   const sections = lesson.sections;
   const exposure = useRef(new Map<string, number>());
 
@@ -30,74 +23,31 @@ export function useAutoReading(lesson: Lesson, context: ReturnType<typeof useLes
     refresh((value) => value + 1);
   }
   function enqueue() {
-    const completed = latest.current.progress.data?.completed || [];
-    let changed = false;
+    const {context,save} = latest.current;
+    if (!context.progress.isSuccess || expanded) return;
     for (const section of sections) {
-      if (!completed.includes(section.id) && !record.pending[section.id] && section.blocks.every((block) => record.seen.includes(block.id))) {
-        record.pending[section.id] = crypto.randomUUID();
-        changed = true;
+      if (context.progress.data.completed.includes(section.id)) continue;
+      if (record.pending[section.id] || section.blocks.every(block => record.seen.includes(block.id))) {
+        save.markRead(section.id);
       }
-    }
-    if (changed) persist();
-  }
-  async function sync() {
-    if (!mounted.current || !latest.current.progress.isSuccess) return;
-    enqueue();
-    if (sending.current || !navigator.onLine) return;
-    if (!Object.keys(record.pending).length) return;
-    sending.current = true;
-    setSaving(true);
-    const request = new AbortController();
-    controller.current = request;
-    try {
-      for (const [section, operation] of Object.entries(record.pending)) {
-        if (!sections.some((value) => value.id === section)) { delete record.pending[section]; continue; }
-        const updated = await api<Progress>(latest.current.path("/progress"), {
-          method: "POST", body: JSON.stringify({ completed: section, version: lesson.version }),
-          headers: { "Idempotency-Key": operation }, signal: request.signal,
-        });
-        if (!mounted.current) return;
-        if (!updated.completed.includes(section)) throw new Error("阅读进度尚未确认，将自动重试。");
-        queryClient.setQueryData(["progress", ...latest.current.key, lesson.version], updated);
-        delete record.pending[section];
-        persist();
-        useClassroom.getState().celebrate();
-      }
-      setError("");
-      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    } catch (failure) {
-      if (mounted.current && !request.signal.aborted) setError("阅读进度待同步，联网后会自动重试。" + (failure instanceof Error ? failure.message : ""));
-    } finally {
-      sending.current = false;
-      if (mounted.current) setSaving(false);
     }
   }
   function markRead(block: string) {
-    if (!mounted.current || record.seen.includes(block)) return;
+    if (record.seen.includes(block)) return;
     record.seen.push(block);
     persist();
-    void sync();
+    enqueue();
   }
-  useEffect(() => {
-    mounted.current = true;
-    const retry = () => { void sync(); };
-    const timer = window.setInterval(retry, 15000);
-    window.addEventListener("online", retry);
-    return () => {
-      mounted.current = false;
-      controller.current?.abort();
-      clearInterval(timer);
-      window.removeEventListener("online", retry);
-    };
-  }, []);
-  useEffect(() => { if (context.progress.isSuccess) void sync(); }, [context.progress.isSuccess]);
+  useEffect(() => { enqueue(); }, [context.progress.isSuccess]);
   useEffect(() => {
     if (expanded || !context.progress.isSuccess) return;
     const blocks = sections.flatMap((section) => section.blocks);
     const visible = new Set<string>();
-    let lastActivity = performance.now();
+    let lastActivity = -Infinity;
     let previous = performance.now();
-    const activity = () => { lastActivity = performance.now(); };
+    const activity = (event: Event) => {
+      if (event.isTrusted && !(event.target as HTMLElement)?.closest?.(".ketang-mulu,.zhujiao-mianban,[role=dialog]")) lastActivity = performance.now();
+    };
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (entry.isIntersecting) visible.add(entry.target.id);
@@ -129,15 +79,15 @@ export function useAutoReading(lesson: Lesson, context: ReturnType<typeof useLes
     window.addEventListener("pointerdown", activity, { passive: true });
     window.addEventListener("wheel", activity, { passive: true });
     window.addEventListener("keydown", activity);
+    window.addEventListener("touchmove", activity, { passive: true });
     return () => {
       observer.disconnect();
       clearInterval(timer);
       window.removeEventListener("pointerdown", activity);
       window.removeEventListener("wheel", activity);
       window.removeEventListener("keydown", activity);
+      window.removeEventListener("touchmove", activity);
     };
   }, [expanded, context.progress.isSuccess]);
-  return { error: error || storageError, saving, markRead,
-    seen: record.seen, pending: record.pending,
-    status: saving ? "正在自动同步阅读进度…" : Object.keys(record.pending).length ? "阅读进度已在本机记录，等待同步" : "阅读时自动记录进度" };
+  return { error: storageError, markRead, seen: record.seen, pending: save.pending };
 }

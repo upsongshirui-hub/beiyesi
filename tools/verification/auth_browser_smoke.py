@@ -340,7 +340,8 @@ def textbook_checks(page, scratch: Path, app, sample_docx, executed: list, outpu
 
 
 def narration_checks(page, app, source_id: str, prepared: dict, output: Path, report: dict):
-    page.locator('#teaching-nav a[href="#editor"]').click()
+    page.evaluate("location.hash = 'editor'")
+    page.wait_for_url('**/teacher/#editor')
     page.locator('[data-source-id="' + source_id + '"]').click()
     page.locator('[data-course-action="go-narration"]').wait_for()
     page.locator('[data-course-action="go-narration"]').first.click()
@@ -460,6 +461,9 @@ def main() -> int:
                     app, client, source_id, _, job, _ = completed(workflow_value)
                     app.state.word_authoring_store.update(job, stage='complete', progress=100)
                     prepared = ok(client.post(f"/word-authoring/jobs/{job['job_id']}/prepare-course"))
+                    # The preparation client owns a lifespan. Finish it before
+                    # uvicorn starts the same application's workers on its loop.
+                    next(fixture, None)
                     app.state.narration_gpt = FakeGPT()
                     app.state.narration_tts = FakeTTS()
                 # Bind once and keep the socket reserved through server startup.
@@ -529,9 +533,12 @@ def main() -> int:
                 if bound:
                     bound.close()
                 try:
-                    next(fixture)
-                except StopIteration:
-                    pass
+                    next(fixture, None)
+                finally:
+                    # Release both scratch SQLite pools before Windows temp cleanup.
+                    from app.main import app as imported_app
+                    app.state.engine.dispose()
+                    imported_app.state.engine.dispose()
     except Exception as error:
         report['passed'] = False
         report['errors'].append(f'{type(error).__name__}: {error}')

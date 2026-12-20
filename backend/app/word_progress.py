@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
+import stat as stat_mod
 from typing import Any
 from zipfile import BadZipFile, ZipFile
 
@@ -66,6 +67,24 @@ def _safe(root: Path, value: Any) -> Path | None:
         return None
 
 
+def _is_link_stat(st: os.stat_result) -> bool:
+    if stat_mod.S_ISLNK(st.st_mode):
+        return True
+    reparse = getattr(st, "st_reparse_tag", 0)
+    return bool(reparse)
+
+
+def _safe_child_stat(safe_dir: Path, name: str) -> tuple[Path, os.stat_result] | None:
+    if not name or "/" in name or "\\" in name or name in {".", ".."} or ":" in name or "\x00" in name:
+        return None
+    target = safe_dir / name
+    try:
+        st = os.lstat(target)
+    except OSError:
+        return None
+    if _is_link_stat(st) or not stat_mod.S_ISREG(st.st_mode):
+        return None
+    return target, st
 def _json(path: Path | None) -> dict[str, Any]:
     try:
         if path is None or path.stat().st_size > _MAX_JSON:
@@ -86,6 +105,95 @@ def _cached_digest(path: str, size: int, modified: int, changed: int) -> str:
     return digest.hexdigest()
 
 
+@lru_cache(maxsize=1024)
+def _cached_ledger(path: str, size: int, modified: int, changed: int) -> tuple[tuple[str, str], ...]:
+    del size, modified, changed
+    entries: list[tuple[str, str]] = []
+    try:
+        text = Path(path).read_text(encoding="utf-8-sig")
+    except OSError:
+        return ()
+    for line in text.splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue  # A live writer can leave an incomplete final line.
+        if not isinstance(row, dict) or row.get("ok") is not True:
+            continue
+        tool = row.get("tool")
+        reference = _relative(row.get("evidence_path"))
+        if isinstance(tool, str) and reference and len(PurePosixPath(reference).parts) == 3:
+            entries.append((tool, reference))
+    return tuple(entries)
+
+
+@lru_cache(maxsize=4096)
+def _cached_evidence_record(path: str, size: int, modified: int, changed: int) -> dict[str, Any]:
+    """Parse an immutable evidence JSON once per (path, stat) and keep only progress fields."""
+    del size, modified, changed
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError, TypeError):
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    tool = raw.get("tool")
+    at = raw.get("at")
+    if not isinstance(tool, str) or not isinstance(at, str):
+        return {}
+    slim: dict[str, Any] = {"tool": tool, "at": at}
+    if tool == "read_docx":
+        slim.update(exit_code=raw.get("exit_code"), timed_out=raw.get("timed_out"),
+                    source=raw.get("source"), source_sha256=raw.get("source_sha256"),
+                    extraction={} if isinstance(raw.get("extraction"), dict) else None)
+    elif tool == "render_docx":
+        pr = raw.get("page_render")
+        pages = [{"image": page.get("image")} for page in pr.get("pages", []) if isinstance(page, dict)] if isinstance(pr, dict) and isinstance(pr.get("pages"), list) else None
+        slim.update(exported=raw.get("exported"), source=raw.get("source"), source_sha256=raw.get("source_sha256"),
+                    page_render={"rendered": pr.get("rendered"), "pages": pages} if isinstance(pr, dict) else None)
+    elif tool == "inspect_image":
+        obs = raw.get("observation")
+        slim.update(path=raw.get("path"), transport=raw.get("transport"), model=raw.get("model"),
+                    image_sha256=raw.get("image_sha256"),
+                    observation="ok" if isinstance(obs, str) and obs.strip() else "")
+    elif tool == "check_site":
+        hashes = raw.get("site_hashes")
+        slim.update(passed=raw.get("passed"), browser=raw.get("browser"),
+                    site_hashes=hashes if isinstance(hashes, dict) else None)
+    elif tool == "run_python":
+        slim.update(script=raw.get("script"), script_sha256=raw.get("script_sha256"),
+                    exit_code=raw.get("exit_code"), timed_out=raw.get("timed_out"))
+    elif tool == "write_text":
+        slim.update(path=raw.get("path"), sha256=raw.get("sha256"))
+    elif tool == "record_outputs":
+        files = raw.get("files")
+        slim["files"] = [{"path": row.get("path"), "sha256": row.get("sha256")}
+                         for row in files if isinstance(row, dict)] if isinstance(files, list) else None
+    return slim
+
+
+@lru_cache(maxsize=512)
+def _cached_valid_docx(path: str, size: int, modified: int, changed: int) -> bool:
+    del size, modified, changed
+    try:
+        with ZipFile(path) as document:
+            return "word/document.xml" in document.namelist()
+    except (OSError, ValueError, TypeError, BadZipFile):
+        return False
+
+
+def _valid_docx(path: Path | None) -> bool:
+    try:
+        if path is None or not path.is_file():
+            return False
+        st = path.stat()
+        if not st.st_size:
+            return False
+        return _cached_valid_docx(str(path), st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+    except OSError:
+        return False
+
+
 def _digest(path: Path | None) -> str | None:
     try:
         if path is None or not path.is_file():
@@ -103,38 +211,80 @@ class _Evidence:
         self.root = root
         self.records: list[dict[str, Any]] = []
         self.by_path: dict[str, dict[str, Any]] = {}
+        self._observed_by_path: dict[str, set[str]] = {}
+        self._created_by_path: dict[str, set[str]] = {}
+        self._safe_cache: dict[str, Path | None] = {}
+        self._digest_cache: dict[str, str | None] = {}
+        self._site_hashes_loaded = False
+        self._site_hashes: dict[str, str | None] | None = None
         evidence = _safe(root, "evidence")
-        if evidence is None:
+        if evidence is None or not evidence.is_dir():
             return
         for ledger in evidence.glob("*/tools.jsonl"):
-            safe_ledger = _safe(root, ledger.relative_to(root).as_posix())
+            run_dir = _safe(root, ledger.parent.relative_to(root).as_posix())
+            if run_dir is None:
+                continue
+            safe_ledger_pair = _safe_child_stat(run_dir, ledger.name)
+            if safe_ledger_pair is None:
+                continue
+            safe_ledger, lstat = safe_ledger_pair
             try:
-                if safe_ledger is None or safe_ledger.stat().st_size > _MAX_JSON:
+                if lstat.st_size > _MAX_JSON:
                     continue
-                for line in safe_ledger.read_text(encoding="utf-8-sig").splitlines():
-                    try:
-                        row = json.loads(line)
-                    except ValueError:
-                        continue  # A live writer can leave an incomplete final line.
-                    if not isinstance(row, dict) or row.get("ok") is not True:
+                run_name = run_dir.name
+                entries = _cached_ledger(str(safe_ledger), lstat.st_size, lstat.st_mtime_ns, lstat.st_ctime_ns)
+                for tool, reference in entries:
+                    parts = PurePosixPath(reference).parts
+                    if parts[0] != "evidence" or parts[1] != run_name or not parts[2].endswith(".json"):
                         continue
-                    reference = _relative(row.get("evidence_path"))
-                    if not reference or len(PurePosixPath(reference).parts) != 3:
+                    pair = _safe_child_stat(run_dir, parts[2])
+                    if pair is None:
                         continue
-                    target = _safe(root, reference)
-                    if target is None or target.parent != ledger.parent or target.suffix != ".json":
+                    target, estat = pair
+                    if estat.st_size > _MAX_JSON:
                         continue
-                    record = _json(target)
-                    if record.get("tool") != row.get("tool") or not isinstance(record.get("at"), str):
+                    cached = _cached_evidence_record(str(target), estat.st_size, estat.st_mtime_ns, estat.st_ctime_ns)
+                    if cached.get("tool") != tool or not isinstance(cached.get("at"), str):
                         continue
-                    record = {**record, "_evidence_path": reference, "_run": target.parent.name}
+                    record = {**cached, "_evidence_path": reference, "_run": run_name}
                     self.records.append(record)
                     self.by_path[reference] = record
+                    if tool == "inspect_image":
+                        img_path = _relative(record.get("path"))
+                        if (img_path and record.get("transport") == "existing-bailian-cli"
+                                and record.get("model") and record.get("observation")
+                                and isinstance(record.get("image_sha256"), str)):
+                            self._observed_by_path.setdefault(img_path, set()).add(record["image_sha256"])
+                    elif tool == "write_text":
+                        wpath = _relative(record.get("path"))
+                        if wpath and isinstance(record.get("sha256"), str):
+                            self._created_by_path.setdefault(wpath, set()).add(record["sha256"])
+                    elif tool == "record_outputs" and isinstance(record.get("files"), list):
+                        for row in record["files"]:
+                            rpath = _relative(row.get("path"))
+                            if rpath and isinstance(row.get("sha256"), str):
+                                self._created_by_path.setdefault(rpath, set()).add(row["sha256"])
             except OSError:
                 continue
 
+    def safe(self, relative: Any) -> Path | None:
+        key = _relative(relative)
+        if key is None:
+            return None
+        if key not in self._safe_cache:
+            self._safe_cache[key] = _safe(self.root, key)
+        return self._safe_cache[key]
+
+    def digest_of(self, relative: Any) -> str | None:
+        key = _relative(relative)
+        if key is None:
+            return None
+        if key not in self._digest_cache:
+            self._digest_cache[key] = _digest(self.safe(key))
+        return self._digest_cache[key]
+
     def matching(self, relative: str, checksum: Any) -> bool:
-        return isinstance(checksum, str) and bool(checksum) and _digest(_safe(self.root, relative)) == checksum
+        return isinstance(checksum, str) and bool(checksum) and self.digest_of(relative) == checksum
 
     def source(self, record: dict[str, Any]) -> bool:
         return (record.get("tool") == "read_docx" and record.get("exit_code") == 0
@@ -147,11 +297,11 @@ class _Evidence:
         return (record.get("tool") == "render_docx" and record.get("exported") is True
                 and isinstance(page_render, dict) and page_render.get("rendered") is True
                 and isinstance(page_render.get("pages"), list) and bool(page_render["pages"])
+                and _relative(record.get("source")) in paths
+                and self.matching(record["source"], record.get("source_sha256"))
                 and all(isinstance(page, dict) and isinstance(page.get("image"), str)
                         and page["image"].replace("\\", "/").startswith("output/analysis/word_render/")
-                        and _digest(_safe(self.root, page["image"])) for page in page_render["pages"])
-                and _relative(record.get("source")) in paths
-                and self.matching(record["source"], record.get("source_sha256")))
+                        and self.digest_of(page["image"]) for page in page_render["pages"]))
 
     def visual_fraction(self, record: dict[str, Any]) -> float:
         pages = record.get("page_render", {}).get("pages", [])
@@ -160,15 +310,20 @@ class _Evidence:
             path = _relative(page.get("image")) if isinstance(page, dict) else None
             if not path or not path.startswith("output/analysis/word_render/"):
                 return 0.0
-            required[path] = _digest(_safe(self.root, path))
+            required[path] = self.digest_of(path)
         if not required:
             return 0.0
-        observed = {_relative(record.get("path")) for record in self.records
-                    if record.get("tool") == "inspect_image" and record.get("transport") == "existing-bailian-cli"
-                    and record.get("model") and isinstance(record.get("observation"), str)
-                    and record["observation"].strip() and required.get(_relative(record.get("path")))
-                    and record.get("image_sha256") == required[_relative(record.get("path"))]}
-        return len(observed) / len(required)
+        observed = sum(1 for path, digest in required.items()
+                       if digest and digest in self._observed_by_path.get(path, ()))
+        return observed / len(required)
+
+    def _current_site_hashes(self) -> dict[str, str | None] | None:
+        if not self._site_hashes_loaded:
+            self._site_hashes_loaded = True
+            site = _safe(self.root, "output/site")
+            actual = _files(self.root, site)
+            self._site_hashes = {path.relative_to(site).as_posix(): _digest(path) for path in actual} if actual and site else None
+        return self._site_hashes
 
     def site(self, record: dict[str, Any]) -> bool:
         if record.get("tool") != "check_site" or record.get("passed") is not True or not record.get("browser"):
@@ -176,11 +331,8 @@ class _Evidence:
         hashes = record.get("site_hashes")
         if not isinstance(hashes, dict) or not hashes:
             return False
-        site = _safe(self.root, "output/site")
-        actual = _files(self.root, site)
-        if not actual:
-            return False
-        return {path.relative_to(site).as_posix(): _digest(path) for path in actual} == hashes
+        current = self._current_site_hashes()
+        return current is not None and current == hashes
 
     def lab(self, record: dict[str, Any], paths: set[str]) -> bool:
         script = _relative(record.get("script"))
@@ -188,15 +340,11 @@ class _Evidence:
                 and record.get("timed_out") is False and self.matching(script, record.get("script_sha256")))
 
     def created(self, path: str) -> bool:
-        for record in self.records:
-            if record.get("tool") == "write_text" and _relative(record.get("path")) == path:
-                if self.matching(path, record.get("sha256")):
-                    return True
-            if record.get("tool") == "record_outputs" and isinstance(record.get("files"), list):
-                if any(isinstance(row, dict) and _relative(row.get("path")) == path
-                       and self.matching(path, row.get("sha256")) for row in record["files"]):
-                    return True
-        return False
+        hashes = self._created_by_path.get(path)
+        if not hashes:
+            return False
+        current = _digest(_safe(self.root, path))
+        return bool(current and current in hashes)
 
 
 def _files(root: Path, directory: Path | None) -> list[Path]:
@@ -205,14 +353,28 @@ def _files(root: Path, directory: Path | None) -> list[Path]:
     try:
         if directory.is_file():
             return [directory] if _safe(root, directory.relative_to(root).as_posix()) else []
+        if _safe(root, directory.relative_to(root).as_posix()) is None:
+            return []
         result = []
         for parent, directories, names in os.walk(directory, followlinks=False):
-            directories[:] = [name for name in directories if not name.startswith(".") and name != "__pycache__"
-                              and _safe(root, (Path(parent) / name).relative_to(root).as_posix()) is not None]
+            parent_path = Path(parent)
+            kept = []
+            for name in directories:
+                if name.startswith(".") or name == "__pycache__":
+                    continue
+                try:
+                    st = os.lstat(parent_path / name)
+                except OSError:
+                    continue
+                if not _is_link_stat(st) and stat_mod.S_ISDIR(st.st_mode):
+                    kept.append(name)
+            directories[:] = kept
             for name in names:
-                path = Path(parent) / name
-                if not name.startswith(".") and path.is_file() and _safe(root, path.relative_to(root).as_posix()) is not None:
-                    result.append(path)
+                if name.startswith("."):
+                    continue
+                pair = _safe_child_stat(parent_path, name)
+                if pair is not None:
+                    result.append(pair[0])
         return result
     except OSError:
         return []
@@ -314,10 +476,8 @@ def _review_checks(evidence: _Evidence, job: dict[str, Any], lessons: set[str], 
         elif check_id == "web_runtime":
             verified = all(evidence.site(record) for record in records)
         else:
-            runs = {record.get("_run") for record in records}
             verified = bool(labs) and all(evidence.lab(record, labs) for record in records)
-            completed = {record.get("script") for record in evidence.records
-                         if record.get("_run") in runs and evidence.lab(record, labs)}
+            completed = {record.get("script") for record in evidence.records if evidence.lab(record, labs)}
             verified = verified and labs.issubset(completed)
         result[check_id] = bool(verified)
     return result
@@ -384,13 +544,9 @@ def progress_snapshot(workspace: Path, job: dict[str, Any]) -> dict[str, Any]:
                 return sum(best.values()) / len(paths) if paths else 0.0
             completed = set()
             for path in paths:
-                try:
-                    with ZipFile(_safe(root, path)) as document:
-                        valid = "word/document.xml" in document.namelist()
-                except (OSError, ValueError, TypeError, BadZipFile):
-                    valid = False
+                valid = _valid_docx(evidence.safe(path))
                 if valid and (evidence.created(path) or any(record["source"] == path for record in renders)):
-                    if _digest(_safe(root, path)) != _digest(_safe(root, "input/source.docx")):
+                    if evidence.digest_of(path) != evidence.digest_of("input/source.docx"):
                         completed.add(path)
             return len(completed) / len(paths) if paths else 0.0
         if unit.startswith("site_"):

@@ -160,7 +160,10 @@ def candidates(sentence, explicit, topics):
             yield name, 1 if BACKGROUND.search(sentence) else 3 if EXPLANATORY.search(sentence) else 2
 
 
-def published_graph(lesson: dict) -> dict:
+def published_graph(lesson: dict, storage_dir=None) -> dict:
+    from .neizhi_tupu import embedded_graph
+    if graph := embedded_graph(lesson, storage_dir):
+        return graph
     terms = {}
     passages = []
     formulas = []

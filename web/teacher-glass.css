@@ -1,0 +1,779 @@
+/* ==========================================================================
+   教师端工作台 · 玻璃拟态视觉层（20261220-teacher-glass）
+   --------------------------------------------------------------------------
+   边界（与方案一致，只做加法，不改 theme-jinke.css 的 :root 青瓷令牌）：
+   - 仅由 teacher.html 最后加载；所有自定义属性必须以 --tg- 开头；
+   - 选择器白名单：body.teacher-glass .app-shell 下的壳层（#sidebar、.topbar、
+     #page-content）、首页专属容器 .tg-home、以及本轮新增的 tg-* 组件
+     （弹性标签、正确率曲线卡、记录趋势图、作品审核状态标签）。
+   - 不写 .panel / .btn / button / table / input 等全页通扫规则；
+   - #dialog 及其 .lesson-preview / .word-course-preview iframe 完全不被选中；
+   - body 底色保持 #f6f7f2，壳层环境雾绿只铺在 .app-shell 自身；
+   - .app-shell 不设 backdrop-filter / transform / filter / overflow:hidden，
+     .main-wrap 仍是文档流（不新增内部滚动容器）。
+   ========================================================================== */
+
+/* ---------- 1. 令牌与外壳底色（左侧 #BCDFCB 纯色导航 + 右侧纯白工作台） ---------- */
+@media (min-width:761px){html:has(body.teacher-glass){scrollbar-gutter:stable;overflow-y:scroll}}
+body.teacher-glass{background:#f6f7f2}
+
+body.teacher-glass .app-shell{
+  --tg-paper:#f6f7f2;
+  --tg-glass:#ffffff;
+  --tg-glass-strong:rgba(255,255,255,.96);
+  --tg-rim:rgba(24,62,50,.10);
+  --tg-line:rgba(24,62,50,.09);
+  --tg-line-strong:rgba(24,62,50,.17);
+  --tg-ink-1:#162620;
+  --tg-ink-2:#364a41;
+  --tg-ink-3:#4b6057;
+  --tg-sidebar-bg:#bcdfcb;
+  --tg-sidebar-muted:#334c41;
+
+  --tg-celadon:#287a61;
+  --tg-celadon-hover:#216a54;
+  --tg-celadon-press:#195c49;
+  --tg-celadon-ink:#2b5a4a;
+  --tg-celadon-soft:#e3f3ec;
+  --tg-apricot:#d9822b;
+  --tg-apricot-soft:#fcebd2;
+  --tg-apricot-ink:#875313;
+  --tg-coral:#c4453b;
+  --tg-coral-soft:#fce9e7;
+  --tg-coral-ink:#9e352d;
+  --tg-sky:#3374b5;
+  --tg-sky-soft:#e3f0fc;
+  --tg-sky-ink:#24568a;
+  --tg-lavender:#665cc2;
+  --tg-lavender-soft:#eceafd;
+  --tg-lavender-ink:#4c428e;
+
+  --tg-ease-out:cubic-bezier(.22,1,.36,1);
+  --tg-ease-spring:cubic-bezier(.34,1.32,.64,1);
+  --tg-ease-in:cubic-bezier(.4,0,1,1);
+  --tg-shadow-sm:0 2px 8px -4px rgba(22,56,43,.09),0 1px 2px rgba(22,56,43,.04);
+  --tg-shadow-pill:0 8px 20px -10px rgba(20,56,43,.28),0 1px 3px rgba(20,56,43,.08);
+  --tg-shadow-stage:0 20px 56px -34px rgba(20,52,40,.24);
+  --tg-shadow-tip:0 16px 36px -14px rgba(18,46,36,.28),0 2px 8px rgba(18,46,36,.08);
+  --tg-sans:"PingFang SC","Noto Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --tg-mono:"Cascadia Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+
+  grid-template-columns:248px minmax(0,1fr);
+  background:#ffffff;
+  color:var(--tg-ink-2);
+  transition:grid-template-columns .28s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell[data-sidebar="collapsed"]{grid-template-columns:78px minmax(0,1fr)}
+
+/* ---------- 2. 侧栏：纯色 #BCDFCB + 悬浮白胶囊 + 展开/收回丝滑动效 ---------- */
+body.teacher-glass .app-shell > .sidebar{
+  padding:24px 14px 18px;
+  background:var(--tg-sidebar-bg);
+  border-right:1px solid rgba(24,62,50,.10);
+  box-shadow:inset -1px 0 0 rgba(255,255,255,.32);
+  color:var(--tg-ink-2);
+  overflow-x:hidden;
+  transition:padding .28s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell .sidebar-header{
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;
+  padding:2px 36px 18px 4px;
+  transition:padding .28s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell .sidebar-header .brand{
+  flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:2px 2px;border-radius:12px;color:var(--tg-ink-1);
+  transition:gap .28s var(--tg-ease-out),padding .28s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell .sidebar-header .brand > span:last-child{
+  display:block;min-width:0;max-width:160px;overflow:hidden;opacity:1;transform:translateX(0);
+  transition:max-width .26s var(--tg-ease-out),opacity .20s var(--tg-ease-out) .06s,transform .24s var(--tg-ease-out) .04s;
+}
+body.teacher-glass .app-shell .sidebar-header .brand-mark{
+  width:36px;height:36px;flex:none;border-radius:11px;overflow:hidden;
+  box-shadow:0 6px 14px -8px rgba(22,56,43,.5);
+}
+body.teacher-glass .app-shell .sidebar-header .brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
+body.teacher-glass .app-shell .brand-name{
+  display:block;font-family:var(--tg-sans);font-size:16px;font-weight:700;line-height:1.25;
+  letter-spacing:.04em;color:var(--tg-ink-1);white-space:nowrap;
+}
+body.teacher-glass .app-shell .brand-sub{
+  display:block;margin-top:2px;font-family:var(--tg-mono);font-size:8.5px;font-weight:600;
+  letter-spacing:.14em;line-height:1.3;color:var(--tg-sidebar-muted);white-space:nowrap;
+}
+body.teacher-glass .app-shell .sidebar-toggle{
+  position:absolute;top:29px;right:14px;transform:none;
+  width:30px;height:30px;flex:none;place-items:center;border-radius:9px;
+  border:1px solid transparent;background:transparent;box-shadow:none;
+  color:var(--tg-sidebar-muted);font-size:15px;line-height:1;
+  transition:top .28s var(--tg-ease-out),right .28s var(--tg-ease-out),background-color .18s var(--tg-ease-out),color .18s,border-color .18s,transform .14s var(--tg-ease-spring);
+}
+body.teacher-glass .app-shell .sidebar-toggle > span{
+  display:inline-block;line-height:1;
+  transition:transform .28s var(--tg-ease-spring);
+}
+body.teacher-glass .app-shell .sidebar-toggle:hover{background:rgba(255,255,255,.58);border-color:rgba(24,62,50,.10);color:var(--tg-ink-1)}
+body.teacher-glass .app-shell .sidebar-toggle:active{transform:scale(.94)}
+body.teacher-glass .app-shell .sidebar-toggle:focus-visible{outline:2px solid var(--tg-celadon);outline-offset:2px}
+
+body.teacher-glass .app-shell .sidebar .nav-label{
+  margin:14px 0 6px;padding:0 14px;max-height:22px;overflow:hidden;opacity:1;
+  font-size:11px;font-weight:600;line-height:1.5;letter-spacing:.08em;
+  color:var(--tg-sidebar-muted);white-space:nowrap;
+  transition:max-height .24s var(--tg-ease-out),margin .24s var(--tg-ease-out),opacity .18s var(--tg-ease-out) .06s;
+}
+body.teacher-glass .app-shell .sidebar .management-label{margin-top:14px}
+body.teacher-glass .app-shell .sidebar nav{display:grid;gap:4px}
+body.teacher-glass .app-shell .sidebar .nav-item{
+  position:relative;display:flex;align-items:center;gap:11px;width:100%;height:44px;margin:0;padding:0 14px;
+  border:0;border-radius:999px;background:transparent;color:var(--tg-ink-2);overflow:hidden;
+  font-family:var(--tg-sans);font-size:13.5px;font-weight:500;line-height:1.2;text-align:left;text-decoration:none;
+  box-shadow:none;
+  transition:padding .28s var(--tg-ease-out),gap .28s var(--tg-ease-out),background-color .18s var(--tg-ease-out),color .16s var(--tg-ease-out),box-shadow .2s var(--tg-ease-out),transform .14s var(--tg-ease-spring);
+}
+body.teacher-glass .app-shell .sidebar .nav-item:hover{
+  background:rgba(255,255,255,.62);color:var(--tg-ink-1);box-shadow:none;
+}
+body.teacher-glass .app-shell .sidebar .nav-item:active{transform:scale(.985)}
+body.teacher-glass .app-shell .sidebar .nav-item:focus-visible{outline:2px solid var(--tg-celadon);outline-offset:2px}
+body.teacher-glass .app-shell .sidebar .nav-item.active{
+  background:var(--tg-glass-strong);color:var(--tg-celadon-ink);font-weight:650;
+  box-shadow:var(--tg-shadow-pill),inset 0 1px 0 rgba(255,255,255,.98);
+}
+body.teacher-glass .app-shell .sidebar .nav-item > .nav-icon-wrap{
+  display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;
+  background:transparent;color:var(--tg-ink-3);
+  transition:transform .2s var(--tg-ease-spring),background-color .18s var(--tg-ease-out),color .18s;
+}
+body.teacher-glass .app-shell .sidebar .nav-item:hover > .nav-icon-wrap{transform:scale(1.06)}
+body.teacher-glass .app-shell .sidebar .nav-item.active > .nav-icon-wrap{transform:none}
+body.teacher-glass .app-shell .sidebar .nav-item .nav-icon-wrap > svg{display:block;width:16px;height:16px;flex:none}
+body.teacher-glass .app-shell .sidebar .nav-item[data-tone="celadon"] > .nav-icon-wrap{background:var(--tg-celadon-soft);color:var(--tg-celadon)}
+body.teacher-glass .app-shell .sidebar .nav-item[data-tone="apricot"] > .nav-icon-wrap{background:var(--tg-apricot-soft);color:var(--tg-apricot-ink)}
+body.teacher-glass .app-shell .sidebar .nav-item[data-tone="sky"] > .nav-icon-wrap{background:var(--tg-sky-soft);color:var(--tg-sky)}
+body.teacher-glass .app-shell .sidebar .nav-item[data-tone="coral"] > .nav-icon-wrap{background:var(--tg-coral-soft);color:var(--tg-coral)}
+body.teacher-glass .app-shell .sidebar .nav-item[data-tone="lavender"] > .nav-icon-wrap{background:var(--tg-lavender-soft);color:var(--tg-lavender)}
+body.teacher-glass .app-shell .sidebar .nav-text{
+  min-width:0;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;
+  opacity:1;transform:translateX(0);
+  transition:max-width .26s var(--tg-ease-out),opacity .20s var(--tg-ease-out) .06s,transform .24s var(--tg-ease-out) .04s;
+}
+body.teacher-glass .app-shell .sidebar .nav-count{
+  flex:none;margin-left:auto;min-width:20px;max-width:48px;height:20px;padding:0 6px;border-radius:999px;
+  background:var(--tg-coral);color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center;
+  font-variant-numeric:tabular-nums;overflow:hidden;opacity:1;transform:scale(1);
+  transition:max-width .24s var(--tg-ease-out),min-width .24s var(--tg-ease-out),padding .24s var(--tg-ease-out),margin-left .24s var(--tg-ease-out),opacity .18s var(--tg-ease-out) .05s,transform .22s var(--tg-ease-out);
+}
+
+body.teacher-glass .app-shell .sidebar .sidebar-bottom{
+  margin-top:auto;padding-top:12px;border-top:1px solid rgba(24,62,50,.12);display:grid;gap:6px;
+}
+body.teacher-glass .app-shell .sidebar .sidebar-footer{
+  margin:0;padding:6px 4px 0;border-top:0;max-height:28px;overflow:hidden;opacity:1;
+  font-size:10px;line-height:1.6;color:var(--tg-sidebar-muted);text-align:center;white-space:nowrap;
+  transition:max-height .24s var(--tg-ease-out),padding-top .24s var(--tg-ease-out),opacity .18s var(--tg-ease-out) .05s;
+}
+body.teacher-glass .app-shell .sidebar .profile-button{
+  display:flex;align-items:center;gap:10px;width:100%;height:50px;margin:0;padding:7px 10px;text-align:left;overflow:hidden;
+  border:1px solid rgba(255,255,255,.86);border-radius:999px;
+  background:rgba(255,255,255,.84);box-shadow:0 2px 8px -4px rgba(20,56,43,.14);
+  transition:height .28s var(--tg-ease-out),padding .28s var(--tg-ease-out),gap .28s var(--tg-ease-out),background-color .18s var(--tg-ease-out),border-color .18s,box-shadow .2s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell .sidebar .profile-button:hover{background:rgba(255,255,255,.94);border-color:#fff;box-shadow:var(--tg-shadow-sm)}
+body.teacher-glass .app-shell .sidebar .profile-button.active{background:var(--tg-glass-strong);border-color:#fff;box-shadow:var(--tg-shadow-pill),inset 0 1px 0 rgba(255,255,255,.98)}
+body.teacher-glass .app-shell .sidebar .profile-button:active{transform:scale(.985)}
+body.teacher-glass .app-shell .sidebar .profile-button:focus-visible{outline:2px solid var(--tg-celadon);outline-offset:2px}
+body.teacher-glass .app-shell .sidebar .profile-button .avatar{
+  width:34px;height:34px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;
+  background:var(--tg-celadon-soft);color:var(--tg-celadon-ink);font-family:var(--tg-sans);font-size:14px;font-weight:700;
+}
+body.teacher-glass .app-shell .sidebar .profile-name{
+  display:grid;flex:1;min-width:0;max-width:155px;overflow:hidden;gap:1px;opacity:1;transform:translateX(0);
+  font-size:13px;font-weight:650;line-height:1.25;color:var(--tg-ink-1);
+  transition:max-width .26s var(--tg-ease-out),opacity .20s var(--tg-ease-out) .06s,transform .24s var(--tg-ease-out) .04s;
+}
+body.teacher-glass .app-shell .sidebar #profile-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650;color:var(--tg-ink-1)}
+body.teacher-glass .app-shell .sidebar .profile-name small{display:block;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;font-weight:500;color:var(--tg-ink-3)}
+
+/* 折叠态（78px，内宽 44px）：导航与账号丝滑收缩为 44×44 正圆白徽章（显式覆盖 theme-jinke 的 display:none） */
+body.teacher-glass .app-shell[data-sidebar="collapsed"] > .sidebar{padding:24px 17px 18px}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar-header{padding:2px 0 48px 4px}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar-header .brand{flex:0 0 auto;justify-content:flex-start;gap:0;padding:2px 0}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar-header .brand > span:last-child{
+  display:block;max-width:0;opacity:0;transform:translateX(-8px);pointer-events:none;
+  transition:max-width .22s var(--tg-ease-out),opacity .14s var(--tg-ease-out),transform .18s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar-header .sidebar-toggle{top:72px;right:24px;transform:none}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar-header .sidebar-toggle > span{transform:rotate(180deg)}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .nav-label,
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .management-label{
+  display:block;max-height:0;margin:0;opacity:0;pointer-events:none;
+  transition:max-height .22s var(--tg-ease-out),margin .22s var(--tg-ease-out),opacity .12s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .nav-item{justify-content:flex-start;margin:0;padding:0 9px;gap:0}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .nav-item.active{
+  background:var(--tg-glass-strong);color:var(--tg-celadon-ink);font-weight:650;
+  box-shadow:var(--tg-shadow-pill),inset 0 1px 0 rgba(255,255,255,.98);
+}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .nav-item > .nav-icon-wrap{display:grid;width:26px;height:26px}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .nav-item > .nav-text{
+  display:block;max-width:0;opacity:0;transform:translateX(-6px);pointer-events:none;
+  transition:max-width .22s var(--tg-ease-out),opacity .13s var(--tg-ease-out),transform .18s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .nav-item > .nav-count{
+  display:block;min-width:0;max-width:0;padding:0;margin-left:0;opacity:0;transform:scale(.75);pointer-events:none;
+  transition:max-width .20s var(--tg-ease-out),min-width .20s var(--tg-ease-out),padding .20s var(--tg-ease-out),margin-left .20s var(--tg-ease-out),opacity .12s var(--tg-ease-out),transform .18s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .sidebar-bottom{justify-items:center;padding-top:12px}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .profile-button{height:44px;padding:4px;gap:0;background:rgba(255,255,255,.86)}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .profile-button.active{background:var(--tg-glass-strong);box-shadow:var(--tg-shadow-pill)}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .profile-name{
+  display:grid;flex:0 0 auto;max-width:0;opacity:0;transform:translateX(-6px);pointer-events:none;
+  transition:max-width .22s var(--tg-ease-out),opacity .13s var(--tg-ease-out),transform .18s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .sidebar-footer{
+  display:block;max-height:0;padding-top:0;opacity:0;pointer-events:none;
+  transition:max-height .20s var(--tg-ease-out),padding-top .20s var(--tg-ease-out),opacity .12s var(--tg-ease-out);
+}
+
+/* ---------- 3. 顶栏与右侧纯白工作台 ---------- */
+body.teacher-glass .app-shell .main-wrap{background:#ffffff}
+body.teacher-glass .app-shell .main-wrap > .topbar{
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  height:64px;padding:0 28px;
+  background:#ffffff;
+  border-bottom:1px solid var(--tg-line);
+  transition:background-color .2s var(--tg-ease-out),box-shadow .2s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell .main-wrap > .topbar.scrolled{background:#ffffff;box-shadow:0 10px 24px -20px rgba(20,52,40,.22)}
+body.teacher-glass .app-shell .topbar .row{gap:10px;flex-wrap:nowrap;min-width:0}
+body.teacher-glass .app-shell .topbar .menu-button{
+  width:36px;height:36px;flex:none;border:1px solid var(--tg-line);border-radius:12px;
+  background:#f7faf8;color:var(--tg-ink-2);
+}
+body.teacher-glass .app-shell .topbar .menu-button:hover{background:#eef5f0;color:var(--tg-ink-1)}
+body.teacher-glass .app-shell .topbar .breadcrumb{gap:8px;font-size:12.5px;color:var(--tg-ink-3);white-space:nowrap}
+body.teacher-glass .app-shell .topbar .breadcrumb strong{font-weight:650;color:var(--tg-ink-1)}
+body.teacher-glass .app-shell .topbar .top-right{gap:10px;flex:none}
+body.teacher-glass .app-shell .topbar .cmdk-trigger{
+  display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;flex:none;
+  border:1px solid rgba(24,62,50,.12);border-radius:999px;background:#f7faf8;color:var(--tg-ink-2);
+  font-family:var(--tg-sans);font-size:12px;font-weight:550;white-space:nowrap;
+  transition:border-color .18s var(--tg-ease-out),background-color .18s,box-shadow .2s var(--tg-ease-out),transform .12s var(--tg-ease-spring);
+}
+body.teacher-glass .app-shell .topbar .cmdk-trigger:hover{border-color:rgba(102,92,194,.4);background:#fff;box-shadow:0 8px 20px -12px rgba(76,66,142,.26)}
+body.teacher-glass .app-shell .topbar .cmdk-trigger:active{transform:scale(.97)}
+body.teacher-glass .app-shell .topbar .cmdk-trigger:focus-visible{outline:2px solid var(--tg-celadon);outline-offset:2px}
+body.teacher-glass .app-shell .topbar .cmdk-trigger .icon{width:15px;height:15px;stroke-width:1.9}
+body.teacher-glass .app-shell .topbar .cmdk-trigger kbd{
+  font-family:var(--tg-mono);font-size:10.5px;font-weight:600;line-height:1.5;padding:1px 6px;border-radius:6px;
+  background:var(--tg-lavender-soft);color:var(--tg-lavender-ink);border:0;white-space:nowrap;
+}
+body.teacher-glass .app-shell .topbar .connection-label{
+  display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;
+  border:1px solid rgba(24,62,50,.12);border-radius:999px;background:#f7faf8;
+  font-size:11.5px;font-weight:550;color:var(--tg-ink-3);white-space:nowrap;
+}
+body.teacher-glass .app-shell .topbar .connection-label::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--tg-celadon);flex:none}
+
+/* ---------- 4. 内容舞台（纯白统一工作台）与页面转场 ---------- */
+body.teacher-glass .app-shell .main-wrap > .content{width:100%;max-width:1600px;margin:0 auto;padding:20px 34px 32px;background:#ffffff}
+body.teacher-glass #page-content{
+  min-height:560px;padding:10px 6px 20px;border-radius:0;
+  background:#ffffff;border:0;box-shadow:none;
+  transition:background-color .2s var(--tg-ease-out);
+}
+
+body.teacher-glass #page-content.tg-page-leave-fade{animation:tg-page-leave-fade 90ms var(--tg-ease-in) both}
+body.teacher-glass #page-content.tg-page-leave-forward{animation:tg-page-leave-forward 115ms var(--tg-ease-in) both}
+body.teacher-glass #page-content.tg-page-leave-back{animation:tg-page-leave-back 115ms var(--tg-ease-in) both}
+body.teacher-glass #page-content.tg-page-enter{animation:none}
+body.teacher-glass #page-content.tg-page-enter-fade{animation:tg-page-enter-fade 250ms var(--tg-ease-out) both}
+body.teacher-glass #page-content.tg-page-enter-forward{animation:tg-page-enter-forward 260ms var(--tg-ease-out) both}
+body.teacher-glass #page-content.tg-page-enter-back{animation:tg-page-enter-back 260ms var(--tg-ease-out) both}
+
+@keyframes tg-page-leave-fade{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-5px)}}
+@keyframes tg-page-leave-forward{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-14px)}}
+@keyframes tg-page-leave-back{from{opacity:1;transform:none}to{opacity:0;transform:translateX(14px)}}
+@keyframes tg-page-enter-fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes tg-page-enter-forward{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes tg-page-enter-back{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+
+/* 首屏 4 拍错峰（0/45/90/135ms × 220ms → 355ms < 360ms），仅首页 */
+body.teacher-glass .tg-home .tg-reveal,
+body.teacher-glass .tg-home > .tg-bento-top > .tg-resume-card{animation:tg-rise 220ms var(--tg-ease-out) both}
+body.teacher-glass .tg-home .tg-bento-top > .tg-hero-card{animation-delay:0ms}
+body.teacher-glass .tg-home .tg-bento-top > .tg-resume-card{animation-delay:45ms}
+body.teacher-glass .tg-home .tg-bento-bottom > .tg-recent-card{animation-delay:90ms}
+body.teacher-glass .tg-home .tg-bento-bottom > .tg-side-stack > .tg-todo-card{animation-delay:135ms}
+body.teacher-glass .tg-home .tg-bento-bottom > .tg-side-stack > .tg-published-card{animation-delay:135ms}
+@keyframes tg-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- 5. 弹性展开标签（Expanding Tab） ---------- */
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs{
+  display:inline-flex;align-items:center;gap:2px;flex-wrap:nowrap;flex:none;
+  width:auto;max-width:100%;height:44px;padding:4px;margin:0 0 16px;
+  border:1px solid rgba(24,62,50,.10);border-radius:999px;background:rgba(22,56,43,.085);
+  box-shadow:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  vertical-align:middle;
+}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs::-webkit-scrollbar{display:none}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab{
+  appearance:none;display:inline-flex;align-items:center;flex:none;gap:0;
+  height:36px;min-height:36px;padding:0 11px;margin:0;border:0;border-radius:999px;
+  background:transparent;color:var(--tg-ink-3);box-shadow:none;
+  font-family:var(--tg-sans);font-size:13px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;
+  transition:padding .26s var(--tg-ease-spring),gap .26s var(--tg-ease-spring),background-color .18s var(--tg-ease-out),color .18s var(--tg-ease-out),box-shadow .2s var(--tg-ease-out),transform .12s var(--tg-ease-spring);
+}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab:hover{background:rgba(255,255,255,.58);color:var(--tg-ink-1)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab:active{transform:scale(.97)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab:focus-visible{outline:2px solid var(--tg-celadon);outline-offset:2px;z-index:1}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab.active,
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[aria-selected="true"]{
+  gap:7px;padding:0 15px;background:#fff;color:var(--tg-ink-1);font-weight:650;
+  box-shadow:0 6px 16px -8px rgba(22,56,43,.28),0 1px 2px rgba(22,56,43,.08);
+}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab .tg-exp-icon{
+  display:block;flex:none;width:16px;height:16px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round;
+  transition:color .18s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab .tg-exp-label{
+  display:grid;grid-template-columns:0fr;opacity:0;min-width:0;
+  transition:grid-template-columns .28s var(--tg-ease-spring),opacity .18s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab .tg-exp-label > span{display:block;overflow:hidden;white-space:nowrap;padding:1px 0}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab .tg-exp-text{display:inline-block;white-space:nowrap}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab.active .tg-exp-label,
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[aria-selected="true"] .tg-exp-label{grid-template-columns:1fr;opacity:1}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab .tg-exp-count{
+  display:inline-block;flex:none;margin-left:5px;min-width:18px;height:18px;padding:0 6px;border-radius:999px;
+  background:rgba(22,56,43,.08);color:var(--tg-ink-3);
+  font-size:11px;font-weight:700;line-height:18px;text-align:center;font-variant-numeric:tabular-nums;
+}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="celadon"] .tg-exp-icon,
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="celadon"].active .tg-exp-icon{color:var(--tg-celadon)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="apricot"] .tg-exp-icon,
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="apricot"].active .tg-exp-icon{color:var(--tg-apricot)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="sky"] .tg-exp-icon,
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="sky"].active .tg-exp-icon{color:var(--tg-sky)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="coral"] .tg-exp-icon,
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="coral"].active .tg-exp-icon{color:var(--tg-coral)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="lavender"] .tg-exp-icon,
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="lavender"].active .tg-exp-icon{color:var(--tg-lavender)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="celadon"] .tg-exp-count{background:var(--tg-celadon-soft);color:var(--tg-celadon-ink)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="apricot"] .tg-exp-count{background:var(--tg-apricot-soft);color:var(--tg-apricot-ink)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="sky"] .tg-exp-count{background:var(--tg-sky-soft);color:var(--tg-sky-ink)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="coral"] .tg-exp-count{background:var(--tg-coral-soft);color:var(--tg-coral-ink)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab[data-tone="lavender"] .tg-exp-count{background:var(--tg-lavender-soft);color:var(--tg-lavender-ink)}
+body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab .tg-exp-count:empty{display:none}
+/* 学情维度、网页库六档、讲解方式、审核状态都沿用同一个胶囊轨道；旧各自圆角/底色均被上述规则覆盖 */
+body.teacher-glass .app-shell #page-content .studio-mode.tg-expanding-tabs,
+body.teacher-glass .app-shell #page-content .lesson-tabs.tg-expanding-tabs,
+body.teacher-glass .app-shell #page-content .analytics-evidence-tabs.tg-expanding-tabs,
+body.teacher-glass .app-shell #page-content .wr-status-tabs.tg-expanding-tabs{
+  width:auto;max-width:100%;border:1px solid rgba(24,62,50,.10);border-radius:999px;background:rgba(22,56,43,.085);box-shadow:none;padding:4px;gap:2px;
+}
+body.teacher-glass .app-shell #page-content .analytics-evidence-tabs.tg-expanding-tabs{display:inline-flex;width:auto;justify-content:flex-start}
+
+/* 危险操作实心红按钮（与同排 .btn/.btn.small 保持完全一致的形状与尺寸） */
+body.teacher-glass .app-shell #page-content .btn.tg-btn-danger,
+body.teacher-glass #dialog .btn.tg-btn-danger{
+  background:#c4453b;border-color:#c4453b;color:#fff;
+}
+body.teacher-glass .app-shell #page-content .btn.tg-btn-danger:hover,
+body.teacher-glass #dialog .btn.tg-btn-danger:hover{
+  background:#a8372e;border-color:#a8372e;color:#fff;
+}
+body.teacher-glass .app-shell #page-content .btn.tg-btn-danger:active,
+body.teacher-glass #dialog .btn.tg-btn-danger:active{
+  background:#8f2d26;border-color:#8f2d26;color:#fff;
+}
+
+/* ---------- 6. 工作台首页（白名单容器 .tg-home） ---------- */
+body.teacher-glass .tg-home{font-family:var(--tg-sans);color:var(--tg-ink-2)}
+body.teacher-glass .tg-home .eyebrow{
+  margin:0 0 10px;font-family:var(--tg-mono);font-size:10px;font-weight:600;letter-spacing:.14em;line-height:1.2;color:var(--tg-celadon);
+}
+body.teacher-glass .tg-home .tg-bento-top{
+  display:grid;grid-template-columns:minmax(0,1.48fr) minmax(300px,1fr);gap:18px;margin-bottom:18px;align-items:stretch;
+}
+body.teacher-glass .tg-home .tg-bento-top.tg-bento-top--solo{grid-template-columns:minmax(0,1fr)}
+body.teacher-glass .tg-home .tg-bento-bottom{
+  display:grid;grid-template-columns:minmax(0,1.48fr) minmax(300px,1fr);gap:18px;align-items:start;
+}
+body.teacher-glass .tg-home .tg-card{
+  background:#ffffff;border:1px solid rgba(24,62,50,.10);border-radius:20px;padding:20px 22px;min-width:0;
+  box-shadow:0 4px 16px -8px rgba(22,56,43,.10),0 1px 2px rgba(22,56,43,.04);
+}
+body.teacher-glass .tg-home .tg-hero-card{display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+body.teacher-glass .tg-home .tg-hero-main h1{
+  margin:0;font-family:var(--tg-sans);font-size:26px;font-weight:700;line-height:1.3;letter-spacing:-.01em;color:var(--tg-ink-1);
+}
+body.teacher-glass .tg-home .tg-hero-main > p{margin:6px 0 0;font-size:13px;line-height:1.65;color:var(--tg-ink-2)}
+body.teacher-glass .tg-home .tg-hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+body.teacher-glass .tg-home .btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 16px;border-radius:999px;
+  border:1px solid var(--tg-line-strong);background:rgba(255,255,255,.92);color:var(--tg-ink-1);
+  font-family:var(--tg-sans);font-size:13px;font-weight:600;line-height:1;white-space:nowrap;
+  box-shadow:0 2px 8px -4px rgba(22,56,43,.08);
+  transition:background-color .18s var(--tg-ease-out),border-color .18s,box-shadow .2s var(--tg-ease-out),transform .12s var(--tg-ease-spring);
+}
+body.teacher-glass .tg-home .btn:hover{background:#fff;border-color:rgba(24,62,50,.22);box-shadow:0 8px 20px -10px rgba(22,56,43,.22);text-decoration:none}
+body.teacher-glass .tg-home .btn:active{transform:scale(.975)}
+body.teacher-glass .tg-home .btn .icon{width:16px;height:16px;flex:none}
+body.teacher-glass .tg-home .btn.primary{background:var(--tg-celadon);border-color:var(--tg-celadon);color:#fff;box-shadow:0 8px 20px -10px rgba(40,122,97,.65)}
+body.teacher-glass .tg-home .btn.primary:hover{background:var(--tg-celadon-hover);border-color:var(--tg-celadon-hover);color:#fff;box-shadow:0 10px 22px -10px rgba(40,122,97,.6)}
+body.teacher-glass .tg-home .btn.primary:active{background:var(--tg-celadon-press)}
+body.teacher-glass .tg-home .btn.white-solid{background:#fff;border-color:rgba(59,40,20,.14);color:#2b2116}
+body.teacher-glass .tg-home .btn.white-solid:hover{border-color:rgba(59,40,20,.28);box-shadow:0 10px 22px -12px rgba(120,74,22,.4)}
+body.teacher-glass .tg-home .btn.ghost-warm{background:rgba(255,255,255,.52);border-color:rgba(135,83,19,.22);color:var(--tg-apricot-ink)}
+body.teacher-glass .tg-home .btn.ghost-warm:hover{background:rgba(255,255,255,.82);border-color:rgba(135,83,19,.4);box-shadow:none}
+body.teacher-glass .tg-home .btn:focus-visible,
+body.teacher-glass .tg-home .tg-text-link:focus-visible,
+body.teacher-glass .tg-home .text-button:focus-visible{outline:2px solid var(--tg-celadon);outline-offset:2px}
+body.teacher-glass .tg-home .tg-text-link{
+  display:inline-flex;align-items:center;gap:5px;flex:none;padding:6px 8px;border-radius:9px;
+  color:var(--tg-celadon);font-size:12.5px;font-weight:650;white-space:nowrap;text-decoration:none;
+  transition:background-color .18s var(--tg-ease-out),color .18s;
+}
+body.teacher-glass .tg-home .tg-text-link:hover{background:var(--tg-celadon-soft);color:var(--tg-celadon-ink)}
+body.teacher-glass .tg-home .tg-kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+body.teacher-glass .tg-home .tg-kpi-chip{
+  display:grid;gap:5px;padding:11px 12px;border-radius:14px;min-width:0;
+  background:#f7faf8;border:1px solid rgba(24,62,50,.09);
+}
+body.teacher-glass .tg-home .tg-kpi-label{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:550;line-height:1.4;color:var(--tg-ink-3);white-space:nowrap}
+body.teacher-glass .tg-home .tg-kpi-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--tg-celadon)}
+body.teacher-glass .tg-home .tg-kpi-chip[data-tone="lavender"] .tg-kpi-dot{background:var(--tg-lavender)}
+body.teacher-glass .tg-home .tg-kpi-chip[data-tone="sky"] .tg-kpi-dot{background:var(--tg-sky)}
+body.teacher-glass .tg-home .tg-kpi-chip[data-tone="coral"] .tg-kpi-dot{background:var(--tg-coral)}
+body.teacher-glass .tg-home .tg-kpi-chip[data-tone="celadon"] .tg-kpi-dot{background:var(--tg-celadon)}
+body.teacher-glass .tg-home .tg-kpi-chip b{display:block;font-size:22px;font-weight:750;line-height:1.1;color:var(--tg-ink-1);font-variant-numeric:tabular-nums}
+body.teacher-glass .tg-home .tg-kpi-chip b small{font-size:11px;font-weight:500;color:var(--tg-ink-3)}
+
+/* 继续制作（暖杏渐变 + 进度环） */
+body.teacher-glass .tg-home .tg-resume-card{
+  display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:16px;align-items:center;
+  padding:20px 22px;border-radius:20px;border:1px solid rgba(255,255,255,.85);
+  background:linear-gradient(135deg,#fff5e7,#fce5c4);
+  box-shadow:0 14px 32px -20px rgba(173,108,34,.34),0 0 0 1px rgba(180,118,42,.14);
+  min-width:0;
+}
+body.teacher-glass .tg-home .tg-resume-main{min-width:0}
+body.teacher-glass .tg-home .tg-resume-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;
+  background:rgba(255,255,255,.72);color:var(--tg-apricot-ink);font-size:11.5px;font-weight:650;line-height:1.5;
+}
+body.teacher-glass .tg-home .tg-resume-pill i{width:6px;height:6px;border-radius:50%;background:var(--tg-apricot);flex:none}
+body.teacher-glass .tg-home .tg-resume-card h2{
+  margin:10px 0 6px;font-family:var(--tg-sans);font-size:19px;font-weight:700;line-height:1.35;letter-spacing:0;color:#2b1d0e;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;
+}
+body.teacher-glass .tg-home .tg-resume-card p{margin:0 0 14px;font-size:12.5px;line-height:1.65;color:#5b4024;overflow-wrap:anywhere}
+body.teacher-glass .tg-home .tg-resume-actions{display:flex;flex-wrap:wrap;gap:10px}
+body.teacher-glass .tg-home .tg-resume-side{display:grid;justify-items:center;gap:6px}
+body.teacher-glass .tg-home .tg-resume-more{display:block;font-size:10.5px;font-weight:550;line-height:1.4;color:var(--tg-apricot-ink);text-align:center}
+body.teacher-glass .tg-home .tg-resume-ring{position:relative;width:108px;height:108px;display:grid;place-items:center}
+body.teacher-glass .tg-home .tg-resume-ring svg{display:block;width:108px;height:108px;transform:rotate(-90deg);overflow:visible}
+body.teacher-glass .tg-home .tg-resume-ring circle{fill:none;stroke-width:9}
+body.teacher-glass .tg-home .tg-ring-track{stroke:rgba(135,83,19,.14)}
+body.teacher-glass .tg-home .tg-ring-fill{stroke:var(--tg-celadon);stroke-linecap:round}
+body.teacher-glass .tg-home .tg-ring-center{
+  position:absolute;inset:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:50%;background:#fff;box-shadow:0 6px 14px -8px rgba(59,40,20,.22);
+}
+body.teacher-glass .tg-home .tg-ring-center b{font-size:22px;font-weight:800;line-height:1;color:var(--tg-ink-1);font-variant-numeric:tabular-nums}
+body.teacher-glass .tg-home .tg-ring-center small{margin-top:2px;font-size:10px;font-weight:500;line-height:1.3;color:var(--tg-ink-3);white-space:nowrap}
+
+/* 卡片通用头部 */
+body.teacher-glass .tg-home .tg-card-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px 12px;margin-bottom:14px}
+body.teacher-glass .tg-home .tg-card-head h2{margin:0;font-family:var(--tg-sans);font-size:15.5px;font-weight:700;line-height:1.4;letter-spacing:0;color:var(--tg-ink-1)}
+body.teacher-glass .tg-home .tg-card-head p{margin:3px 0 0;font-size:12px;line-height:1.5;color:var(--tg-ink-3)}
+body.teacher-glass .tg-home .badge{flex:none;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:600;line-height:1.5}
+body.teacher-glass .tg-home .badge.pending{background:var(--tg-apricot-soft);color:var(--tg-apricot-ink)}
+body.teacher-glass .tg-home .text-button{
+  display:inline-flex;align-items:center;gap:4px;flex:none;border:0;border-radius:8px;background:none;
+  padding:5px 7px;color:var(--tg-celadon);font-family:var(--tg-sans);font-size:12.5px;font-weight:650;line-height:1.4;white-space:nowrap;
+  transition:background-color .18s var(--tg-ease-out),color .18s;text-decoration:none;
+}
+body.teacher-glass .tg-home .text-button:hover{background:var(--tg-celadon-soft);color:var(--tg-celadon-ink);text-decoration:none}
+body.teacher-glass .tg-home .lesson-badge{flex:none;white-space:nowrap}
+
+/* 最近使用 */
+body.teacher-glass .tg-home .tg-ledger{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+body.teacher-glass .tg-home .tg-ledger-row{
+  display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;border-radius:14px;
+  background:#f7faf8;border:1px solid transparent;
+  transition:transform .2s var(--tg-ease-out),background-color .18s var(--tg-ease-out),border-color .18s var(--tg-ease-out),box-shadow .2s var(--tg-ease-out);
+}
+body.teacher-glass .tg-home .tg-ledger-row:hover{
+  transform:translateY(-2px);background:#fff;border-color:var(--tg-line-strong);
+  box-shadow:0 10px 22px -16px rgba(22,56,43,.25);
+}
+body.teacher-glass .tg-home .tg-ledger-icon{
+  display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;
+  background:var(--tg-celadon-soft);color:var(--tg-celadon);
+}
+body.teacher-glass .tg-home .tg-ledger-icon .icon{width:18px;height:18px}
+body.teacher-glass .tg-home .tg-ledger-row[data-tone="apricot"] .tg-ledger-icon{background:var(--tg-apricot-soft);color:var(--tg-apricot-ink)}
+body.teacher-glass .tg-home .tg-ledger-row[data-tone="sky"] .tg-ledger-icon{background:var(--tg-sky-soft);color:var(--tg-sky)}
+body.teacher-glass .tg-home .tg-ledger-row[data-tone="lavender"] .tg-ledger-icon{background:var(--tg-lavender-soft);color:var(--tg-lavender)}
+body.teacher-glass .tg-home .tg-ledger-row[data-tone="celadon"] .tg-ledger-icon{background:var(--tg-celadon-soft);color:var(--tg-celadon)}
+body.teacher-glass .tg-home .tg-ledger-copy{flex:1;min-width:0}
+body.teacher-glass .tg-home .tg-ledger-copy strong{display:block;font-size:13px;font-weight:650;line-height:1.45;color:var(--tg-ink-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.teacher-glass .tg-home .tg-ledger-copy small{display:block;margin-top:1px;font-size:11.5px;line-height:1.45;color:var(--tg-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 右侧：待办、已发布、首次使用三步 */
+body.teacher-glass .tg-home .tg-side-stack{display:grid;gap:16px;min-width:0}
+body.teacher-glass .tg-home .tg-agenda{list-style:none;margin:0;padding:0;display:grid}
+body.teacher-glass .tg-home .tg-agenda-row{
+  display:flex;align-items:center;gap:10px;min-width:0;padding:10px 0;border-bottom:1px solid var(--tg-line);
+}
+body.teacher-glass .tg-home .tg-agenda-row:first-child{padding-top:2px}
+body.teacher-glass .tg-home .tg-agenda-row:last-child{border-bottom:0;padding-bottom:2px}
+body.teacher-glass .tg-home .tg-agenda-mark{width:8px;height:8px;border-radius:50%;flex:none;background:var(--tg-celadon)}
+body.teacher-glass .tg-home .tg-agenda-row:nth-child(2) .tg-agenda-mark{background:var(--tg-sky)}
+body.teacher-glass .tg-home .tg-agenda-row:nth-child(3) .tg-agenda-mark{background:var(--tg-apricot)}
+body.teacher-glass .tg-home .tg-agenda-row:nth-child(4) .tg-agenda-mark{background:var(--tg-lavender)}
+body.teacher-glass .tg-home .tg-agenda-row > div{flex:1;min-width:0}
+body.teacher-glass .tg-home .tg-agenda-row strong{display:block;font-size:13px;font-weight:650;line-height:1.5;color:var(--tg-ink-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.teacher-glass .tg-home .tg-agenda-row small{display:block;margin-top:1px;font-size:11.5px;line-height:1.45;color:var(--tg-ink-3);overflow-wrap:anywhere}
+body.teacher-glass .tg-home .tg-agenda-row .text-button{padding:4px 6px;font-size:12px}
+body.teacher-glass .tg-home .tg-muted-note{margin:0;font-size:12.5px;line-height:1.7;color:var(--tg-ink-3)}
+body.teacher-glass .tg-home .tg-published-card > .text-button{margin-top:10px}
+body.teacher-glass .tg-home .tg-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+body.teacher-glass .tg-home .tg-steps li{display:flex;align-items:flex-start;gap:12px}
+body.teacher-glass .tg-home .tg-step-number{
+  display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;
+  background:var(--tg-celadon-soft);color:var(--tg-celadon-ink);font-size:12px;font-weight:700;line-height:1;
+}
+body.teacher-glass .tg-home .tg-steps li:nth-child(2) .tg-step-number{background:var(--tg-sky-soft);color:var(--tg-sky-ink)}
+body.teacher-glass .tg-home .tg-steps li:nth-child(3) .tg-step-number{background:var(--tg-apricot-soft);color:var(--tg-apricot-ink)}
+body.teacher-glass .tg-home .tg-steps h3{margin:0;font-family:var(--tg-sans);font-size:13.5px;font-weight:650;line-height:1.5;color:var(--tg-ink-1)}
+body.teacher-glass .tg-home .tg-steps p{margin:2px 0 0;font-size:11.5px;line-height:1.65;color:var(--tg-ink-3)}
+body.teacher-glass .tg-home .empty-state{background:rgba(255,255,255,.4);border-radius:14px}
+
+/* ---------- 7. 学情曲线：配套习题正确率 + 近 7 日阅读记录 ---------- */
+body.teacher-glass .app-shell #page-content .tg-curve-card{
+  position:relative;overflow:visible;min-width:0;margin:16px 0 18px;padding:20px 22px;border-radius:20px;
+  background:#ffffff;border:1px solid rgba(24,62,50,.10);
+  box-shadow:0 4px 16px -8px rgba(22,56,43,.10),0 1px 2px rgba(22,56,43,.04);
+}
+body.teacher-glass .app-shell #page-content .tg-curve-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 16px;margin-bottom:12px}
+body.teacher-glass .app-shell #page-content .tg-curve-heading{flex:1 1 240px;min-width:0}
+body.teacher-glass .app-shell #page-content .tg-curve-title{margin:0 0 3px;font-family:var(--tg-sans);font-size:15px;font-weight:700;line-height:1.45;letter-spacing:0;color:var(--tg-ink-1)}
+body.teacher-glass .app-shell #page-content .tg-curve-sub{margin:0;font-size:12px;line-height:1.6;color:var(--tg-ink-3)}
+body.teacher-glass .app-shell #page-content .tg-curve-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+body.teacher-glass .app-shell #page-content .tg-metric-switch{
+  display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  background:rgba(22,56,43,.06);border:1px solid var(--tg-line);
+}
+body.teacher-glass .app-shell #page-content .tg-metric-btn{
+  appearance:none;border:0;border-radius:999px;height:28px;padding:0 12px;background:transparent;
+  color:var(--tg-ink-3);font-family:var(--tg-sans);font-size:12px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;
+  transition:background-color .18s var(--tg-ease-out),color .18s,box-shadow .2s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell #page-content .tg-metric-btn:hover{color:var(--tg-ink-1)}
+body.teacher-glass .app-shell #page-content .tg-metric-btn.is-active{background:#fff;color:var(--tg-ink-1);box-shadow:0 2px 8px -4px rgba(22,56,43,.22),0 1px 1px rgba(22,56,43,.05)}
+body.teacher-glass .app-shell #page-content .tg-metric-btn:focus-visible{outline:2px solid var(--tg-celadon);outline-offset:2px}
+body.teacher-glass .app-shell #page-content .tg-class-checks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;max-width:100%}
+body.teacher-glass .app-shell #page-content .tg-class-pill > span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.teacher-glass .app-shell #page-content .tg-class-pill{
+  appearance:none;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;max-width:100%;min-width:0;border-radius:999px;
+  border:1px solid var(--tg-line-strong);background:rgba(255,255,255,.5);color:var(--tg-ink-3);
+  font-family:var(--tg-sans);font-size:11.5px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;
+  transition:background-color .18s var(--tg-ease-out),border-color .18s,color .18s,box-shadow .2s var(--tg-ease-out);
+}
+body.teacher-glass .app-shell #page-content .tg-class-pill i{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--tg-c,#287a61);opacity:.42;transition:opacity .18s}
+body.teacher-glass .app-shell #page-content .tg-class-pill:hover{background:#fff;border-color:rgba(24,62,50,.26);color:var(--tg-ink-1)}
+body.teacher-glass .app-shell #page-content .tg-class-pill[aria-pressed="true"]{background:#fff;border-color:var(--tg-c,var(--tg-celadon));color:var(--tg-ink-1);box-shadow:0 2px 8px -5px rgba(22,56,43,.25)}
+body.teacher-glass .app-shell #page-content .tg-class-pill[aria-pressed="true"] i{opacity:1}
+body.teacher-glass .app-shell #page-content .tg-class-pill:focus-visible{outline:2px solid var(--tg-celadon);outline-offset:2px}
+body.teacher-glass .app-shell #page-content .tg-curve-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;margin-bottom:4px}
+body.teacher-glass .app-shell #page-content .tg-curve-legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;min-width:0}
+body.teacher-glass .app-shell #page-content .tg-legend-item{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;font-size:11.5px;font-weight:550;line-height:1.5;color:var(--tg-ink-2);white-space:normal;overflow-wrap:anywhere}
+body.teacher-glass .app-shell #page-content .tg-legend-item small{font-size:10.5px;font-weight:500;color:var(--tg-ink-3)}
+body.teacher-glass .app-shell #page-content .tg-legend-dot{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--tg-celadon)}
+body.teacher-glass .app-shell #page-content .tg-curve-note{margin:0;font-size:11.5px;line-height:1.55;color:var(--tg-ink-3)}
+body.teacher-glass .app-shell #page-content .tg-chart-stage{
+  position:relative;overflow:hidden;width:100%;height:270px;margin-top:6px;padding:0;
+  font-family:var(--tg-sans);font-variant-numeric:tabular-nums;user-select:none;
+}
+body.teacher-glass .app-shell #page-content .tg-chart-stage.tg-chart-stage--trend,
+body.teacher-glass .app-shell #page-content .record-plot.tg-chart-stage{
+  height:190px;min-height:0;margin:0;padding:0;background:none;font-size:inherit;
+}
+body.teacher-glass .app-shell #page-content .tg-chart-svg{display:block;width:100%;height:100%;max-width:none;overflow:visible}
+body.teacher-glass .app-shell #page-content .tg-grid-line{stroke:rgba(24,62,50,.08);stroke-width:1;shape-rendering:crispEdges}
+body.teacher-glass .app-shell #page-content .tg-axis-text{fill:var(--tg-ink-3);font-family:var(--tg-mono);font-size:10.5px;font-weight:500}
+body.teacher-glass .app-shell #page-content .tg-curve-area{pointer-events:none}
+body.teacher-glass .app-shell #page-content .tg-curve-line{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+body.teacher-glass .app-shell #page-content .tg-curve-dot{pointer-events:none;transition:r .16s var(--tg-ease-out)}
+body.teacher-glass .app-shell #page-content .tg-curve-hit{fill:transparent;cursor:pointer;outline:none}
+body.teacher-glass .app-shell #page-content .tg-curve-hit:focus-visible{fill:rgba(40,122,97,.07);stroke:rgba(40,122,97,.35);stroke-width:1}
+body.teacher-glass .app-shell #page-content .tg-crosshair{stroke:rgba(24,62,50,.24);stroke-width:1;stroke-dasharray:3 4;pointer-events:none}
+body.teacher-glass .app-shell #page-content .tg-chart-stage.is-updating .tg-chart-svg{animation:tg-chart-in 220ms var(--tg-ease-out) both}
+@keyframes tg-chart-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+body.teacher-glass .app-shell #page-content .tg-curve-empty{margin:0;padding:16px 0 8px;text-align:center;font-size:12.5px;color:var(--tg-ink-3)}
+
+/* 图表数据浮窗：悬停 / 聚焦 / 点击三态共用，JS 只切换 .is-visible；重置旧 .record-plot 对 span 的绝对定位 */
+body.teacher-glass .app-shell #page-content .tg-chart-tip{
+  position:absolute;left:0;top:0;z-index:20;min-width:210px;max-width:min(360px,calc(100vw - 40px),calc(100% - 12px));
+  padding:12px 14px;border-radius:16px;background:#fff;border:1px solid rgba(255,255,255,.98);
+  box-shadow:var(--tg-shadow-tip),0 0 0 1px rgba(24,62,50,.08);
+  pointer-events:none;opacity:0;transform:translate3d(0,6px,0) scale(.97);
+  transition:opacity .16s var(--tg-ease-out),transform .2s var(--tg-ease-out),left .12s var(--tg-ease-out),top .12s var(--tg-ease-out);
+  will-change:opacity,transform;font-family:var(--tg-sans);font-size:12px;font-weight:500;line-height:1.5;
+  color:var(--tg-ink-2);text-align:left;white-space:normal;
+}
+body.teacher-glass .app-shell #page-content .tg-chart-tip.is-visible{opacity:1;transform:translate3d(0,0,0) scale(1)}
+body.teacher-glass .app-shell #page-content .tg-chart-tip span,
+body.teacher-glass .app-shell #page-content .record-plot .tg-chart-tip span{
+  position:static;transform:none;top:auto;left:auto;font-size:inherit;color:inherit;white-space:normal;
+}
+body.teacher-glass .app-shell #page-content .tg-chart-tip .tg-tip-title{
+  display:block;margin-bottom:2px;font-size:12.5px;font-weight:700;line-height:1.45;color:var(--tg-ink-1);
+  overflow-wrap:anywhere;
+}
+body.teacher-glass .app-shell #page-content .tg-chart-tip .tg-tip-sub{
+  display:block;margin-bottom:10px;font-size:11px;font-weight:500;line-height:1.5;color:var(--tg-ink-3);overflow-wrap:anywhere;
+}
+body.teacher-glass .app-shell #page-content .tg-chart-tip .tg-tip-rows{display:grid;gap:7px}
+body.teacher-glass .app-shell #page-content .tg-chart-tip .tg-tip-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0}
+body.teacher-glass .app-shell #page-content .tg-chart-tip .tg-tip-left{display:inline-flex;align-items:center;gap:7px;flex:0 1 auto;min-width:0;max-width:58%;font-size:12px;color:var(--tg-ink-2);overflow-wrap:anywhere}
+body.teacher-glass .app-shell #page-content .tg-chart-tip .tg-tip-dot{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--tg-celadon)}
+body.teacher-glass .app-shell #page-content .tg-chart-tip .tg-tip-val{flex:none;font-family:var(--tg-mono);font-size:12px;font-weight:700;color:var(--tg-ink-1);font-variant-numeric:tabular-nums;white-space:nowrap}
+body.teacher-glass .app-shell #page-content .tg-chart-tip .tg-tip-meta{margin-left:5px;font-family:var(--tg-sans);font-size:10.5px;font-weight:500;color:var(--tg-ink-3)}
+
+/* 毛玻璃渐进增强：侧栏保持纯色 #BCDFCB，顶栏/舞台/浮窗在支持 blur 时提供轻透质感 */
+@supports (backdrop-filter: blur(1px)){
+  body.teacher-glass .app-shell > .sidebar{
+    background:var(--tg-sidebar-bg);
+    -webkit-backdrop-filter:blur(12px);
+    backdrop-filter:blur(12px);
+  }
+  body.teacher-glass .app-shell .main-wrap > .topbar{
+    background:rgba(255,255,255,.90);
+    -webkit-backdrop-filter:blur(14px);
+    backdrop-filter:blur(14px);
+  }
+  body.teacher-glass .app-shell .main-wrap > .topbar.scrolled{background:rgba(255,255,255,.96)}
+  body.teacher-glass #page-content{
+    background:#ffffff;
+    -webkit-backdrop-filter:blur(8px);
+    backdrop-filter:blur(8px);
+  }
+  body.teacher-glass .app-shell #page-content .tg-chart-tip{
+    background:rgba(255,255,255,.96);
+    -webkit-backdrop-filter:blur(14px);
+    backdrop-filter:blur(14px);
+  }
+}
+
+/* ---------- 8. 降级：减少动态、减少透明、增强对比 ---------- */
+@media (prefers-reduced-motion:reduce){
+  body.teacher-glass .app-shell *,
+  body.teacher-glass .app-shell *::before,
+  body.teacher-glass .app-shell *::after{
+    animation-duration:.01ms !important;animation-delay:0ms !important;animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;scroll-behavior:auto !important;
+  }
+  body.teacher-glass .tg-home .tg-reveal,
+  body.teacher-glass .tg-home > .tg-bento-top > .tg-resume-card,
+  body.teacher-glass #page-content.tg-page-leave-fade,
+  body.teacher-glass #page-content.tg-page-leave-forward,
+  body.teacher-glass #page-content.tg-page-leave-back,
+  body.teacher-glass #page-content.tg-page-enter-fade,
+  body.teacher-glass #page-content.tg-page-enter-forward,
+  body.teacher-glass #page-content.tg-page-enter-back{animation:none !important;opacity:1 !important;transform:none !important}
+  body.teacher-glass .app-shell #page-content .tg-chart-stage.is-updating .tg-chart-svg{animation:none !important}
+  body.teacher-glass .tg-home .tg-ledger-row:hover{transform:none}
+  body.teacher-glass .app-shell .sidebar .nav-item:hover > .nav-icon-wrap{transform:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  body.teacher-glass .app-shell > .sidebar,
+  body.teacher-glass .app-shell .main-wrap > .topbar,
+  body.teacher-glass #page-content,
+  body.teacher-glass .app-shell #page-content .tg-chart-tip{
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  body.teacher-glass .app-shell > .sidebar{background:var(--tg-sidebar-bg)}
+  body.teacher-glass .app-shell .main-wrap > .topbar{background:#ffffff}
+  body.teacher-glass #page-content{background:#ffffff}
+  body.teacher-glass .app-shell #page-content .tg-chart-tip{background:#fff}
+  body.teacher-glass .tg-home .tg-card{background:#fff}
+  body.teacher-glass .tg-home .tg-resume-card{background:#fcebd2}
+}
+@media (prefers-contrast:more){
+  body.teacher-glass .app-shell{--tg-line:rgba(24,62,50,.24);--tg-line-strong:rgba(24,62,50,.36);--tg-ink-3:#33463e}
+  body.teacher-glass .app-shell > .sidebar,
+  body.teacher-glass .app-shell .main-wrap > .topbar,
+  body.teacher-glass #page-content,
+  body.teacher-glass .tg-home .tg-card{border-color:rgba(24,62,50,.26)}
+  body.teacher-glass .app-shell .sidebar .nav-item{border:1px solid rgba(24,62,50,.16)}
+  body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab.active{box-shadow:0 0 0 1.5px rgba(24,62,50,.35)}
+}
+
+/* ---------- 9. 响应式 ---------- */
+@media (max-width:1080px){
+  body.teacher-glass .tg-home .tg-bento-top,
+  body.teacher-glass .tg-home .tg-bento-bottom{grid-template-columns:minmax(0,1fr)}
+  body.teacher-glass .tg-home .tg-bento-top > .tg-resume-card{max-width:none}
+}
+@media (max-width:760px){
+  body.teacher-glass .app-shell{display:block}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"]{grid-template-columns:0 minmax(0,1fr)}
+  body.teacher-glass .app-shell > .sidebar-scrim{z-index:41}
+  body.teacher-glass .app-shell > .sidebar{
+    position:fixed;left:0;top:0;z-index:42;width:252px;height:100dvh;padding:24px 14px 18px;
+    background:var(--tg-sidebar-bg);
+    transform:translateX(-100%);transition:transform .28s var(--tg-ease-out);
+    overflow-y:auto;box-shadow:14px 0 40px -24px rgba(20,52,40,.35);
+  }
+  body.teacher-glass .app-shell > .sidebar.open{transform:translateX(0)}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"] > .sidebar{padding:24px 14px 18px}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar-header{padding:2px 4px 18px}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar-header .brand{flex:1 1 auto;justify-content:flex-start;gap:10px;padding:2px 2px}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar-header .brand > span:last-child{max-width:160px;opacity:1;transform:none;pointer-events:auto}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .nav-label{max-height:22px;margin:14px 0 6px;opacity:1;pointer-events:auto}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .nav-item{padding:0 14px;gap:11px}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .nav-item > .nav-text{max-width:150px;opacity:1;transform:none;pointer-events:auto}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .nav-item > .nav-count[class]{min-width:20px;max-width:48px;padding:0 6px;margin-left:auto;opacity:1;transform:none;pointer-events:auto}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .sidebar-footer[class]{max-height:28px;padding-top:6px;opacity:1;pointer-events:auto}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .profile-button{height:50px;padding:7px 10px;gap:10px;background:rgba(255,255,255,.84)}
+  body.teacher-glass .app-shell[data-sidebar="collapsed"] .sidebar .profile-name[class]{flex:1;max-width:155px;opacity:1;transform:none;pointer-events:auto}
+  body.teacher-glass .app-shell .main-wrap > .topbar{height:60px;padding:0 16px;gap:8px}
+  body.teacher-glass .app-shell .topbar .connection-label[class]{display:none}
+  body.teacher-glass .app-shell .topbar .cmdk-trigger{padding:0 10px;gap:0}
+  body.teacher-glass .app-shell .topbar .cmdk-trigger-text,
+  body.teacher-glass .app-shell .topbar .cmdk-trigger kbd{display:none}
+  body.teacher-glass .app-shell .main-wrap > .content{padding:16px 14px 22px}
+  body.teacher-glass #page-content{min-height:0;padding:6px 2px 16px;border-radius:0}
+  body.teacher-glass .tg-home .tg-bento-top,
+  body.teacher-glass .tg-home .tg-bento-bottom{grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:14px}
+  body.teacher-glass .tg-home .tg-card{padding:16px;border-radius:18px}
+  body.teacher-glass .tg-home .tg-hero-main h1{font-size:22px}
+  body.teacher-glass .tg-home .tg-kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.teacher-glass .tg-home .tg-resume-card{grid-template-columns:minmax(0,1fr);padding:17px;border-radius:18px;gap:14px}
+  body.teacher-glass .tg-home .tg-resume-side{justify-items:center}
+  body.teacher-glass .tg-home .tg-resume-card h2{font-size:17px}
+  body.teacher-glass .tg-home .tg-ledger-row{flex-wrap:wrap;padding:11px 12px}
+  body.teacher-glass .tg-home .tg-ledger-copy{flex-basis:60%}
+  body.teacher-glass .app-shell .topbar .breadcrumb{font-size:12px}
+  body.teacher-glass .app-shell #page-content .tg-curve-card{padding:16px 14px;border-radius:18px}
+  body.teacher-glass .app-shell #page-content .tg-chart-stage{height:238px}
+  body.teacher-glass .app-shell #page-content .tg-chart-stage.tg-chart-stage--trend,
+  body.teacher-glass .app-shell #page-content .record-plot.tg-chart-stage{height:176px}
+  body.teacher-glass .app-shell #page-content .tg-expanding-tabs{height:44px}
+  body.teacher-glass .app-shell #page-content .tg-expanding-tabs > .tg-exp-tab{height:36px;font-size:12.5px}
+}
+@media (max-width:420px){
+  body.teacher-glass .app-shell #page-content .tg-chart-tip{min-width:0}
+  body.teacher-glass .tg-home .tg-card-head h2{font-size:15px}
+  body.teacher-glass .tg-home .tg-kpi-chip{padding:10px}
+  body.teacher-glass .tg-home .tg-kpi-chip b{font-size:20px}
+  body.teacher-glass .tg-home .tg-hero-actions{gap:8px}
+  body.teacher-glass .app-shell #page-content .tg-chart-stage{height:224px}
+  body.teacher-glass .app-shell #page-content .tg-chart-stage.tg-chart-stage--trend,
+  body.teacher-glass .app-shell #page-content .record-plot.tg-chart-stage{height:166px}
+}

@@ -9,7 +9,7 @@
 只核对可客观判定的行为；“这个交互是否贴合教材、反馈是否讲对”仍由审核者阅读后判断。
 """
 
-AUDIT_VERSION = 1
+AUDIT_VERSION = 2
 KINDS = {"predict-reveal", "step", "compare", "construct", "classify", "explore"}
 
 _STATE_JS = """root => {
@@ -151,9 +151,23 @@ def _audit_one(page, root, index):
             else:
                 ok("step_changes_state")
 
+    elif kind in {"explore", "compare"}:
+        before_state = root.evaluate(_STATE_JS)
+        perturbed = _perturb(page, root)
+        if perturbed:
+            row["perturbed_explore"] = perturbed
+            page.wait_for_timeout(250)
+            after_state = root.evaluate(_STATE_JS)
+            if after_state["feedback"] == before_state["feedback"] and after_state["text"] == before_state["text"]:
+                fail("explore_no_change", "改动输入后活动读数与解释性反馈均未变化，请检查控件事件绑定")
+            else:
+                ok("explore_updates_state")
+            if "NaN" in after_state["text"] or "Infinity" in after_state["text"]:
+                fail("nan_in_output", "活动交互后出现 NaN 或 Infinity，请对计算和 SVG 属性加有限值保护")
+
     reset = root.locator("[data-role=reset]")
     if reset.count():
-        if kind != "predict-reveal":
+        if kind not in {"predict-reveal", "explore", "compare"}:
             row["perturbed"] = _perturb(page, root)
             page.wait_for_timeout(200)
         reset.first.click()
@@ -194,8 +208,42 @@ def audit_page(context, url, new_context, mobile_width=390):
             result["activities"].append(row)
             result["errors"].extend(errors)
             result["warnings"].extend(warnings)
+        # 检查是否存在 NaN/Infinity 污染 SVG 或活动正文
+        nan_check = page.evaluate("""() => {
+          const bad = [];
+          document.querySelectorAll('[data-activity] svg *, .mk-scene svg *, .mk-formula svg *').forEach(el => {
+            for (const a of el.attributes || []) {
+              if (/\\bNaN\\b|\\bInfinity\\b/.test(a.value)) bad.push(el.tagName + '@' + a.name + '=' + a.value.slice(0, 30));
+            }
+          });
+          return bad.slice(0, 10);
+        }""")
+        if nan_check:
+            result["errors"].append({"activity": "page", "code": "svg_nan_attribute", "message": "SVG 属性出现 NaN/Infinity：" + "、".join(nan_check)})
     finally:
         page.close()
+    # 检查 prefers-reduced-motion 降级：所有 [data-reveal] 与场景/公式卡均须直接可见，无透明卡死
+    reduced = new_context(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
+    try:
+        rpage = reduced.new_page()
+        rpage.goto(url, wait_until="networkidle", timeout=45000)
+        rpage.wait_for_timeout(350)
+        rm_info = rpage.evaluate("""() => {
+          const hiddenReveals = [...document.querySelectorAll('[data-reveal]')].filter(el => {
+            const st = getComputedStyle(el);
+            return parseFloat(st.opacity) < 0.5 || st.visibility === 'hidden';
+          }).length;
+          const scenes = [...document.querySelectorAll('.mk-scene[data-scene],.scn[data-scene],.mk-formula[data-formula],.fm[data-formula]')];
+          const emptyScenes = scenes.filter(el => !el.querySelector('svg,canvas') && !(el.innerText || '').trim()).length;
+          return {hidden_reveals: hiddenReveals, motion_figures: scenes.length, empty_motion_figures: emptyScenes};
+        }""")
+        result["reduced_motion"] = rm_info
+        if rm_info["hidden_reveals"] > 0:
+            result["errors"].append({"activity": "page", "code": "reduced_motion_hidden", "message": f"prefers-reduced-motion 下仍有 {rm_info['hidden_reveals']} 个 [data-reveal] 元素不可见"})
+        if rm_info["empty_motion_figures"] > 0:
+            result["errors"].append({"activity": "page", "code": "empty_motion_figure", "message": f"有 {rm_info['empty_motion_figures']} 个场景/公式动图在降级模式下未渲染出图形"})
+    finally:
+        reduced.close()
     phone = new_context(viewport={"width": mobile_width, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     try:
         phone_page = phone.new_page()

@@ -11,13 +11,16 @@ export function personalCourses(dashboard: Dashboard) {
     scene.startsWith("banji:") || learningState(dashboard.progress[course.id + "|" + scene]) !== "notstarted"));
 }
 
+function percent(done: number, total: number) {
+  if (total <= 0 || done <= 0) return 0;
+  return done >= total ? 100 : Math.max(1, Math.min(99, Math.round(done / total * 100)));
+}
 export function progressPercent(progress?: Progress) {
-  return progress && progress.total > 0 ? Math.max(0, Math.min(100, Math.round(progress.done / progress.total * 100))) : 0;
+  return progress ? percent(progress.done, progress.total) : 0;
 }
 
 export function readingPercent(progress?: Progress) {
-  return progress && progress.contentTotal > 0
-    ? Math.min(100, Math.round(progress.completed.length / progress.contentTotal * 100)) : 0;
+  return progress ? percent(progress.completed.length, progress.contentTotal) : 0;
 }
 
 function updatedAt(progress?: Progress) {

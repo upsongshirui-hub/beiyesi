@@ -5,7 +5,7 @@ import {join, dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {createWorkspace} from './workspace.mjs';
-import {createEvidenceReuse, stableHash, hashInspectionQuestion, hashSiteRequest} from './evidence_reuse.mjs';
+import {createEvidenceReuse, stableHash, hashInspectionQuestion, hashSiteRequest, ACTIVITY_AUDIT_VERSION} from './evidence_reuse.mjs';
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jq1sAAAAASUVORK5CYII=', 'base64');
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -47,7 +47,8 @@ function fixture(t) {
     const record = {passed: true, request, request_sha256: hashSiteRequest(request),
       site_hashes: {'index.html': sha('output/site/index.html'), 'style.css': sha('output/site/style.css')}, steps: [],
       page_errors: [], console_errors: [], blocked_external: [], failed_requests: [], http_errors: [], broken_images: [],
-      screenshots: [screenshot], screenshot_hashes: {[screenshot]: sha(screenshot)}, report, ...options};
+      screenshots: [screenshot], screenshot_hashes: {[screenshot]: sha(screenshot)}, report,
+      activity_audit: {version: ACTIVITY_AUDIT_VERSION, passed: true, activities: [], errors: [], warnings: []}, ...options};
     return {request, screenshot, report, record};
   }
   return {root, ws, cache, write, sha, register, extraction, render, site};
@@ -123,6 +124,20 @@ test('visual reuse requires exact image, question and model and nonempty observa
   f.write(path, Buffer.concat([png, Buffer.from('changed')])); assert.equal(f.cache.findInspection(path, question, model), null);
 });
 
+test('visual reuse follows identical page bytes into a new render folder, never different bytes', t => {
+  const f = fixture(t), question = '检查本页排版', model = 'vision-fixture';
+  const old = f.write('output/analysis/word_render/r1/pages/page-001.png', png);
+  const evidence = f.register('inspect_image', {path: old, image_sha256: f.sha(old), question_sha256: hashInspectionQuestion(question), model, transport: 'existing-bailian-cli', observation: '版面正常。'});
+  const moved = f.write('output/analysis/word_render/r2/pages/page-001.png', png);
+  const hit = f.cache.findInspection(moved, question, model);
+  assert.equal(hit.evidence_path, evidence); assert.equal(hit.same_path, false); assert.equal(hit.reused, true);
+  assert.equal(f.cache.findInspection(old, question, model).same_path, undefined);
+  const edited = f.write('output/analysis/word_render/r2/pages/page-002.png', Buffer.concat([png, Buffer.from('edited')]));
+  assert.equal(f.cache.findInspection(edited, question, model), null);
+  assert.equal(f.cache.findInspection(moved, question + '（另问）', model), null);
+  assert.equal(f.cache.findInspection('output/analysis/word_render/r2/pages/missing.png', question, model), null);
+});
+
 test('legacy/empty visual records do not imply a new question has been checked', t => {
   const f = fixture(t), path = f.write('output/analysis/image.png', png), model = 'vision-fixture', question = '检查公式';
   f.register('inspect_image', {path, image_sha256: f.sha(path), model, observation: 'old observation'});
@@ -148,6 +163,8 @@ test('site errors, missing screenshots, changed screenshots and missing request 
   f.register('check_site', {...record, passed: false});
   f.register('check_site', {...record, page_errors: ['Error']});
   f.register('check_site', {...record, screenshots: []});
+  const unaudited = {...record}; delete unaudited.activity_audit; f.register('check_site', unaudited);
+  f.register('check_site', {...record, activity_audit: {...record.activity_audit, passed: false, errors: [{code: 'reset_not_baseline'}]}});
   assert.equal(f.cache.findSite(request), null);
   f.register('check_site', record); assert.ok(f.cache.findSite(request));
   f.write(screenshot, Buffer.concat([png, Buffer.from('changed')])); assert.equal(f.cache.findSite(request), null);
@@ -214,4 +231,40 @@ test('symlinked dependencies never become evidence hits', t => {
   f.write(path, JSON.stringify({blocks: [], media: [{path: linked + '/image.png'}], ooxml_parts: []}));
   f.register('read_docx', record);
   assert.equal(f.cache.findReadDocx(), null);
+});
+
+test('site activity_audit reuses only on identical site hashes and current audit version, invalidating shared-asset edits', t => {
+  const f = fixture(t);
+  f.write('output/site/index.html', '<!doctype html><title>Site</title><script src="assets/js/motion-kit.js"></script>');
+  f.write('output/site/assets/js/motion-kit.js', 'window.MotionKit={version:1};');
+  const site_hashes = {
+    'index.html': f.sha('output/site/index.html'),
+    'assets/js/motion-kit.js': f.sha('output/site/assets/js/motion-kit.js'),
+  };
+  const screenshot = 'output/analysis/browser_checks/audit/final.png';
+  f.write(screenshot, png);
+  const ev = f.register('check_site', {
+    tool: 'check_site', passed: true, browser: 'Chromium',
+    request: {entry: 'index.html', steps: []}, request_sha256: hashSiteRequest({entry: 'index.html', steps: []}),
+    site_hashes, screenshots: [screenshot], screenshot_hashes: {[screenshot]: hash(png)},
+    activity_audit: {version: ACTIVITY_AUDIT_VERSION, passed: true, activities: [{id: 'lab-1', checks: []}], errors: [], warnings: []},
+    page_errors: [], console_errors: [], blocked_external: [], failed_requests: [], http_errors: [], broken_images: [],
+  });
+  const hit = f.cache.findSiteActivityAudit('index.html', site_hashes);
+  assert.ok(hit);
+  assert.equal(hit.evidence_path, ev);
+  assert.equal(hit.audit.passed, true);
+  // Changing a shared asset invalidates activity_audit reuse immediately.
+  f.write('output/site/assets/js/motion-kit.js', 'window.MotionKit={version:2};');
+  const changed = {...site_hashes, 'assets/js/motion-kit.js': f.sha('output/site/assets/js/motion-kit.js')};
+  assert.equal(f.cache.findSiteActivityAudit('index.html', changed), null);
+  // Older audit version must never match.
+  f.register('check_site', {
+    tool: 'check_site', passed: true, browser: 'Chromium',
+    request: {entry: 'index.html', steps: []}, request_sha256: hashSiteRequest({entry: 'index.html', steps: []}),
+    site_hashes: changed, screenshots: [screenshot], screenshot_hashes: {[screenshot]: hash(png)},
+    activity_audit: {version: ACTIVITY_AUDIT_VERSION - 1, passed: true, activities: [], errors: [], warnings: []},
+    page_errors: [], console_errors: [], blocked_external: [], failed_requests: [], http_errors: [], broken_images: [],
+  });
+  assert.equal(f.cache.findSiteActivityAudit('index.html', changed), null);
 });

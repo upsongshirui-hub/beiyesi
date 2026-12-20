@@ -1,0 +1,544 @@
+/* motion-kit v3：贝叶斯浅色清爽风 — 场景/公式动图、离线 ECharts 交互实验室、丝滑滑块、悬停 Tooltip 与从左至右知识图谱 */
+:root {
+  --mk-bg: #ffffff;
+  --mk-surface: #f7fbf9;
+  --mk-surface-2: #eff7f3;
+  --mk-border: #d5e5dd;
+  --mk-border-strong: #b9d3c6;
+  --mk-ink: #162e26;
+  --mk-ink-soft: #415e53;
+  --mk-ink-muted: #647e73;
+  --mk-accent: #0f7b6c;
+  --mk-accent-deep: #14533c;
+  --mk-accent-soft: #e3f4ee;
+  --mk-cobalt: #2563eb;
+  --mk-amber: #d97706;
+  --mk-rose: #dc2626;
+  --mk-shadow: 0 8px 24px rgba(16, 62, 46, 0.055);
+}
+
+/* ---------- 场景与公式原理动图 ---------- */
+.mk-scene,
+.mk-formula,
+.mk-lab {
+  margin: 20px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--mk-border);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, var(--mk-surface) 100%);
+  box-shadow: var(--mk-shadow);
+  color: var(--mk-ink);
+}
+
+.mk-scene-head,
+.mk-formula-head,
+.mk-lab-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 12px;
+}
+
+.mk-kicker {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--mk-accent-soft);
+  color: var(--mk-accent-deep);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.mk-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--mk-ink);
+  flex: 1 1 200px;
+}
+
+.mk-btn-group {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mk-replay,
+.mk-pause {
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--mk-border-strong);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--mk-accent-deep);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.mk-replay:hover,
+.mk-pause:hover {
+  background: var(--mk-surface-2);
+  border-color: var(--mk-accent);
+}
+
+.mk-replay:active,
+.mk-pause:active {
+  transform: scale(0.97);
+}
+
+.mk-scroll-hint {
+  display: none;
+  font-size: 12px;
+  color: var(--mk-ink-muted);
+  margin-bottom: 6px;
+}
+
+.mk-scene-stage,
+.mk-formula-stage,
+.mk-frame-host {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e1ece6;
+}
+
+.mk-scene-svg,
+.mk-formula-svg,
+.mk-frame-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 520px;
+}
+
+.mk-chart-host {
+  position: relative;
+  width: 100%;
+  min-height: 280px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e1ece6;
+  padding: 6px 6px 2px;
+  box-sizing: border-box;
+}
+
+.mk-chart-fallback {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--mk-ink-muted);
+}
+
+/* ---------- 贝叶斯浅色双栏交互实验室壳子 ---------- */
+.mk-lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(260px, 0.92fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.mk-lab-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mk-lab-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e1ece6;
+}
+
+/* ---------- 丝滑滑块与分段按钮 ---------- */
+.mk-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mk-control__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.mk-control__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mk-ink);
+}
+
+.mk-control__val {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--mk-accent-deep);
+  background: var(--mk-accent-soft);
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.mk-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--mk-accent) 0%, var(--mk-accent) var(--mk-pct, 50%), #ddebe4 var(--mk-pct, 50%), #ddebe4 100%);
+  outline: none;
+  cursor: pointer;
+}
+
+.mk-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid var(--mk-accent);
+  box-shadow: 0 2px 8px rgba(15, 123, 108, 0.25);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.mk-range::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  box-shadow: 0 3px 12px rgba(15, 123, 108, 0.35);
+}
+
+.mk-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid var(--mk-accent);
+  box-shadow: 0 2px 8px rgba(15, 123, 108, 0.25);
+}
+
+.mk-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--mk-surface-2);
+  border: 1px solid #d9e8e0;
+}
+
+.mk-seg__btn {
+  flex: 1 1 auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mk-ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mk-seg__btn:hover {
+  color: var(--mk-accent-deep);
+}
+
+.mk-seg__btn.is-active,
+.mk-seg__btn[aria-pressed="true"] {
+  background: var(--mk-accent);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 123, 108, 0.22);
+}
+
+/* ---------- 悬停标注浮窗 Tooltip ---------- */
+.mk-tooltip {
+  position: absolute;
+  z-index: 30;
+  max-width: 260px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #c6ddd2;
+  box-shadow: 0 10px 28px rgba(15, 52, 39, 0.14);
+  backdrop-filter: blur(8px);
+  color: var(--mk-ink);
+  font-size: 12.5px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.mk-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.mk-tip-title {
+  font-weight: 700;
+  color: var(--mk-accent-deep);
+  margin-bottom: 2px;
+}
+
+.mk-tip-body {
+  color: var(--mk-ink-soft);
+}
+
+.mk-tip-meta {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed #dce9e2;
+  font-size: 11.5px;
+  color: var(--mk-ink-muted);
+}
+
+.mk-tip-target {
+  transition: filter 0.14s ease, opacity 0.16s ease;
+}
+
+.mk-tip-target.is-hovered {
+  filter: drop-shadow(0 2px 6px rgba(15, 123, 108, 0.3));
+}
+
+/* ---------- 图注与三行教学读数 ---------- */
+.mk-cap {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #365047;
+}
+
+.mk-cap .mk-src {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--mk-ink-muted);
+}
+
+.mk-readout {
+  display: grid;
+  gap: 7px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--mk-surface);
+  border: 1px solid #dce9e2;
+  border-left: 3.5px solid var(--mk-accent);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.mk-readout__row b {
+  color: var(--mk-accent-deep);
+}
+
+.mk-readout__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.mk-metric {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid #d9e8e0;
+  min-width: 96px;
+}
+
+.mk-metric.is-good { border-color: #9ad8c6; background: #f2fbf7; }
+.mk-metric.is-warn { border-color: #f3d19e; background: #fffbf2; }
+.mk-metric.is-bad  { border-color: #f5bdbd; background: #fff6f6; }
+
+.mk-metric small {
+  font-size: 11.5px;
+  color: var(--mk-ink-muted);
+}
+
+.mk-metric strong {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mk-ink);
+}
+
+.mk-scene.is-static .mk-pause,
+.mk-formula.is-static .mk-pause {
+  display: none;
+}
+
+/* ---------- 封面粒子群 ---------- */
+.mk-swarm-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+}
+
+/* ---------- 从左至右（LR）知识图谱 ---------- */
+.mk-kg {
+  margin: 16px 0;
+}
+
+.mk-kg__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mk-kg__hint {
+  font-size: 12.5px;
+  color: var(--mk-ink-muted);
+}
+
+.mk-kg__stage {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--mk-border);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #f9fcfb 100%);
+  box-shadow: var(--mk-shadow);
+}
+
+.mk-kg__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 680px;
+}
+
+.mk-kg__edge {
+  transition: stroke 0.18s ease, stroke-width 0.18s ease, opacity 0.18s ease;
+}
+
+.mk-kg__edge.is-dim {
+  opacity: 0.25;
+}
+
+.mk-kg__node {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.18s ease;
+}
+
+.mk-kg__node.is-dim {
+  opacity: 0.34;
+}
+
+.mk-kg__node .mk-kg__pill {
+  transition: fill 0.16s ease, stroke 0.16s ease, stroke-width 0.16s ease, filter 0.16s ease;
+}
+
+.mk-kg__node:hover .mk-kg__pill,
+.mk-kg__node:focus-visible .mk-kg__pill {
+  filter: drop-shadow(0 4px 10px rgba(15, 123, 108, 0.2));
+  stroke-width: 2.3;
+}
+
+.mk-kg__node.is-selected:not(.is-root) .mk-kg__pill {
+  fill: var(--mk-accent-soft);
+  stroke: var(--mk-accent);
+  stroke-width: 2.4;
+}
+
+.mk-kg__node.is-related:not(.is-root) .mk-kg__pill {
+  fill: #f3fbf7;
+  stroke: var(--mk-accent);
+}
+
+.mk-kg__detail {
+  margin-top: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--mk-surface);
+  border: 1px solid var(--mk-border);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--mk-ink);
+}
+
+.mk-kg__rel {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #d7e7df;
+  font-size: 12px;
+  color: var(--mk-ink-soft);
+}
+
+.mk-kg__detail a {
+  color: var(--mk-accent-deep);
+  font-weight: 700;
+  text-decoration: underline;
+  margin-left: 6px;
+}
+
+/* ---------- 人物卡真实原图样式兜底 ---------- */
+.mk-scholar-avatar,
+.scholar-avatar img,
+.person-card img {
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 50%;
+}
+
+/* ---------- 移动端与减少动效适配 ---------- */
+@media (max-width: 820px) {
+  .mk-lab-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .mk-scene,
+  .mk-formula,
+  .mk-lab {
+    padding: 12px;
+  }
+  .mk-scroll-hint {
+    display: block;
+  }
+  .mk-replay,
+  .mk-pause {
+    min-height: 36px;
+  }
+  .mk-chart-host {
+    min-height: 250px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .mk-tooltip,
+  .mk-kg__edge,
+  .mk-kg__node {
+    transition: none !important;
+  }
+}

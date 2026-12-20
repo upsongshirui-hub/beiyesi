@@ -1,5 +1,8 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronRight, Focus, Maximize2, MessageSquare, Minus, Plus, RotateCcw, Route, Search, X } from "lucide-react";
+import { usePractice } from "./dati";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronRight, Focus, Info, Maximize2, PanelLeftClose, PanelLeftOpen, MessageSquare, Minus, Plus, RotateCcw, Route, Search, X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PointPractice, wrongBook } from "./zhishi_lianxi";
 import { createPath, Link, useLocation, useSearchParams } from "react-router-dom";
 import katex from "katex";
 import "katex/dist/katex.min.css";
@@ -9,6 +12,8 @@ import { useScope } from "@/xueshengduan/shuju/kecheng";
 import { useSession } from "@/yingyong/huihua";
 import { AcademyNav } from "./daohang";
 import { relationTypes, useAcademy, type Concept, type Edge, type Graph, type RelationType, type Source } from "./shuju";
+import { CourseMap } from "./kecheng_ditu";
+import { nodeDegrees } from "./tupu_buju";
 import "./yangshi.css";
 
 const SOURCES: Record<Source, string> = { book: "馆藏图书", extension: "课外拓展", dialogue: "对话沉淀", course: "本课知识" };
@@ -19,38 +24,6 @@ type Level = "intro" | "standard" | "advanced";
 /* ------------------------------------------------------------ helpers */
 const typeOf = (edge: Edge): RelationType => edge.type ?? "related";
 const sizeOf = (node: Concept) => 13 + (node.importance ?? 2) * 1.6;
-const cardHeight = 48;
-const mapPadding = 22;
-
-function layoutCourse(nodes: Concept[], width: number, height: number) {
-  const usable = Math.max(1, width - mapPadding * 2);
-  const capacity = Math.max(1, Math.floor(usable / (width < 520 ? 143 : 177)));
-  const columns = Math.max(1, Math.min(capacity, nodes.length, Math.ceil(Math.sqrt(nodes.length * width / height))));
-  const rows = Math.ceil(nodes.length / columns);
-  const columnWidth = usable / columns;
-  const toolbarHeight = 40;
-  const plotHeight = Math.max(height, rows * 94 + mapPadding * 2 + toolbarHeight);
-  const rowHeight = (plotHeight - mapPadding * 2 - toolbarHeight) / Math.max(1, rows);
-  return {
-    nodes: nodes.map((node, index) => {
-      const row = Math.floor(index / columns);
-      const count = Math.min(columns, nodes.length - row * columns);
-      const column = index % columns;
-      const stagger = rows > 1 && columns > 1 ? ((column + row) % 2 ? 1 : -1) * 14 : 0;
-      return { ...node, x: mapPadding + ((columns - count) / 2 + column + .5) * columnWidth,
-        y: mapPadding + (row + .5) * rowHeight + stagger };
-    }),
-    width,
-    height: plotHeight,
-    cardWidth: Math.max(54, Math.min(212, columnWidth - 16)),
-  };
-}
-
-function labelWidth(name: string, limit: number) {
-  const measured = Array.from(name).reduce((width, letter) => width + (/^[\x00-\x7f]$/.test(letter) ? 8 : 15), 0);
-  return Math.min(limit, Math.max(68, measured + 26));
-}
-
 function groupName(edge: Edge, id: string) {
   const forward = edge.start === id;
   switch (typeOf(edge)) {
@@ -65,33 +38,78 @@ function groupName(edge: Edge, id: string) {
 const ORDER = ["先修", "由它推出", "可以推出", "后续", "对照辨析", "应用于", "解释它的理论", "延伸到", "相关"];
 /** 掌握标记存服务端（跨设备），本地存一份缓存以便离线和首屏立即显示。 */
 function useMastery(key: string, scope: string | null) {
-  const [value, setValue] = useState<Mastery>(() => { try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; } });
+  const client = useQueryClient();
+  type Pending = Record<string, Mastery[string] | null>;
+  const [value, setValue] = useState<Mastery>({});
   const [practiced, setPracticed] = useState<string[]>([]);
-  useEffect(() => { try { setValue(JSON.parse(localStorage.getItem(key) || "{}")); } catch { setValue({}); } }, [key]);
+  const [notice, setNotice] = useState("");
+  const actions = useRef<{ mark: (id: string, state: Mastery[string] | null) => void; sync: () => void } | null>(null);
   useEffect(() => {
     if (!scope) return;
-    let live = true;
-    api<{ marks: Mastery; practiced: string[] }>("/xueyuan/marks?scope=" + encodeURIComponent(scope)).then(r => {
+    const path = "/xueyuan/marks?scope=" + encodeURIComponent(scope);
+    function read(k: string) {
+      try {
+        const result = JSON.parse(localStorage.getItem(k) || "{}");
+        if (result && typeof result === "object" && !Array.isArray(result)) return result;
+      } catch { /* Private mode or damaged backup. */ }
+      return {};
+    }
+    const pending: Pending = read(key + ":pending");
+    let marks: Mastery = read(key);
+    let live = true, syncing = false, loaded = false;
+    function show() {
       if (!live) return;
-      setPracticed(r.practiced);
-      setValue(local => {
-        const merged = { ...local, ...r.marks };
-        try { localStorage.setItem(key, JSON.stringify(merged)); } catch { /* 忽略 */ }
-        return merged;
-      });
-    }).catch(() => { /* 离线时沿用本地缓存 */ });
-    return () => { live = false; };
+      const next = { ...marks };
+      for (const [id, state] of Object.entries(pending)) {
+        if (state) next[id] = state; else delete next[id];
+      }
+      setValue(next);
+      try {
+        localStorage.setItem(key + ":pending", JSON.stringify(pending));
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch { /* Keep the visible state in memory. */ }
+    }
+    async function sync() {
+      if (!live || syncing) return;
+      syncing = true;
+      try {
+        if (!loaded) {
+          const result = await api<{ marks: Mastery; practiced: string[] }>(path);
+          if (!live) return;
+          loaded = true;
+          marks = result.marks;
+          setPracticed(result.practiced);
+          show();
+        }
+        while (live && Object.keys(pending).length) {
+          const [id, state] = Object.entries(pending)[0];
+          await post(path, { concept: id, state }, "PUT");
+          void client.invalidateQueries({queryKey:["student-review"]});
+          if (state) marks[id] = state; else delete marks[id];
+          if (pending[id] === state) delete pending[id];
+          // When the user opens Review immediately, retire the acknowledged
+          // operation without reapplying an older mark on their next visit.
+          if (!live) {
+            const backup:Pending = read(key + ":pending");
+            if (backup[id] === state) {
+              delete backup[id];
+              try { localStorage.setItem(key + ":pending", JSON.stringify(backup)); } catch { /* optional cache */ }
+            }
+          }
+          show();
+        }
+        if (live) setNotice("");
+      } catch {
+        if (live) setNotice("复习标记尚未同步，请检查网络。");
+      } finally { syncing = false; }
+    }
+    actions.current = { mark(id, state) { pending[id] = state; show(); void sync(); }, sync };
+    setNotice(""); setPracticed([]); show(); void sync();
+    window.addEventListener("online", sync);
+    return () => { live = false; actions.current = null; window.removeEventListener("online", sync); };
   }, [key, scope]);
-  function mark(id: string, state: "review" | "mastered" | null) {
-    setValue(previous => {
-      const next = { ...previous };
-      if (state) next[id] = state; else delete next[id];
-      try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* 隐私模式下只保留在本页 */ }
-      return next;
-    });
-    if (scope) void post("/xueyuan/marks?scope=" + encodeURIComponent(scope), { concept: id, state }, "PUT").catch(() => {});
-  }
-  return [value, mark, practiced] as const;
+  return [value, (id: string, state: Mastery[string] | null) => actions.current?.mark(id, state),
+    practiced, notice, () => actions.current?.sync()] as const;
 }
 
 function RelatedCourses({ concept }: { concept: string }) {
@@ -106,7 +124,8 @@ function RelatedCourses({ concept }: { concept: string }) {
   </section>;
 }
 
-function Exercise({ node }: { node: Concept }) {
+function Exercise({ node, scope, scene }: { node: Concept; scope:string; scene:string }) {
+  const record = usePractice();
   const [picked, setPicked] = useState<number | null>(null);
   useEffect(() => setPicked(null), [node.id]);
   if (!node.question) return null;
@@ -115,7 +134,11 @@ function Exercise({ node }: { node: Concept }) {
   return <section className="xy-atlas-think"><span>想一想 · 每次一题，可跳过</span><p>{node.question}</p>
     {choices.length > 0 && node.answer != null ? <>
       <div className="xy-atlas-choices">{choices.map((c, i) => <button key={c} type="button" aria-pressed={picked === i}
-        data-result={picked === i ? (right ? "right" : "wrong") : undefined} onClick={() => setPicked(i)}>{c}</button>)}</div>
+        data-result={picked === i ? (right ? "right" : "wrong") : undefined} onClick={() => {
+          if (picked === i) return;
+          setPicked(i);
+          record({scope,scene,qid:"graph:"+node.id,selected:[i]});
+        }}>{c}</button>)}</div>
       {picked !== null && <p className="xy-atlas-feedback" data-right={right}>{right ? node.feedback || "答对了。" : "再想想：" + node.hint}</p>}
     </> : node.hint && <details><summary>查看思路</summary><p>{node.hint}</p></details>}
   </section>;
@@ -197,55 +220,50 @@ function Atlas({ course }: { course: boolean }) {
   const [params, setParams] = useSearchParams();
   const query = useAcademy<Graph>(course ? ctx.path("/graph") : "/xueyuan/graph", true, course ? 15000 : false);
   const [indexOpen, setIndexOpen] = useState(() => !course || !window.matchMedia("(max-width: 900px)").matches);
-  const [readerOpen, setReaderOpen] = useState(() => params.has("node"));
+  const [readerOpen, setReaderOpen] = useState(() => params.has("node") || (course && params.has("anchor")));
+  const [mind, setMind] = useState(() => !params.has("node") && !params.has("anchor"));
+  const [showSource, setShowSource] = useState(false);
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [term, setTerm] = useState("");
   const [draft, setDraft] = useState<{ explanation: string; formula: string; origin: string } | null>(null);
   const [saveError, setSaveError] = useState("");
-  const [overview, setOverview] = useState(course || !params.get("node"));
+  const [overview, setOverview] = useState(!params.get("node") && !params.get("anchor"));
   const [zoom, setZoom] = useState(1);
   const [search, setSearch] = useState("");
   const [hiddenTypes, setHiddenTypes] = useState<RelationType[]>([]);
   const [hiddenSources, setHiddenSources] = useState<Source[]>([]);
-  const [reviewFilter, setReviewFilter] = useState<"all" | "review" | "mastered">("all");
+  const [field, setField] = useState("");
+  const [reviewFilter, setReviewFilter] = useState<"all" | "review" | "mastered" | "wrong">("all");
   const [edgeKey, setEdgeKey] = useState<string | null>(null);
   const [trail, setTrail] = useState<string[]>([]);
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
   const [route, setRoute] = useState<{ from: string; to: string } | null>(null);
-  const [courseSize, setCourseSize] = useState({ width: 760, height: 550 });
   const reader = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
-  const courseScroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!course) return;
+    const compact = window.matchMedia("(max-width: 900px)");
+    const onWidthChange = () => { if (compact.matches) setIndexOpen(false); };
+    compact.addEventListener("change", onWidthChange);
+    return () => compact.removeEventListener("change", onWidthChange);
+  }, [course]);
   const version = query.data?.version;
-  const [mastery, mark, practiced] = useMastery(JSON.stringify(["academy-mastery", user?.id, ctx.id, version]),
+  const [mastery, mark, practiced, markNotice, retryMarks] = useMastery(JSON.stringify(["academy-mastery", user?.tenantId, user?.id, ctx.id, version]),
     course ? (version ? `course:${ctx.id}:${version}` : null) : "library");
   const requested = params.get("node");
-  const graphReady = !!query.data && !query.error;
 
   useEffect(() => {
     reader.current?.scrollTo({ top: 0 });
-  }, [requested, edgeKey, readerOpen]);
+  }, [requested, edgeKey, readerOpen, route]);
   useEffect(() => {
     if (!course || !readerOpen) return;
     const closeReader = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setReaderOpen(false);
+      if (event.key === "Escape") { setReaderOpen(false); setRoute(null); setEdgeKey(null); }
     };
     document.addEventListener("keydown", closeReader);
     return () => document.removeEventListener("keydown", closeReader);
   }, [course, readerOpen]);
-  useEffect(() => {
-    const scroller = courseScroll.current;
-    if (!course || !graphReady || !scroller) return;
-    const measure = () => {
-      const width = Math.max(1, scroller.clientWidth), height = Math.max(1, scroller.clientHeight);
-      setCourseSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(scroller);
-    measure();
-    return () => observer.disconnect();
-  }, [course, graphReady]);
   useEffect(() => {
     if (course && params.has("version") && query.error instanceof ApiError && query.error.status === 409) {
       const next = new URLSearchParams(params);
@@ -259,10 +277,11 @@ function Atlas({ course }: { course: boolean }) {
     setTrail(t => t[t.length - 1] === requested ? t : [...t.filter(x => x !== requested), requested].slice(-6));
   }, [requested, course]);
   useEffect(() => {
-    if (course && requested && query.data && !query.data.nodes.some(node => node.id === requested)) {
+    if (course && query.data && ((requested && !query.data.nodes.some(node => node.id === requested)) ||
+        (!requested && params.has("anchor") && !query.data.nodes.some(node => node.anchor === params.get("anchor"))))) {
       setReaderOpen(false);
     }
-  }, [course, requested, query.data]);
+  }, [course, requested, query.data, params]);
 
   const data = query.data;
   const anchor = params.get("anchor");
@@ -271,35 +290,19 @@ function Atlas({ course }: { course: boolean }) {
     const visible = data.nodes.filter(n => !course || n.source === "course");
     const byId = new Map(visible.map(n => [n.id, n]));
     const edges = data.edges.filter(e => byId.has(e.start) && byId.has(e.end) && !hiddenTypes.includes(typeOf(e)) && !hiddenSources.includes(e.source));
-    const focus = byId.get(requested ?? "") ?? visible.find(n => anchor && n.anchor === anchor)
-      ?? visible.find(n => n.source === "course") ?? visible[0];
-    const related = new Set(focus ? [focus.id] : []);
-    for (const edge of edges) {
-      if (edge.start === focus?.id) related.add(edge.end);
-      if (edge.end === focus?.id) related.add(edge.start);
-    }
-    const plotted = course && !overview && !route ? visible.filter(n => related.has(n.id)) : visible;
-    const layout = course ? layoutCourse(plotted, courseSize.width, courseSize.height) : null;
-    for (const node of layout?.nodes ?? []) byId.set(node.id, node);
-    return { nodes: visible, byId, edges, layout };
-  }, [data, course, hiddenTypes, hiddenSources, courseSize, overview, requested, anchor, route]);
-  const selected = view?.byId.get(requested ?? "") ?? view?.nodes.find(n => anchor && n.anchor === anchor)
-    ?? (course ? view?.nodes.find(n => n.source === "course") : undefined) ?? view?.nodes[0];
-  const courseX = selected?.x, courseY = selected?.y;
-  useEffect(() => {
-    const scroller = courseScroll.current;
-    if (course && scroller && (requested || anchor) && courseX !== undefined && courseY !== undefined) {
-      scroller.scrollTo({ left: courseX * zoom - scroller.clientWidth / 2,
-        top: courseY * zoom - scroller.clientHeight / 2 });
-    }
-  }, [course, courseX, courseY, zoom, requested, anchor]);
+    const degree = course ? nodeDegrees(edges) : null;
+    const primary = degree ? visible.reduce<Concept | undefined>((best, n) =>
+      !best || (degree.get(n.id) || 0) > (degree.get(best.id) || 0) ? n : best, undefined) : visible[0];
+    return { nodes: visible, byId, edges, primary };
+  }, [data, course, hiddenTypes, hiddenSources]);
+  const selected = view?.byId.get(requested ?? "") ?? view?.nodes.find(n => anchor && n.anchor === anchor) ?? view?.primary;
 
   if (query.isPending) return <Loading />;
   if (query.error || !data || !view) return <div className="ye-rongqi xy-page">
     <Link to={course ? "/wode" : "/xueyuan/tupu"} className="fanhu-lianjie">← {course ? "我的课程" : "学科知识图谱"}</Link>
     <ErrorView error={query.error ?? new Error("图谱暂不可用。")} retry={() => void query.refetch()} /></div>;
 
-  const { nodes, byId, edges, layout } = view;
+  const { nodes, byId, edges } = view;
   const edge = edgeKey ? edges.find(e => e.start + "→" + e.end === edgeKey) : undefined;
   const distance = new Map<string, number>();
   if (selected) {
@@ -316,7 +319,16 @@ function Atlas({ course }: { course: boolean }) {
   const pathEdges = new Set(steps?.map(st => st.edge) ?? []);
   const pathNodes = new Set(steps?.flatMap(st => [st.from, st.to]) ?? (route ? [route.from] : []));
 
-  /* 视口：课程图始终完整呈现；学科图在聚焦时把当前词移到中心。 */
+  function togglePath() {
+    setReaderOpen(!route);
+    setEdgeKey(null);
+    const from = selected?.id ?? nodes[0].id;
+    const reachable = nodes.find(n => n.id !== from && distance.get(n.id) === 2) ?? nodes.find(n => distance.get(n.id) === 1);
+    const to = reachable ?? nodes.find(n => n.id !== from);
+    setRoute(!route && to ? { from, to: to.id } : null);
+  }
+
+  /* 学科图谱保留原坐标和视口。 */
   const pad = { x: 130, y: 80 };
   const extent = nodes.length ? {
     left: Math.min(...nodes.map(n => n.x)) - pad.x, top: Math.min(...nodes.map(n => n.y)) - pad.y,
@@ -333,14 +345,13 @@ function Atlas({ course }: { course: boolean }) {
       setIndexOpen(false);
     }
     setReaderOpen(true);
+    setHover(null);
     setEdgeKey(null);
     setRoute(null);
-    if (!course) {
-      setOverview(false);
-      setZoom(1);
-    }
+    setOverview(false);
+    setZoom(1);
     const next = new URLSearchParams(params);
-    next.set("node", id);
+    next.set("node", id);next.delete("practice");
     next.delete("anchor");
     setParams(next, { replace: true, state: location.state });
   }
@@ -353,18 +364,26 @@ function Atlas({ course }: { course: boolean }) {
   const readingAnchor = selected?.anchor || anchor;
   const reading = courseRoot + "/ketang?" + courseParams + (readingAnchor ? "#" + encodeURIComponent(readingAnchor) : "");
   const masteredCount = courseNodes.filter(n => mastery[n.id] === "mastered").length;
-  const reviewList = courseNodes.filter(n => reviewFilter === "all" || (reviewFilter === "mastered" ? mastery[n.id] === "mastered" : mastery[n.id] !== "mastered"));
-  const directory = (course ? reviewList : nodes).filter(n => n.name.includes(search.trim()));
-  const nextReview = (() => {
-    const i = courseNodes.findIndex(n => n.id === selected?.id);
-    return courseNodes.slice(i + 1).find(n => mastery[n.id] !== "mastered") ?? courseNodes.find(n => n.id !== selected?.id && mastery[n.id] !== "mastered");
-  })();
+  const normalize = (v: string) => v.normalize("NFKC").toLocaleLowerCase().trim();
+  const needle = normalize(search);
+  const directory = (course ? courseNodes : nodes).filter(n =>
+    (!course || ((!field || n.field === field) && (reviewFilter === "all" || (reviewFilter === "wrong" ? !!n.wrongCount : (mastery[n.id] ?? (n.wrongCount ? "review" : null)) === reviewFilter)))) &&
+    [n.name, n.english, n.section, n.field].some(v => normalize(v ?? "").includes(needle)));
+  const currentIndex = courseNodes.findIndex(n => n.id === selected?.id);
+  const queue = [...courseNodes.slice(currentIndex + 1), ...courseNodes.slice(0, currentIndex)];
+  const nextReview = queue.find(n => !!n.wrongCount) ?? queue.find(n => mastery[n.id] === "review") ?? queue.find(n => !mastery[n.id]);
+  const embedded = courseNodes.some(n => n.embedded);
+  const hasAnchor = !anchor || courseNodes.some(n => n.anchor === anchor);
 
   /* ---------------- canvas ---------------- */
-  const svg = !selected ? <EmptyView title={data.nodes.length ? "当前筛选下没有知识点" : course ? "本课暂无可展示的知识点" : "暂无已发布的知识图谱"}
+  const svg = !selected ? <EmptyView title={data.nodes.length ? "当前筛选下没有知识点" : course ? "本课暂无通过审核的知识点" : "暂无已发布的知识图谱"}
     description={data.nodes.length ? "调整左侧筛选，继续查看网络。" : course ? "这份课件暂未识别到带出处的概念。你可以返回课件阅读，或添加个人知识点。" : "馆藏发布后，可在此探索知识联系。"} /> :
-    <svg viewBox={(layout ? [0, 0, layout.width, layout.height] : [vx, vy, vw, vh]).join(" ")}
-      style={layout ? { width: layout.width * zoom, height: layout.height * zoom } : undefined}
+    course ? <CourseMap nodes={nodes} edges={edges} selected={selected} title={data.title} mastery={mastery} practiced={practiced}
+      active={!!requested || !!anchor || (readerOpen && !edge)} edge={edge} choose={choose}
+      onEdge={e => { setEdgeKey(e.start + "→" + e.end); setReaderOpen(true); }}
+      path={route ? [...new Set([route.from, ...(steps?.map(s => s.to) ?? [route.to])])] : null} pathEdges={pathEdges} onPath={togglePath}
+      mind={mind} onMode={value => { setMind(value); setEdgeKey(null); setRoute(null); }} /> :
+    <svg viewBox={[vx, vy, vw, vh].join(" ")}
       aria-label="知识关系图。点击知识点查看详解，点击连线查看关系。"
       onPointerLeave={() => setHover(null)}>
       <defs>{TYPES.map(t => <marker key={t} id={"xy-arrow-" + t} className={"xy-mk " + t} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" /></marker>)}
@@ -375,65 +394,46 @@ function Atlas({ course }: { course: boolean }) {
           const cx = group.reduce((s, n) => s + n.x, 0) / group.length, top = Math.min(...group.map(n => n.y));
           return <text key={f} className="xy-field-label" x={cx} y={top - 46} textAnchor="middle">{f}</text>;
         })}
-        {edges.filter(e => !layout || overview || route || e.start === selected.id || e.end === selected.id).map((e, i) => {
+        {edges.map((e, i) => {
           const a = byId.get(e.start)!, b = byId.get(e.end)!;
-          const t = typeOf(e), hot = (!course || readerOpen || !overview) && (e.start === selected.id || e.end === selected.id), chosen = edge === e;
+          const t = typeOf(e), hot = e.start === selected.id || e.end === selected.id, chosen = edge === e;
           const far = route ? !pathEdges.has(e) : !fit && Math.max(distance.get(e.start) ?? 9, distance.get(e.end) ?? 9) > 2;
           const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
           const ta = Math.min(a.name.length * sizeOf(a) * .52 + 10, len / 3), tb = Math.min(b.name.length * sizeOf(b) * .52 + 12, len / 3);
-          const edgeInset = (node: Concept) => layout ?
-            Math.min(labelWidth(node.name, layout.cardWidth) / 2 / Math.abs(ux), cardHeight / 2 / Math.abs(uy), len / 2) : 0;
-          const sa = edgeInset(a), sb = edgeInset(b);
-          const x1 = a.x + ux * (layout ? sa : ta), y1 = a.y + uy * (layout ? sa : Math.min(ta, 18));
-          const x2 = b.x - ux * (layout ? sb : tb), y2 = b.y - uy * (layout ? sb : Math.min(tb, 20));
-          const bend = (i % 2 ? 1 : -1) * (layout ? Math.min(31, Math.hypot(x2 - x1, y2 - y1) / 5) : Math.min(26, len / 6));
+          const x1 = a.x + ux * ta, y1 = a.y + uy * Math.min(ta, 18);
+          const x2 = b.x - ux * tb, y2 = b.y - uy * Math.min(tb, 20);
+          const bend = (i % 2 ? 1 : -1) * Math.min(26, len / 6);
           const mx = (x1 + x2) / 2 + uy * bend, my = (y1 + y2) / 2 - ux * bend;
           const d = `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`, lit = route ? pathEdges.has(e) : hot || chosen || fit;
           const marker = `url(#xy-arrow-${lit ? t : "dim"})`;
-          return <g key={e.start + "→" + e.end} className={"xy-rel " + t + (lit ? " lit" : "") + (hot ? " hot" : "") + (chosen ? " chosen" : "") + (far ? " far" : "") + (pathEdges.has(e) ? " on-path" : "") + " src-" + e.source}>
-            <path className="xy-rel-line" d={d} markerEnd={!course || relationTypes[t].directed ? marker : undefined} markerStart={!course && !relationTypes[t].directed ? marker : undefined} />
+          return <g key={e.start + "→" + e.end + t}
+            className={"xy-rel " + t + (lit ? " lit" : "") + (hot ? " hot" : "") + (chosen ? " chosen" : "") + (far ? " far" : "") + (pathEdges.has(e) ? " on-path" : "") + " src-" + e.source}>
+            <path className="xy-rel-line" d={d} markerEnd={marker} markerStart={!relationTypes[t].directed ? marker : undefined} />
             {e.source === "dialogue" && <circle className="xy-rel-dialogue" cx={(x1 + x2) / 2 + uy * bend / 2} cy={(y1 + y2) / 2 - ux * bend / 2} r="4.5" />}
-            {(!layout && (route ? pathEdges.has(e) : hot || chosen)) && <text className="xy-rel-label" x={(x1 + x2) / 2 + uy * bend / 2} y={(y1 + y2) / 2 - ux * bend / 2 - 9} textAnchor="middle">{e.label || relationTypes[t].name}</text>}
+            {(route ? pathEdges.has(e) : hot || chosen) && <text className="xy-rel-label" x={(x1 + x2) / 2 + uy * bend / 2} y={(y1 + y2) / 2 - ux * bend / 2 - 9} textAnchor="middle">{e.label || relationTypes[t].name}</text>}
             <path className="xy-rel-hit" d={d} role="button" tabIndex={-1} aria-label={a.name + " " + relationTypes[t].name + " " + b.name}
               onClick={() => { setEdgeKey(e.start + "→" + e.end); setReaderOpen(true); }} />
           </g>;
         })}
-        {(layout?.nodes ?? nodes).map((n, index) => {
+        {nodes.map((n, index) => {
           const d = distance.get(n.id), focus = route ? n.id === route.from || n.id === route.to
-            : n.id === selected.id && (!course || readerOpen);
+            : n.id === selected.id;
           const near = route ? pathNodes.has(n.id) : d === 1, far = route ? !pathNodes.has(n.id) : !fit && (d === undefined || d > 2);
           const size = focus ? 27 : near ? sizeOf(n) + 3 : sizeOf(n);
           const width = n.name.length * size;
-          const cardWidth = layout ? labelWidth(n.name, layout.cardWidth) : 0;
           const state = mastery[n.id];
           return <g key={n.id} style={{ animationDelay: Math.min(index * 14, 420) + "ms" }}
-            className={"xy-node" + (focus ? " focus" : "") + (near ? " near" : "") + (far ? " far" : "") + " src-" + n.source + (state ? " " + state : "") + (practiced.includes(n.id) ? " practiced" : "")}
+            className={"xy-node" + (n.wrongCount ? " mistake" : "") + (focus ? " focus" : "") + (near ? " near" : "") + (far ? " far" : "") + " src-" + n.source + (state ? " " + state : "") + (practiced.includes(n.id) ? " practiced" : "")}
             role="button" tabIndex={0} aria-pressed={focus} aria-label={n.name}
             onClick={() => choose(n.id)} onKeyDown={ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); choose(n.id); } }}
             onPointerEnter={ev => { const r = canvas.current?.getBoundingClientRect(); if (r) setHover({ id: n.id, x: ev.clientX - r.left, y: ev.clientY - r.top }); }}
             onPointerLeave={() => setHover(null)}>
-            {layout ? <>
-              <title>{n.name}</title>
-              <rect className="xy-course-node" x={n.x - cardWidth / 2} y={n.y - cardHeight / 2}
-                width={cardWidth} height={cardHeight} rx={20} />
-              <foreignObject x={n.x - cardWidth / 2 + 8} y={n.y - cardHeight / 2 + 2}
-                width={cardWidth - 16} height={cardHeight - 4} aria-hidden="true">
-                <div className="xy-course-node-label">
-                  <small>{n.personal ? "个人补充" : ""}
-                    {state === "mastered" && <Check size={13} />}
-                    {practiced.includes(n.id) && <BookOpen size={13}><title>在实践中用过</title></BookOpen>}
-                  </small>
-                  <span>{n.name}</span>
-                </div>
-              </foreignObject>
-            </> : <>
             {focus && <rect className="xy-node-halo" x={n.x - width / 2 - 18} y={n.y - size * .95} width={width + 36} height={size * 1.9} rx={size * .95} />}
             <text x={n.x} y={n.y} textAnchor="middle" dominantBaseline="central" style={{ fontSize: size }}>{n.name}</text>
             {n.section && <text className="xy-node-sec" x={n.x} y={n.y - size * .95 - 4} textAnchor="middle">{n.section}</text>}
             {state === "mastered" && <circle className="xy-node-done" cx={n.x + width / 2 + 9} cy={n.y - size * .35} r="5" />}
             {practiced.includes(n.id) && <rect className="xy-node-practiced" x={n.x - width / 2 - 15} y={n.y - size * .35 - 4} width="7" height="7" rx="1.5"
               transform={`rotate(45 ${n.x - width / 2 - 11.5} ${n.y - size * .35 - .5})`}><title>在实践中用过</title></rect>}
-            </>}
           </g>;
         })}
       </g>
@@ -474,17 +474,21 @@ function Atlas({ course }: { course: boolean }) {
     const groups = ORDER.map(g => [g, related.filter(e => groupName(e, selected.id) === g)] as const).filter(([, list]) => list.length);
     const item = (e: Edge) => { const o = byId.get(e.start === selected.id ? e.end : e.start)!;
       return <button key={e.start + e.end} className={"xy-atlas-rel " + typeOf(e)} onClick={() => choose(o.id)}>
-        <b>{o.name}</b><small>{e.label}</small><em data-source={e.source}>{SOURCES[e.source]}</em>{e.explanation && <p>{e.explanation}</p>}</button>; };
+        <b>{o.name}</b><small>{e.label}</small><em data-source={e.source}>{course && o.section ? o.section : SOURCES[e.source]}</em>{e.explanation && (!course || !e.explanation.startsWith("课件内置图谱标注")) && <p>{e.explanation}</p>}</button>; };
     readerBody = <>
       <div className="xy-atlas-head">
         <span className="xy-eyebrow">{course ? (selected.section ? "本课 · " + selected.section : "本课") : (selected.field || SOURCES[selected.source])}</span>
         <h2>{selected.name}</h2>{selected.english && <p className="xy-atlas-en">{selected.english}</p>}
         <div className="xy-atlas-tags">
-          {course && <span>{selected.personal ? "个人补充" : "课件提取"}</span>}
+          {course && <span>{selected.personal ? "个人补充" : selected.origin || (selected.embedded ? "课件内置图谱" : "课件提取")}</span>}
+          {course && selected.review && <span>{selected.review==="verified"?"原文复核":"规则核验"}</span>}
+          {course && !!selected.wrongCount && <Link className="xy-wrong-link" to={wrongBook(`course:${ctx.id}:${version}`,selected.id)}>{selected.wrongCount} 题待订正 →</Link>}
+          {course && selected.field && <span>{selected.field}</span>}
           {!course && !!selected.importance && <span>重要度 {"●".repeat(selected.importance)}{"○".repeat(3 - selected.importance)}</span>}
           {mastery[selected.id] === "mastered" && <span data-source="course">已掌握</span>}
           {practiced.includes(selected.id) && <Link className="xy-atlas-practiced" to="/shijian" state={{ fromStudentPage: createPath(location) }}>在经管实验中用过 ↗</Link>}
         </div>
+        {course && mastery[selected.id] === "review" && <span className="xy-review-label">待复习</span>}
         {selected.summary && <p className="xy-atlas-summary">{selected.summary}</p>}
       </div>
       <Levels node={selected} />
@@ -494,8 +498,11 @@ function Atlas({ course }: { course: boolean }) {
       {selected.misconception && <section className="xy-atlas-warn"><span>容易混淆</span><p>{selected.misconception}</p></section>}
       {course && !!selected.evidence?.length && <section className="xy-atlas-section"><h3>课件出处</h3>
         {selected.evidence.map((ev, i) => <Link key={ev.anchor || i} className="xy-atlas-anchor" to={ev.anchor ? courseRoot + "/ketang?" + courseParams + "#" + encodeURIComponent(ev.anchor) : reading}><BookOpen size={15} /><span>{ev.title}<small>{ev.location}</small></span><ChevronRight size={14} /></Link>)}</section>}
-      <Exercise node={selected} />
-      {groups.map(([g, list]) => <section key={g} className="xy-atlas-section"><h3>{g}<small>{list.length}</small></h3>{list.map(item)}</section>)}
+      {course && version && !!selected.practices?.length && <PointPractice key={version+selected.id}
+        questions={selected.practices} scope={`course:${ctx.id}:${version}`} scene={ctx.scene}
+        concept={selected.id} expand={params.get("practice")==="1"}/>}
+      <Exercise key={selected.id} node={selected} scope={course?`course:${ctx.id}:${version}`:"library"} scene={course?ctx.scene:""} />
+      {groups.map(([g, list], index) => <section key={g + index} className="xy-atlas-section"><h3>{g}<small>{list.length}</small></h3>{list.map(item)}</section>)}
       {!!selected.perspectives?.length && <section className="xy-atlas-section"><h3>学者怎么看</h3>
         {selected.perspectives.map(p => <Link key={p.scholar} className="xy-atlas-voice" to={"/xueyuan/xuezhe/" + encodeURIComponent(p.scholar) + "?question=" + encodeURIComponent("请讲讲「" + selected.name + "」")}>
           <b>{p.name}</b><p>{p.view}</p><span>去讨论 <ArrowRight size={12} /></span></Link>)}</section>}
@@ -506,13 +513,13 @@ function Atlas({ course }: { course: boolean }) {
           <BookOpen size={15} /><span>{ev.title}<small>{ev.location === "经管实验室" ? "经管实验" : ev.location}</small></span><ChevronRight size={14} /></Link>)}</section>}
       {!course && <RelatedCourses concept={selected.id} />}
       <div className="xy-atlas-actions">
-        {course && <>
-          <div className="xy-atlas-mastery" role="group" aria-label="复习标记">
+        <div className="xy-atlas-mastery" role="group" aria-label="复习标记">
             <button aria-pressed={mastery[selected.id] === "mastered"} onClick={() => mark(selected.id, mastery[selected.id] === "mastered" ? null : "mastered")}><Check size={14} />已掌握</button>
             <button aria-pressed={mastery[selected.id] === "review"} onClick={() => mark(selected.id, mastery[selected.id] === "review" ? null : "review")}><RotateCcw size={13} />待复习</button>
           </div>
+        {course && <>
           {nextReview && <button className="xy-atlas-next" onClick={() => choose(nextReview.id)}>复习下一个：{nextReview.section} {nextReview.name}<ArrowRight size={14} /></button>}
-          <Link className="xy-primary-link" to={reading}><span>回到本节阅读</span><ArrowUpRight size={15} /></Link>
+          <Link className="xy-primary-link" to={reading}><span>{readingAnchor ? "回到本节阅读" : "返回课件"}</span><ArrowUpRight size={15} /></Link>
         </>}
         {!course && selected.perspectives?.[0] && <Link className="xy-primary-link" to={"/xueyuan/xuezhe/" + encodeURIComponent(selected.perspectives[0].scholar) + "?question=" + encodeURIComponent("请讲讲「" + selected.name + "」")}>
           <span><MessageSquare size={14} />请{selected.perspectives[0].name}讲解</span><ArrowUpRight size={15} /></Link>}
@@ -521,24 +528,57 @@ function Atlas({ course }: { course: boolean }) {
   }
 
   const hovered = hover && byId.get(hover.id);
+  const controls = <div className="xy-atlas-controls">
+    <button type="button" aria-controls="xy-atlas-index" aria-expanded={indexOpen} onClick={() => {
+      setIndexOpen(!indexOpen);
+      if (!indexOpen && window.matchMedia("(max-width: 900px)").matches) setReaderOpen(false);
+    }}>
+      {course && (indexOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />)}
+      {indexOpen ? "收起目录" : "展开目录"}
+    </button>
+    <Link className="wenzi-lianjie" to="/fuxi">复习中心<ArrowUpRight size={14} /></Link>
+    {course && <button type="button" className="xy-add-point" aria-expanded={adding} onClick={() => {
+      setAdding(!adding); setSaveError(""); setShowSource(false);
+    }}><Plus size={15} />添加知识点</button>}
+  </div>;
   return <div className={"ye-rongqi xy-page xy-atlas-page" + (course ? " is-course" : "")}>
-    <div className="xy-page-top">
-      <Link className="fanhu-lianjie" to={validOrigin ? returnPath : course ? courseRoot + "?" + courseParams : "/"}>
-        <ArrowLeft size={15} />{validOrigin ? "返回出发时的课程图谱" : course ? "课程概览" : "学习首页"}</Link>
-      {!course ? <AcademyNav /> : data.example && <span className="xy-version">示例图谱</span>}
-    </div>
-    <header className="xy-atlas-title">
-      <div><span className="xy-eyebrow">{course ? data.title : "贝叶斯学苑空间 · 共享知识体系"}</span>
-        <h1>{course ? "课程知识图谱" : "学科知识图谱"}</h1>
-        {!course && <p>概念来自馆藏图书、课外拓展与学者对话的沉淀。线的样子，说明它们是什么关系。</p>}</div>
-      {course ? <div className="xy-atlas-progress" style={{ ["--p" as string]: courseNodes.length ? masteredCount / courseNodes.length : 0 }}>
-        <span><b>{masteredCount}</b>/{courseNodes.length}</span><small>已掌握</small></div>
-        : <div className="xy-map-summary"><strong>{nodes.length}</strong><span>知识点</span><i /><strong>{edges.length}</strong><span>条联系</span></div>}
-    </header>
-    <div className="xy-atlas-controls">
-      <button aria-controls="xy-atlas-index" aria-expanded={indexOpen} onClick={() => setIndexOpen(!indexOpen)}>{indexOpen ? "收起目录" : "展开目录"}</button>
-      {course && <button aria-expanded={adding} onClick={() => { setAdding(!adding); setSaveError(""); }}><Plus size={15} />添加知识点</button>}
-    </div>
+    {course ? <>
+      <header className="xy-course-bar">
+        <div className="xy-course-heading">
+          <Link to={courseRoot + "?" + courseParams} title="返回课程概览" aria-label="返回课程概览"><ArrowLeft size={18} /></Link>
+          <h1>课程知识图谱</h1>
+          <span className="xy-course-chapter" title={data.title}>{data.title}</span>
+        </div>
+        <div className="xy-course-stats">
+          <span><b>{courseNodes.length}</b> 个知识点</span>
+          <span><b>{edges.length}</b> 条关系</span>
+          <span className="xy-course-mastery">已掌握 <b>{masteredCount}/{courseNodes.length}</b></span>
+          {data.coverage && <button type="button" title="知识点从哪里来？" aria-label="知识点从哪里来？"
+            aria-controls="xy-course-source" aria-expanded={showSource}
+            onClick={() => { setShowSource(!showSource); setAdding(false); }}><Info size={16} /></button>}
+        </div>
+        {controls}
+      </header>
+      {data.coverage && <section id="xy-course-source" className="xy-course-audit" hidden={!showSource}>
+        <strong>{embedded ? "内置图谱与课件正文" : "课件正文"}</strong>
+        <p>{data.title} · 已定位 {data.coverage.approved} 个知识点，核查 {data.coverage.edges} 条关系，关联 {data.coverage.linked} 道练习。{data.coverage.sections > 0 && `覆盖 ${data.coverage.covered} / ${data.coverage.sections} 个可读小节。`}个人补充单独标记。</p>
+      </section>}
+    </> : <>
+      <div className="xy-page-top">
+        <Link className="fanhu-lianjie" to={validOrigin ? returnPath : "/"}>
+          <ArrowLeft size={15} />{validOrigin ? "返回出发时的课程图谱" : "学习首页"}</Link>
+        <AcademyNav />
+      </div>
+      <header className="xy-atlas-title">
+        <div><span className="xy-eyebrow">贝叶斯学苑空间 · 共享知识体系</span>
+          <h1>学科知识图谱</h1>
+          <p>概念来自馆藏图书、课外拓展与学者对话的沉淀。线的样子，说明它们是什么关系。</p></div>
+        <div className="xy-map-summary"><strong>{nodes.length}</strong><span>知识点</span><i /><strong>{edges.length}</strong><span>条联系</span></div>
+      </header>
+      {controls}
+    </>}
+    {markNotice && <p className="xy-mark-notice" role="status">{markNotice} <button onClick={retryMarks}>重试同步</button></p>}
+    {course && !hasAnchor && <p className="xy-atlas-quiet">本节没有单独标注的知识点，以下为本章知识点。</p>}
     {course && adding && <form className="xy-point-form" onSubmit={async event => {
       event.preventDefault();
       setSaving(true);
@@ -576,15 +616,18 @@ function Atlas({ course }: { course: boolean }) {
     </form>}
     <div className="xy-atlas" data-index-open={indexOpen} data-reader-open={readerOpen}>
       <aside id="xy-atlas-index" className="xy-atlas-index" hidden={!indexOpen}>
-        <label className="xy-searchbox"><Search size={14} /><input aria-label="查找知识点" placeholder="查找知识点" value={search}
-          onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && directory[0]) choose(directory[0].id); }} /></label>
+        <label className="xy-searchbox"><Search size={14} /><input aria-label="查找知识点" placeholder="名称、英文或节号" value={search}
+          onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing && directory[0]) choose(directory[0].id); }} /></label>
         {course ? <>
-          <h4>本课知识点</h4>
+          <h4>本课知识点 <small role="status">{directory.length} / {courseNodes.length}</small></h4>
+          {fields.length > 1 && <select className="xy-field-select" aria-label="知识点类别" value={field} onChange={e => setField(e.target.value)}>
+            <option value="">全部类别</option>{fields.map(f => <option key={f} value={f}>{f}</option>)}</select>}
           <div className="xy-atlas-seg small" role="group" aria-label="复习筛选">
-            {([["all", "全部"], ["review", "待复习"], ["mastered", "已掌握"]] as const).map(([k, v]) => <button key={k} aria-pressed={reviewFilter === k} onClick={() => setReviewFilter(k)}>{v}</button>)}</div>
+            {([["all", "全部"], ["review", "待复习"], ["mastered", "已掌握"], ["wrong", "有错题"]] as const).map(([k, v]) => <button key={k} aria-pressed={reviewFilter === k} onClick={() => setReviewFilter(k)}>{v}</button>)}</div>
           <div className="xy-atlas-list">{directory.length ? directory.map(n => <button key={n.id} className="xy-atlas-item" aria-pressed={readerOpen && n.id === selected?.id} onClick={() => choose(n.id)}>
-            <i>{n.section}</i><span>{n.name}</span><em data-state={mastery[n.id] ?? "none"} aria-label={mastery[n.id] === "mastered" ? "已掌握" : mastery[n.id] === "review" ? "待复习" : "未标记"} /></button>)
-            : <p className="xy-atlas-quiet">没有符合条件的知识点。</p>}</div>
+            <i>{n.section}</i><span>{n.name}</span><em data-state={n.wrongCount?"wrong":mastery[n.id] ?? "none"} aria-label={n.wrongCount?"有待订正的错题":mastery[n.id] === "mastered" ? "已掌握" : mastery[n.id] === "review" ? "待复习" : "未标记"} /></button>)
+            : <div className="xy-atlas-quiet">{!search && !field && reviewFilter === "review" ? "暂无待复习标记。打开知识点即可标记。" : "没有符合条件的知识点。"}
+              {(search || field || reviewFilter !== "all") && <button className="xy-clear-filter" onClick={() => { setSearch(""); setField(""); setReviewFilter("all"); }}>清空筛选</button>}</div>}</div>
         </> : <>
           <h4>关系类型</h4>
           <div className="xy-atlas-filters">{TYPES.filter(t => data.edges.some(e => typeOf(e) === t)).map(t => <label key={t}>
@@ -604,30 +647,22 @@ function Atlas({ course }: { course: boolean }) {
       <section className="xy-atlas-canvas" ref={canvas} aria-label="知识关系">
         {!course && trail.length > 1 && <nav className="xy-atlas-trail" aria-label="浏览足迹">{trail.map((id, i) => byId.get(id) &&
           <span key={id}>{i > 0 && <ChevronRight size={11} />}<button aria-current={id === selected?.id} onClick={() => choose(id)}>{byId.get(id)!.name}</button></span>)}</nav>}
-        {course ? <div className="xy-course-map" ref={courseScroll}>{svg}</div> : svg}
+        {svg}
         {hovered && hovered.summary && <div className="xy-atlas-tip" style={{ left: hover!.x + 14, top: hover!.y + 14 }}><b>{hovered.name}</b>{hovered.summary}</div>}
-        {!!nodes.length && <div className="xy-map-toolbar">
+        {!course && !!nodes.length && <div className="xy-map-toolbar">
           <button aria-label="缩小" disabled={zoom <= .7} onClick={() => setZoom(v => Math.max(.7, v - .2))}><Minus size={15} /></button>
           <button aria-label="放大" disabled={zoom >= 1.8} onClick={() => setZoom(v => Math.min(1.8, v + .2))}><Plus size={15} /></button>
-          <i /><button aria-pressed={overview && (!course || !route)} onClick={() => {
-            setOverview(true);
-            if (course) {
-              setRoute(null);
-              courseScroll.current?.scrollTo({ left: 0, top: 0 });
-            }
-            setZoom(1);
-          }}><Maximize2 size={14} />全图</button>
-            <button aria-pressed={!overview && !route} onClick={() => { setOverview(false); setRoute(null); setZoom(1); }}><Focus size={14} />聚焦</button>
-            <button aria-pressed={!!route} disabled={course && nodes.length < 2} onClick={() => {
-              setEdgeKey(null); setReaderOpen(!route);
-              setRoute(route ? null : { from: selected?.id ?? nodes[0].id, to: nodes.find(n => n.id !== selected?.id && !distance.has(n.id))?.id ?? nodes[nodes.length - 1].id });
-            }}><Route size={14} />学习路径</button>
+          <i /><button aria-pressed={overview} onClick={() => { setOverview(true); setZoom(1); }}><Maximize2 size={14} />全图</button>
+          <button aria-pressed={!overview && !route} onClick={() => { setOverview(false); setRoute(null); setZoom(1); }}><Focus size={14} />聚焦</button>
+          <button aria-pressed={!!route} onClick={() => {
+            setEdgeKey(null); setReaderOpen(!route);
+            setRoute(route ? null : { from: selected?.id ?? nodes[0].id, to: nodes.find(n => n.id !== selected?.id && !distance.has(n.id))?.id ?? nodes[nodes.length - 1].id });
+          }}><Route size={14} />学习路径</button>
         </div>}
-        <div className="xy-atlas-key" aria-hidden="true">{course ? "点知识点看课件出处 · 点线看关系" : "点词居中 · 点线看关系 · 悬停预览"}</div>
+        {!course && <div className="xy-atlas-key" aria-hidden="true">点词居中 · 点线看关系 · 悬停预览</div>}
       </section>
-      <aside id="xy-atlas-reader" className="xy-atlas-reader" hidden={!readerOpen} ref={reader} aria-live="polite"
-        data-side={course && !route && !edge && selected && selected.x > courseSize.width * .64 ? "left" : undefined}>
-        <button className="xy-atlas-reader-close" aria-label="关闭讲解" onClick={() => setReaderOpen(false)}><X size={18} /></button>
+      <aside id="xy-atlas-reader" className="xy-atlas-reader" hidden={!readerOpen} ref={reader} aria-live="polite">
+        <button className="xy-atlas-reader-close" aria-label="关闭讲解" onClick={() => { setReaderOpen(false); if (course) { setRoute(null); setEdgeKey(null); } }}><X size={18} /></button>
         {readerBody}
       </aside>
     </div>

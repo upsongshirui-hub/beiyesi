@@ -3,7 +3,8 @@ import { parseLesson } from "@/gongxiang/kecheng/jiaoyan";
 import type { Scene } from "@/gongxiang/kecheng/xieyi";
 import type { Progress } from "@/xueshengduan/shuju/leixing";
 import { useSession } from "@/yingyong/huihua";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router-dom";
 export function useScope() {
   const { id = "" } = useParams();
@@ -53,11 +54,26 @@ export function useLesson() {
         { signal },
       ),
     enabled: !!content.data,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
   const pinnedQuery =
     !context.requestedVersion && content.data
       ? "&version=" + encodeURIComponent(content.data.version)
       : "";
+  const cache = useQueryClient();
+  const graphPath = context.path("/graph") + pinnedQuery;
+  const loaded = !!content.data;
+  const [memberId, , , , tenantId] = context.key;
+  useEffect(() => {
+    if (!loaded || !memberId) return;
+    // Start indexing the authorized published version without delaying the first page.
+    void cache.prefetchQuery({
+      queryKey: ["academy", tenantId, memberId, graphPath],
+      queryFn: ({ signal }) => api(graphPath, { signal }),
+      staleTime: 30_000, retry: false,
+    });
+  }, [cache, graphPath, loaded, memberId, tenantId]);
   return {
     ...context,
     content,

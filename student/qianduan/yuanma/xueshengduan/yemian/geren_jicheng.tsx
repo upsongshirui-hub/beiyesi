@@ -8,7 +8,7 @@ import { useSession } from "@/yingyong/huihua";
 import { TutorCharacterSwitch } from "@/zhujiao/xingxiang";
 import { useTutorMotion } from "@/zhujiao/pianhao";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Eye, EyeOff, GraduationCap, History, KeyRound, Settings2, UserRound } from "lucide-react";
+import { ChevronRight, Eye, EyeOff, GraduationCap, History, Layers, KeyRound, Settings2, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -82,6 +82,7 @@ export default function PersonalCenter() {
           <nav aria-label="个人中心导航">
             <Link to="/geren" className={!nested && !settings ? "active" : ""} aria-current={!nested && !settings ? "page" : undefined}><UserRound size={18} />账号信息<ChevronRight size={15} /></Link>
             <NavLink to="/geren/banji"><GraduationCap size={18} />我的班级<ChevronRight size={15} /></NavLink>
+            <NavLink to="/fuxi"><Layers size={18} />知识复习中心<ChevronRight size={15} /></NavLink>
             <NavLink to="/geren/jilu"><History size={18} />学习记录<ChevronRight size={15} /></NavLink>
             <Link to="/geren?tab=shezhi" className={settings ? "active" : ""} aria-current={settings ? "page" : undefined}><Settings2 size={18} />学习设置<ChevronRight size={15} /></Link>
           </nav>

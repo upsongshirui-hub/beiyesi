@@ -109,6 +109,41 @@ def rotate_code(class_id: str, request: Request, db: Session = Depends(get_db), 
     return {**result, 'join_code': code}
 
 
+@router.delete('/classrooms/{class_id}')
+def delete_class(class_id: str, request: Request, db: Session = Depends(get_db), actor=Depends(require_roles('teacher'))):
+    """软删除教师自己的班级：停用班级与班级码、结束活跃成员关系并取消待审申请，保留历史审计与学生作品关联。"""
+    from .core import begin_idempotency, finish_idempotency
+    payload = {'classroom_id': class_id}
+    previous = begin_idempotency(db, request, actor, payload)
+    if previous is not None:
+        return previous
+    item = owned(db, actor, class_id)
+    now = utcnow()
+    item.status = 'deleted'
+    item.join_code_expires_at = now
+    for req in db.scalars(select(ClassroomJoinRequest).where(
+        ClassroomJoinRequest.tenant_id == actor.tenant_id,
+        ClassroomJoinRequest.classroom_id == item.id,
+        ClassroomJoinRequest.status == 'pending',
+    ).with_for_update()):
+        req.status = 'cancelled'
+        req.revision_no += 1
+        req.cancelled_at = now
+        req.decision_reason = '班级已删除。'
+    for membership in db.scalars(select(ClassroomMember).where(
+        ClassroomMember.tenant_id == actor.tenant_id,
+        ClassroomMember.classroom_id == item.id,
+        ClassroomMember.status == 'active',
+    ).with_for_update()):
+        membership.status = 'removed'
+        membership.ended_at = now
+    result = {'classroom_id': item.id, 'classroom_name': item.name, 'status': 'deleted'}
+    audit(db, actor, 'classroom.deleted', 'classroom', item.id, {'name': item.name})
+    finish_idempotency(db, request, actor, payload, result)
+    db.commit()
+    return result
+
+
 @router.post('/classroom-join-requests')
 def apply(body: Apply, request: Request, db: Session = Depends(get_db), actor=Depends(require_roles('student'))):
     from .core import begin_idempotency, finish_idempotency
@@ -180,6 +215,15 @@ def learning_analytics(class_id: str, course_id: str | None = None, section_id: 
     from .learning_analytics import classroom_learning_analytics
     classroom = owned(db, actor, class_id)
     return classroom_learning_analytics(db, actor, classroom, course_id, section_id)
+
+
+@router.get('/classrooms/{class_id}/learning-analytics/assessments')
+def assessment_analytics(class_id: str, course_id: str | None = None,
+                         section_id: str | None = None, knowledge_point: str | None = None,
+                         db: Session = Depends(get_db), actor=Depends(require_roles('teacher'))):
+    from .learning_analytics import classroom_assessment_analytics
+    classroom = owned(db, actor, class_id)
+    return classroom_assessment_analytics(db, actor, classroom, course_id, section_id, knowledge_point)
 
 
 def find_request(db, actor, request_id, teacher):

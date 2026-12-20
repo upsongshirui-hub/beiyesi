@@ -518,3 +518,28 @@
   color: #5a6550;
   font-size: 12px;
 }
+
+/* Let responsive course sites see the phone width, not the desktop body's 760px floor. */
+@media (max-width: 759px) {
+  body:has(#zhuyao .sousuo-kuai, #zhuyao .gailan-yingxiong, #zhuyao .published-classroom) {
+    min-width: 0;
+  }
+  #zhuyao .ye-rongqi:has(.sousuo-kuai, .gailan-yingxiong) {
+    padding: 20px 16px 48px;
+  }
+  #zhuyao .gailan-yingxiong, #zhuyao .gailan-buju {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .gailan-yingxiong > .kecheng-tu { display: none; }
+  .gailan-yingxiong h1 { font-size: 26px; letter-spacing: 0; }
+  .gailan-yuanshu, .gailan-yingxiong .hang { flex-wrap: wrap; }
+  .gailan-yingxiong [data-slot="button"] { margin: 4px 6px 4px 0; }
+  .gailan-mulu a { padding: 14px; gap: 10px; }
+  .published-classroom .published-classroom-bar { flex-wrap: wrap; gap: 6px 10px; padding: 8px 12px; }
+  .published-classroom .published-classroom-bar strong { order: -1; flex-basis: 100%; max-width: 100%; }
+  .published-classroom .published-reading-location { flex: 1 1 105px; order: 0; }
+  .published-classroom .published-reading-count { margin-left: 0; }
+  .published-classroom .published-classroom-bar > button:last-child { margin-left: auto; }
+  .published-classroom .published-langdu .langdu-zhuangtai { min-width: 128px; }
+}

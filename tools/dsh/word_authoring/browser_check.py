@@ -9,6 +9,7 @@ import time
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 from runtime_options import browser_options
+from activity_audit import AUDIT_VERSION, audit_page
 
 workspace = Path(sys.argv[1]).resolve()
 request = json.loads(sys.argv[2])
@@ -31,7 +32,6 @@ try:
         browser = p.chromium.launch(**options, headless=True)
         record["browser_selection"] = options or {"channel": "chromium"}
         record["browser_version"] = browser.version
-        context = browser.new_context(viewport={"width": request.get("width", 1440), "height": request.get("height", 1000)})
         def route_handler(route):
             url = route.request.url
             if url.startswith(origin + "/") or url.startswith(("data:", "blob:", "about:")):
@@ -39,7 +39,11 @@ try:
             else:
                 record["blocked_external"].append(url)
                 route.abort()
-        context.route("**/*", route_handler)
+        def isolated_context(**options):
+            created = browser.new_context(**options)
+            created.route("**/*", route_handler)
+            return created
+        context = isolated_context(viewport={"width": request.get("width", 1440), "height": request.get("height", 1000)})
         page = context.new_page()
         page.on("pageerror", lambda error: record["page_errors"].append(str(error)))
         page.on("console", lambda msg: record["console_errors"].append(msg.text) if msg.type == "error" else None)
@@ -77,7 +81,9 @@ try:
         record["screenshots"].append(str(target.relative_to(workspace)).replace("\\", "/"))
         record["title"] = page.title()
         record["body_text"] = page.locator("body").inner_text()[:16000]
-        record["dom_checks"] = page.evaluate("""() => ({title:document.title,math:document.querySelectorAll('math,mjx-container,.katex').length,canvas:document.querySelectorAll('canvas').length,buttons:document.querySelectorAll('button').length,images:[...document.images].map(x=>({src:x.getAttribute('src'),loaded:x.complete&&x.naturalWidth>0}))})""")
+        record["dom_checks"] = page.evaluate("""() => ({title:document.title,math:document.querySelectorAll('math,mjx-container,.katex').length,canvas:document.querySelectorAll('canvas').length,buttons:document.querySelectorAll('button').length,images:[...document.images].map(x=>{const s=x.getAttribute('src')||'';return {src:s.startsWith('data:')?s.slice(0,64)+'...('+s.length+' chars)':s.slice(0,200),loaded:x.complete&&x.naturalWidth>0};})})""")
+        broken_images = [x for x in record["dom_checks"]["images"] if not x["loaded"]]
+        record["broken_images"] = broken_images
         record["editor_layout_issues"] = page.evaluate("""() => {
           const issues = [];
           for (const ta of document.querySelectorAll('textarea')) {
@@ -102,7 +108,16 @@ try:
         }""")
         broken_images = [x for x in record["dom_checks"]["images"] if not x["loaded"]]
         record["broken_images"] = broken_images
-        record["passed"] = not any(record[key] for key in ["page_errors", "console_errors", "blocked_external", "failed_requests", "http_errors", "broken_images", "editor_layout_issues"]) and all(x["status"] == "passed" for x in record["steps"])
+        # Fresh pages so the automatic activity walk-through never disturbs the requested steps.
+        if request.get("skip_activity_audit") is True:
+            record["activity_audit"] = {"version": AUDIT_VERSION, "passed": True, "skipped_for_reuse": True}
+        else:
+            try:
+                record["activity_audit"] = audit_page(context, record["url"], isolated_context)
+            except Exception as error:
+                record["activity_audit"] = {"version": AUDIT_VERSION, "passed": False, "activities": [], "warnings": [],
+                                            "errors": [{"activity": "page", "code": "audit_exception", "message": str(error)[:300]}]}
+        record["passed"] = not any(record[key] for key in ["page_errors", "console_errors", "blocked_external", "failed_requests", "http_errors", "broken_images", "editor_layout_issues"]) and all(x["status"] == "passed" for x in record["steps"]) and record["activity_audit"]["passed"]
         context.close()
         browser.close()
 except Exception as error:

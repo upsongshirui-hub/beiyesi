@@ -72,3 +72,23 @@ def test_publication_validation_and_version_isolation(published):
         with pytest.raises(AppError) as failure:
             _import_lesson(db, actor, lesson_document(scene))
         assert failure.value.code == 'REUSED_VERSION'
+
+
+def test_offline_resume_cannot_overwrite_newer_position_or_other_member(published):
+    _, pupil, scene, _ = published
+    path = '/courses/linear/progress?scene=' + scene
+    user = ok(pupil.get('/auth/me'))
+    body = dict(version='v1', memberId=user['member_id'], expectedResume='', resume='block1')
+    error(pupil.write(path, {**body, 'memberId': str(uuid4())}), 403)
+    error(pupil.write(path, {**body, 'expectedResume': 'previous_block'}), 412)
+    assert not ok(pupil.get(path))['updated']
+    first = ok(pupil.write(path, body))
+    assert first['resume'] == 'block1'
+    assert ok(pupil.write(path, body)) == first  # a second tab does not bump the recent date
+    mark = dict(version='v1', memberId=user['member_id'], completed='section1')
+    result = ok(pupil.write(path, mark))
+    assert result['resume'] == first['resume'] and result['done'] == 1
+    assert ok(pupil.write(path, mark)) == result
+    error(pupil.write(path, {**mark, 'completed': 'other'}), 422)
+    error(pupil.write(path, {**body, 'resume': 'other'}), 422)
+    assert ok(pupil.get(path)) == result

@@ -8,7 +8,7 @@ import { CourseArt } from "@/gongxiang/kecheng/fengmian";
 import { useDashboard } from "@/xueshengduan/shuju/shouye";
 import { CourseCard } from "@/xueshengduan/zujian/kecheng_ka";
 import { useSession } from "@/yingyong/huihua";
-import { ArrowRight, BookOpen, CheckCheck, CirclePlay, Clock3, GraduationCap, History, LibraryBig, Plus, Settings2, Sun } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCheck, CirclePlay, Clock3, GraduationCap, History, Layers, LibraryBig, Plus, Settings2, Sun } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CourseActivities } from "../zujian/kecheng_huodong";
 import { ExploreCards } from "@/xueyuan/tansuo";
@@ -105,6 +105,7 @@ export default function Home() {
         </section>
       </div>
       <aside className="shouye-ce">
+        <section className="shouye-fuxi"><Link to="/fuxi"><Layers size={22}/><span><strong>知识复习中心</strong><small>知识点 · 错题本 · 课外拓展</small></span><ArrowRight size={18}/></Link></section>
         {classes.length > 0 && <section className="shouye-banji">
           <div className="qukuai-tou"><h2>我的班级 <small>{classes.length}</small></h2>
             <Link to="/geren/banji?join=1" aria-label="加入班级" className="banji-tianjia"><Plus size={18} /></Link>

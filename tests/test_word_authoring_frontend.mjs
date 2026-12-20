@@ -6,7 +6,7 @@ import test from 'node:test';
 // The browser module has no dependencies; loading it as data avoids changing
 // the host project's CommonJS/ESM package configuration just to run these tests.
 const source=await readFile(new URL('../web/word-authoring.js',import.meta.url),'utf8');
-const {wordAuthoringStages,wordAuthoringProgress,wordAuthoringIsActive,renderWordAuthoring,createWordAuthoring}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {wordAuthoringStages,wordAuthoringProgress,wordAuthoringIsActive,isStaleJobUpdate,renderWordAuthoring,createWordAuthoring,wordReadinessMessage}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 globalThis.document={hidden:true,addEventListener(){}};
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const sampleJob=(overrides={})=>({job_id:'job-1',source_document_id:'source-1',status:'succeeded',stage:'complete',revision_performed:false,
@@ -170,6 +170,25 @@ test('readiness failure prevents new task creation',async()=>{
   assert.equal(fixture.calls.filter(call=>call.path==='/word-authoring/jobs').length,0);fixture.controller.stop();
 });
 
+test('missing project metadata is shown as a server dependency issue and refresh can unblock creation',async()=>{
+  let capability={ready:false,network_verified:false,
+    missing_configuration:['DSH / MCP Node 依赖（按 package.json 锁定版本）'],
+    checks:{dsh_packages:{ready:false,missing:['package.json dependencies'],label:'DSH / MCP Node 依赖（按 package.json 锁定版本）'},dsh_configuration:{ready:true}}};
+  const fixture=controllerFixture({api:path=>path.endsWith('/capabilities')?capability:sampleJob({status:'queued',stage:'making'})});
+  await fixture.controller.checkCapabilities();
+  assert.match(fixture.controller.capabilityPanel(),/服务器项目依赖清单 package\.json 缺失或无效/);
+  assert.doesNotMatch(fixture.controller.capabilityPanel(),/请检查 DSH 配置/);
+  await assert.rejects(fixture.controller.start(),/服务器项目依赖清单 package\.json 缺失或无效/);
+  assert.equal(fixture.calls.filter(call=>call.path==='/word-authoring/jobs').length,0);
+  capability={ready:true,network_verified:false,missing_configuration:[]};
+  await fixture.controller.checkCapabilities();
+  assert.match(fixture.controller.capabilityPanel(),/本地依赖检查通过/);
+  assert.match(wordReadinessMessage(capability),/实际生成时仍需验证/);
+  await fixture.controller.start();
+  assert.equal(fixture.calls.filter(call=>call.path==='/word-authoring/jobs').length,1);
+  fixture.controller.stop();
+});
+
 test('progress uses server values without inventing batch counts or elapsed progress',()=>{
   const job=sampleJob({status:'paused',stage:'reviewing',progress:37,completed_stages:1,total_stages:3});
   assert.deepEqual(wordAuthoringProgress(job),{completed:1,total:3,percent:37});
@@ -289,4 +308,85 @@ test('last checked time appears only after a real status response',async()=>{
   const fixture=controllerFixture({job:sampleJob({status:'running',stage:'making'})});
   assert.doesNotMatch(fixture.controller.render(),/最近检查：/);await fixture.controller.refresh();
   assert.match(fixture.controller.render(),/最近检查：\d{2}:\d{2}:\d{2}/);fixture.controller.stop();
+});
+
+test('stale poll responses with older version or timestamp never overwrite newer state',async()=>{
+  assert.equal(isStaleJobUpdate({job_id:'j1',status:'running',status_version:5},{job_id:'j1',status:'running',status_version:4}),true);
+  assert.equal(isStaleJobUpdate({job_id:'j1',status:'running',status_version:5},{job_id:'j1',status:'running',status_version:6}),false);
+  assert.equal(isStaleJobUpdate({job_id:'j1',status:'running',updated_at:'2026-12-08T12:00:10Z'},{job_id:'j1',status:'running',updated_at:'2026-12-08T12:00:05Z'}),true);
+  let resolveFirst,resolveSecond,callCount=0;
+  const fixture=controllerFixture({
+    job:sampleJob({status:'running',stage:'reviewing',progress:55.0,status_version:2,updated_at:'2026-12-08T12:00:02Z'}),
+    api:()=>++callCount===1?new Promise(r=>resolveFirst=r):new Promise(r=>resolveSecond=r),
+  });
+  const first=fixture.controller.refresh();
+  const second=fixture.controller.refresh({manual:true});
+  resolveSecond(sampleJob({status:'running',stage:'rechecking',revision_round:1,progress:78.5,status_version:4,updated_at:'2026-12-08T12:00:10Z'}));
+  await second;
+  assert.equal(fixture.state.wordAuthoringJob.progress,78.5);
+  resolveFirst(sampleJob({status:'running',stage:'reviewing',progress:55.0,status_version:3,updated_at:'2026-12-08T12:00:04Z'}));
+  await first;
+  assert.equal(fixture.state.wordAuthoringJob.progress,78.5);
+  assert.equal(fixture.state.wordAuthoringJob.stage,'rechecking');
+  fixture.controller.stop();
+});
+
+test('poll timeout preserves progress and timestamp, backs off, and recovers cleanly',async()=>{
+  const originalSet=globalThis.setTimeout,originalClear=globalThis.clearTimeout,hidden=document.hidden;
+  const delays=[];let fail=false,fixture;
+  globalThis.setTimeout=(cb,d)=>{delays.push(d);return delays.length;};
+  globalThis.clearTimeout=()=>{};document.hidden=false;
+  try{
+    fixture=controllerFixture({
+      job:sampleJob({status:'running',stage:'rechecking',revision_round:2,progress:71.8,pending_review_items:3}),
+      api:()=>{if(fail)throw Error('请求超时');return sampleJob({status:'running',stage:'rechecking',revision_round:2,progress:71.8,pending_review_items:3});},
+    });
+    await fixture.controller.refresh();
+    fail=true;
+    await fixture.controller.refresh();
+    await fixture.controller.refresh();
+    await fixture.controller.refresh();
+    const html=fixture.controller.render();
+    assert.match(html,/word-authoring-poll-notice/);
+    assert.match(html,/计划完成度 71\.8%/);
+    assert.match(html,/第 2 轮复核 · 3 项待处理/);
+    assert.match(html,/已保留上次有效进度/);
+    assert.deepEqual(delays,[2000,2000,4000,8000]);
+    fail=false;
+    await fixture.controller.refresh();
+    assert.equal(delays.at(-1),2000);
+    assert.doesNotMatch(fixture.controller.render(),/word-authoring-poll-notice/);
+  }finally{fixture?.controller.stop();globalThis.setTimeout=originalSet;globalThis.clearTimeout=originalClear;document.hidden=hidden;}
+});
+
+test('stage 3 rechecking keeps completed stages done and shows round and pending count',()=>{
+  const job=sampleJob({status:'running',stage:'rechecking',revision_round:2,review:{issues:[{message:'公式缺符号'},{message:'图表无图例'}]}});
+  const stages=wordAuthoringStages(job);
+  assert.deepEqual(stages.map(s=>s.status),['done','done','active']);
+  assert.equal(stages[2].detail,'第 2 轮复核 · 2 项待处理');
+  const html=renderWordAuthoring(job,{esc});
+  assert.match(html,/第 2 轮复核 · 2 项待处理/);
+});
+
+test('worker lease expiry unconfirmed interruption surfaces no-auto-replay guidance',()=>{
+  const html=renderWordAuthoring(sampleJob({status:'interrupted',stage:'revising',execution_unconfirmed:true,error_message:'执行器已中断，成果与检查点已保留；可手动继续。'}),{esc});
+  assert.match(html,/执行器租约已超时且旧进程状态未确认/);
+  assert.match(html,/不会自动重放付费请求/);
+});
+
+test('409 active job conflict reconnects to the existing running job without duplicating',async()=>{
+  const existing=sampleJob({job_id:'job-existing',status:'running',stage:'reviewing',progress:48.0});
+  const fixture=controllerFixture({
+    job:null,
+    api:(path,options)=>{
+      if(path.endsWith('/capabilities'))return {ready:true};
+      if(path==='/word-authoring/jobs'&&options?.method==='POST')throw Object.assign(new Error('已有制作任务运行中'),{status:409,code:'WORD_JOB_ACTIVE'});
+      if(path==='/source-documents/source-1/word-authoring')return {job:existing};
+      return existing;
+    },
+  });
+  await fixture.controller.start();
+  assert.equal(fixture.state.wordAuthoringJob.job_id,'job-existing');
+  assert.equal(fixture.state.wordAuthoringActive,true);
+  fixture.controller.stop();
 });

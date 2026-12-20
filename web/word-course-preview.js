@@ -71,7 +71,10 @@ export function mountWordCoursePreview(root,preview){
   const explanations=new Map(sections.filter(section=>typeof anchors[section.id]==='string'&&anchors[section.id]).map(section=>[anchors[section.id],section]));
   const metadata=[...explanations].map(([anchor,section])=>({anchor,title:section.title}));
   let unmount=()=>{},unmountModal=()=>{},pendingAnchor=null,openAnchor=null,previousFocus=null,restoreFrameFocus=false,disposed=false;
-  const sendMetadata=()=>frame.contentWindow?.postMessage({type:'jinke-word-course-explanations',sections:metadata},'*');
+  const sendMetadata=()=>{
+    frame.contentWindow?.postMessage({type:'jinke-word-course-explanations',sections:metadata},'*');
+    frame.contentWindow?.postMessage({type:'jinke-word-course-reading-sections',sections:[...new Set(Object.values(anchors).filter(value=>typeof value==='string'&&value.length>0))]},'*');
+  };
   const jump=id=>{
     const anchor=anchors[id];
     if(typeof anchor!=='string'||!anchor)return;

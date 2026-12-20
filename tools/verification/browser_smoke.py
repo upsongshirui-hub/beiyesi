@@ -56,10 +56,10 @@ const courses=['first','second'].map((id,ci)=>({id,title:'示例课程',version:
   sections:Array.from({length:ci?13:51},(_,i)=>({id:'s'+i,title:'主题 '+String(i+1).padStart(2,'0')+' · 风险分析与比较实验'}))}));
 const sections=courses.flatMap(course=>course.sections.map((section,i)=>({course_id:course.id,course_title:course.title,
   section_id:section.id,title:section.title,completed:i%5===0?10:2,total:10,percent:i%5===0?100:20})));
-window.fixtureData={courses:[courses[0]],sections:sections.filter(s=>s.course_id==='first'),checked_at:'2026-01-01T08:00:00Z',
+window.fixtureData={courses:[courses[0]],sections:sections.filter(s=>s.course_id==='first'),checked_at:new Date().toISOString(),
  summary:{members:10,active_learners:10,finished_learners:0,content_completion_rate:37,completed_sections:188,total_sections:510},
  items:[{member_id:'synthetic-student',display_name:'示例同学',student_number:'示例账号',completed:4,total:51,percent:8,
- updated_at:'2026-01-01T08:00:00Z',current_section:'先修知识',current_course:'示例课程',courses:[]}]};
+ updated_at:'2026-01-01T08:00:00Z',first_record_at:new Date().toISOString(),current_section:'先修知识',current_course:'示例课程',courses:[{course_id:'first',completed:4}]}]};
 window.apiCalls=[];window.scheduled=[];
 const view=createLearningAnalytics({content:document.querySelector('#page-content'),
  api:async path=>{window.apiCalls.push(path);return structuredClone(window.fixtureData);},
@@ -105,11 +105,12 @@ draw();window.fixtureReady=true;
 PREVIEW_SCRIPT = r"""
 import {renderWordCoursePreview,mountWordCoursePreview} from '/portal-assets/word-course-preview.js';
 import {mountWordCourseReader} from '/portal-assets/word-course-reader.js';
-window.readerMessages=[];
+window.readerMessages=[];window.positionMessages=[];
 window.addEventListener('message',event=>{if(event.data?.source==='jinke-lesson-reader')window.readerMessages.push(event.data);});
 const preview={sourceDocumentId:'synthetic-source',chapterTitle:'示例完整网页',
- wordSite:{url:'/api/v1/word-course-assets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/site/index.html',sectionAnchors:{heading:'sec-1'}},
- blocks:[{block_id:'heading',block_type:'heading',content:'8.1 示例小节'}],
+ wordSite:{url:'/api/v1/word-course-assets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/site/index.html',sectionAnchors:{heading:'sec-1',second:'sec-2',map:'sec-map'}},
+ blocks:[{block_id:'heading',block_type:'heading',content:'8.1 示例小节'},{block_id:'second',block_type:'heading',content:'8.2 第二个索引章节'}],
+ onPosition:id=>window.positionMessages.push(id),
  narrations:[{section_block_id:'heading',section_title:'8.1 示例小节',status:'ready',scenes:[{
  id:'scene-1',title:'示例讲解',layout:'statement',elements:[{id:'statement',kind:'text',text:'这是隔离验收中的示例讲解。'}],sentences:[]}]}]};
 const root=document.querySelector('#page-content');root.innerHTML='<div id="preview-root">'+renderWordCoursePreview(preview)+'</div>';
@@ -140,8 +141,9 @@ def prepare(root: Path, feature: str, base: str) -> None:
 <link rel="stylesheet" href="assets/site.css"><script src="/preview-runtime.js"></script></head>
 <body><nav><a href="#sec-1">8.1 示例小节</a></nav><main><section id="sec-1"><h2>8.1 示例小节</h2>
 <p>这是一段可朗读的示例正文，用于验证原网页中的自然语言提取。</p>
-<p>此段说明个体风险与系统性风险的区别。</p></section>
-<div class="lab"><button id="run-worker">运行本地实验</button><output id="worker-result"></output></div></main>
+<p>此段说明个体风险与系统性风险的区别。</p><div><h3 id="nested-detail">未编入章节索引的内部标题</h3></div></section>
+<section id="sec-map" style="margin-top:900px;padding-top:260px"><h2>目录定位与标题有偏移</h2></section>
+<section id="sec-2" style="margin-top:900px"><h2>8.2 第二个索引章节</h2></section><div class="lab"><button id="run-worker">运行本地实验</button><output id="worker-result"></output></div></main>
 <script>document.querySelector('#run-worker').onclick=()=>{const worker=new Worker('assets/worker.js');worker.onmessage=event=>{document.querySelector('#worker-result').textContent='Worker 结果：'+event.data;worker.terminate();};worker.postMessage(36);};</script></body></html>""")
         write(root, prefix.lstrip("/") + "site/assets/site.css", "body{font:16px/1.8 sans-serif;padding:24px;color:#243c34}h2{color:#37715d}")
         write(root, prefix.lstrip("/") + "site/assets/worker.js", "onmessage=event=>postMessage(event.data*2);")
@@ -162,6 +164,16 @@ def analytics_checks(page, destination: Path, report: dict) -> None:
     assert panel.locator(".analytics-dist-row strong").first.inner_text().startswith("主题 13")
     assert page.evaluate("apiCalls.length") == calls
     assert page.locator("#analytics-completion").inner_text() == baseline
+    trend=page.locator("#analytics-chart-first-record [role=img]")
+    assert "不是每日活跃人数" in trend.get_attribute("aria-label")
+    assert trend.locator("circle").count() == 7
+    page.locator("#analytics-trend-card").screenshot(path=str(destination / "analytics-first-record-trend.png"))
+    page.locator('[data-reading-state="idle"]').click()
+    assert page.locator('#student-rows [data-analytics-student]').count() == 0
+    page.locator('[data-reading-state="idle"]').click()
+    assert page.locator('#student-rows [data-analytics-student]').count() == 1
+    page.locator('.analytics-charts').screenshot(path=str(destination / 'analytics-charts.png'))
+    check(report, "The 7-day trend charts first saved course records, explicitly not daily activity")
     check(report, "Pagination displays 12 items and does not change API scope or aggregate completion")
     page.locator("#analytics-dist-search").fill("主题")
     page.locator("#analytics-dist-filter").select_option("low")
@@ -197,6 +209,9 @@ def analytics_checks(page, destination: Path, report: dict) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
     assert panel.evaluate("""e=>{const r=e.getBoundingClientRect();return [...e.querySelectorAll('input,select,button,.analytics-dist-row')].every(n=>{const b=n.getBoundingClientRect();return b.width===0||(b.left>=r.left-.1&&b.right<=r.right+.1);});}""")
     panel.screenshot(path=str(destination / "analytics-mobile.png"))
+    charts = page.locator('.analytics-charts')
+    assert charts.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    charts.screenshot(path=str(destination / 'analytics-charts-mobile.png'))
     check(report, "Narrow-screen controls and distribution rows stay within the panel")
 
 
@@ -232,9 +247,18 @@ def authoring_checks(page, destination: Path, report: dict) -> None:
 
 def preview_checks(page, destination: Path, report: dict) -> None:
     frame_locator = page.frame_locator("[data-word-course-frame]")
-    frame_locator.locator("h2").wait_for()
+    frame_locator.locator("#sec-1 h2").wait_for()
     assert page.locator("[data-word-course-frame]").get_attribute("sandbox") == "allow-scripts allow-downloads"
-    assert frame_locator.locator("h2").evaluate("e=>getComputedStyle(e).color") == "rgb(55, 113, 93)"
+    assert frame_locator.locator("#sec-1 h2").evaluate("e=>getComputedStyle(e).color") == "rgb(55, 113, 93)"
+    page.wait_for_function("positionMessages.at(-1)==='heading'")
+    frame_locator.locator("#sec-map").evaluate("e=>e.scrollIntoView({block:'start'})")
+    page.wait_for_function("positionMessages.at(-1)==='map'")
+    frame_locator.locator("#sec-2").evaluate("e=>e.scrollIntoView({block:'start'})")
+    page.wait_for_function("positionMessages.at(-1)==='second'")
+    frame_locator.locator("#nested-detail").evaluate("e=>e.scrollIntoView({block:'start'})")
+    page.wait_for_function("positionMessages.at(-1)==='heading'")
+    assert page.evaluate("positionMessages.slice(-3)") == ['map', 'second', 'heading']
+    check(report, "Unindexed nested headings retain their nearest valid section anchor")
     frame_locator.get_by_role("button", name="运行本地实验", exact=True).click()
     frame_locator.locator("#worker-result").filter(has_text="Worker 结果：72").wait_for()
     check(report, "Scoped opaque iframe loads relative CSS and its local classic Worker executes through the trusted adapter")
@@ -252,6 +276,7 @@ def preview_checks(page, destination: Path, report: dict) -> None:
     page.evaluate("window.postMessage({type:'read-request',requestId:'isolated-smoke'},location.origin)")
     page.wait_for_function("readerMessages.some(m=>m.type==='read-blocks'&&m.blocks?.some(b=>b.paragraphs.some(p=>p.text.includes('可朗读的示例正文'))))")
     check(report, "Existing reader relay extracts readable prose from the opaque generated page")
+    page.wait_for_function("getComputedStyle(document.querySelector('[data-word-course-frame]')).filter==='none'")
     page.locator("#preview-root").screenshot(path=str(destination / "preview-ready.png"))
     report["limitations"].append("The generated lesson and explanation are synthetic. This verifies shared preview/reader adapters, not real Pyodide, TTS, media playback or authenticated student UI.")
 

@@ -1,3 +1,5 @@
+import { usePracticeDelivery } from "@/xueyuan/dati";
+import { useProgressDelivery } from "../shuju/tongbu";
 import { Button } from "@/gongxiang/jichu/anniu";
 import { Avatar } from "@/gongxiang/geren/touxiang";
 import { Logo } from "@/gongxiang/jichu/pinpai";
@@ -11,6 +13,8 @@ import { toast } from "sonner";
 import { TutorProvider } from "@/zhujiao/peizhi";
 export default function StudentShell() {
   const { user } = useSession();
+  const memoryOnly = useProgressDelivery();
+  usePracticeDelivery();
   const location = useLocation();
   const qc = useQueryClient();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -25,6 +29,7 @@ export default function StudentShell() {
   useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
   async function logout() {
     if (loggingOut) return;
+    if (memoryOnly && !window.confirm("有阅读记录尚未上传，浏览器也无法备份。退出后这部分记录可能丢失。仍要退出吗？")) return;
     setLoggingOut(true);
     try {
       await post("/auth/logout");
@@ -48,6 +53,7 @@ export default function StudentShell() {
           {[
             ["/", "学习首页"],
             ["/wode", "我的课程"],
+            ["/fuxi", "复习中心"],
             ["/guangchang", "公开课程"],
             ["/zuopin", "我的作品"],
             ["/xueyuan/xuezhe", "与大师对话"],

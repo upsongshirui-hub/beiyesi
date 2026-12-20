@@ -1,3 +1,4 @@
+import { TutorDock } from "./fudong";
 import { Button } from "@/gongxiang/jichu/anniu";
 import { Textarea } from "@/gongxiang/jichu/duohang_shuru";
 import { useTextDraft } from "@/gongxiang/jichu/caogao";
@@ -251,11 +252,9 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
   if (!host.open) return (
     <>
       {selectionAsk}
-      <button type="button" className="zhujiao-huanqi aiz-huanqi" id="ketang-zhujiao-rukou" aria-expanded={false}
-        aria-label="展开贝叶斯助教对话" onClick={() => { host.onOpen(); }}>
-        <span>{speech.speaking ? "正在讲解，点我查看" : busy ? "正在整理回答…" : mood === "celebrating" ? "本节阅读已记录" : "有问题？问贝叶斯助教"}</span>
-        <VirtualTeacher mood={mood} action={action} size="large" character={character} bubble={speech.speaking && prefs.subtitles ? speech.subtitle : undefined} />
-      </button>
+      <TutorDock onOpen={host.onOpen} hint={speech.speaking ? "正在讲解，点我查看" : busy ? "正在整理回答…" : mood === "celebrating" ? "本节阅读已记录" : "问贝叶斯助教"}>
+        <VirtualTeacher mood={mood} action={action} size="medium" character={character} bubble={speech.speaking && prefs.subtitles ? speech.subtitle : undefined} />
+      </TutorDock>
     </>
   );
 
@@ -286,7 +285,7 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
             <div className="aiz-gongju">
               <Button variant="ghost" size="icon-sm" aria-label="助教设置" aria-pressed={settings} onClick={() => setSettings(!settings)}><Settings2 /></Button>
               <Button variant="ghost" size="icon-sm" aria-label={width.wide ? "恢复标准宽度" : "加宽对话"} aria-pressed={width.wide} onClick={width.toggle}><MoveHorizontal /></Button>
-              <Button variant="ghost" size="icon-sm" aria-label="收起对话" title="收起，老师回到右下角" onClick={host.onClose}><Minus /></Button>
+              <Button variant="ghost" size="icon-sm" aria-label="收起对话" title="收起对话，恢复悬浮助教" onClick={host.onClose}><Minus /></Button>
             </div>
           </div>
         </div>

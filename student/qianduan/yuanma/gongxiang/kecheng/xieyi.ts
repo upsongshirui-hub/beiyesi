@@ -79,3 +79,49 @@ export type Lesson = {
     wordSite?: WordSite;
   };
 };
+
+/**
+ * 服务端判分自测：学生课程内容 `interactive.resources[].questions[]` 上附带的只读标识。
+ * 只用于标识题目，不携带答案或解析；`server_graded === true` 才允许向宿主提交。
+ */
+export type AssessmentQuestionMarker = {
+  assessment_question_id: string;
+  assessment_section_id: string;
+  knowledge_point: string;
+  server_graded: true;
+};
+
+/** 学生端课程播放器的已答回显；由 GET .../assessments/me 的 items 映射得到。 */
+export type AssessmentEcho = {
+  selectedIndex: number;
+  isCorrect: boolean;
+  explanation: string;
+  attemptCount: number;
+};
+
+export type AssessmentState = Record<string, AssessmentEcho>;
+
+export type AssessmentMeItem = {
+  question_id: string;
+  section_id: string;
+  knowledge_point: string;
+  first_is_correct: boolean;
+  latest_selected_index: number;
+  latest_is_correct: boolean;
+  attempt_count: number;
+  explanation: string;
+};
+
+export type AssessmentMeResponse = { version: string; items: AssessmentMeItem[] };
+
+/** POST .../assessments/submissions 的判分结果（服务端 snake_case 字段）。 */
+export type AssessmentSubmissionResult = {
+  question_id: string;
+  section_id: string;
+  knowledge_point: string;
+  attempt_no: number;
+  selected_index: number;
+  is_correct: boolean;
+  explanation: string;
+  submitted_at: string;
+};

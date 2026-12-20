@@ -6,7 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
-from . import (audit_pack, skill_api, auth, classes, roster, phone_auth, qmd, lesson_export, lesson_review, model_config,
+from . import (audit_pack, skill_api, auth, assessments, classes, roster, phone_auth, qmd, lesson_export, lesson_review, model_config,
                generation_capabilities, courses, course_publication, narration, narration_auto, usage, site_feedback, student_works, work_social)
 from .config import Settings
 from .core import AppError
@@ -190,6 +190,7 @@ def create_app(settings: Settings | None = None):
     app.include_router(roster.router, prefix="/api/v1")
     app.include_router(classes.router, prefix="/api/v1")
     app.include_router(courses.router, prefix="/api/v1")
+    app.include_router(assessments.router, prefix="/api/v1")
     app.include_router(academy_router, prefix="/api/v1")
     app.include_router(academy_admin_router, prefix="/api/v1")
     app.include_router(academy_class_router, prefix="/api/v1")

@@ -1,3 +1,4 @@
+import { useDelivery } from "../shuju/tongbu";
 import { formatMinuteTime } from "@/gongxiang/jichu/shijian";
 import { Button } from "@/gongxiang/jichu/anniu";
 import { Badge } from "@/gongxiang/jichu/biaoqian";
@@ -21,9 +22,11 @@ import {
   LockKeyhole,
   Play,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 export default function Overview() {
-  const { content, progress, path, link, scene } = useLesson();
+  const origin = useLocation().state?.catalog;
+  const { content, progress, path, link, scene, id } = useLesson();
+  const delivery = useDelivery({course:id, scene, version:content.data?.version || ""});
   if (content.isPending) return <Loading />;
   if (content.error)
     return (
@@ -32,7 +35,7 @@ export default function Overview() {
   const { course, sections, version } = content.data;
   return (
     <div className="ye-rongqi">
-      <Link className="fanhu-lianjie" to="/wode">
+      <Link className="fanhu-lianjie" to={typeof origin === "string" && /^\/(wode|guangchang)(\?|$)/.test(origin) ? origin : scene === "gongkai" ? "/guangchang" : "/wode"}>
         <ArrowLeft size={16} />
         返回课程列表
       </Link>
@@ -62,19 +65,26 @@ export default function Overview() {
                 : "已发布"}
             </span>
           </div>
+          {progress.error && <ErrorView error={progress.error} retry={() => void progress.refetch()} />}
+          {delivery.count > 0 && <p role="status" className="gailan-resume">{delivery.status} · {delivery.count} 条待同步，页面显示已同步进度。{delivery.error}
+            {!delivery.conflict && <Button size="sm" variant="ghost" onClick={delivery.retry}>重试保存</Button>}
+          </p>}
+          {progress.data?.resume && <p className="gailan-resume">上次读到 · {sections.find(s => s.blocks.some(b => b.id === progress.data?.resume))?.title || "本章"}</p>}
+          <div className="gailan-actions">
           <Button asChild size="lg">
-            <Link to={link("ketang")}>
+            <Link state={{ catalog: origin }} to={link("ketang")}>
               {learningState(progress.data) === "completed" ? "回顾课件" : learningState(progress.data) === "learning" ? "继续学习" : "开始这堂课"}
               <ArrowRight data-icon="inline-end" />
             </Link>
           </Button>
           <Button asChild variant="outline"><Link to={link("tupu")}>课程知识图谱</Link></Button>
+          </div>
         </div>
         <CourseArt kind={course.cover} />
       </section>
       <div className="gailan-buju">
         <div>
-          <section className="gailan-mubiao">
+          {!!course.goals.length && <section className="gailan-mubiao">
             <h2>学完这一章，你将能够</h2>
             {course.goals.map((g, i) => (
               <div key={g}>
@@ -83,7 +93,7 @@ export default function Overview() {
                 <Check size={16} />
               </div>
             ))}
-          </section>
+          </section>}
           <section>
             <div className="qukuai-tou">
               <h2>这一堂课的旅程</h2>
@@ -91,11 +101,11 @@ export default function Overview() {
             </div>
             <div className="gailan-mulu">
               {sections.map((s) => (
-                <Link key={s.id} to={link("ketang", "#" + s.blocks[0].id)}>
+                <Link key={s.id} state={{ catalog: origin }} to={link("ketang", "#" + s.blocks[0].id)}>
                   <span className="mulu-xuhao">{s.number}</span>
                   <div>
                     <strong>{s.title}</strong>
-                    <small>{s.summary}</small>
+                    {s.summary && s.summary !== s.title && <small>{s.summary}</small>}
                   </div>
                   <span className="fuzhu">{s.minutes} 分钟</span>
                   <StatusCheck

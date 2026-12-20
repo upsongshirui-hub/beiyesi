@@ -913,9 +913,15 @@ def source_narration_audio(source_id: str, digest: str, request: Request, actor=
 @router.get("/courses/{course_id}/narration-audio/{digest}")
 def published_narration_audio(course_id: str, digest: str, scene: str, request: Request,
                               version: str | None = None, db=Depends(get_db),
-                              actor=Depends(require_roles("student"))):
-    """学生点播：音频必须在该发布版本的讲解清单里。"""
-    course = authorized_course(db, actor, course_id, scene, version)
+                              actor=Depends(require_roles("student", "teacher"))):
+    """Serve version-confirmed narration to students and its owner-teacher preview."""
+    if actor.role == "teacher":
+        if scene != "teacher-preview":
+            raise AppError(404, "COURSE_UNAVAILABLE", "课程音频不可用。")
+        from .word_course_access import _teacher_release
+        course = _teacher_release(db, actor, course_id, version)
+    else:
+        course = authorized_course(db, actor, course_id, scene, version)
     allowed = {sentence.get("audio_hash")
                for narration in (course.lesson_json.get("interactive") or {}).get("narrations", [])
                for scene_item in narration.get("scenes", [])

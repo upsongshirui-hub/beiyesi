@@ -65,6 +65,10 @@ def test_student_writes_are_immediately_visible_to_teacher(classroom_reading):
     assert row['resume'] == student_progress['resume'] == 'block4'
     assert row['updated_at'] == student_progress['updated']
     assert row['current_section'] == '小节 4'
+    first_record_at = row['first_record_at']
+    assert first_record_at
+    read(f, 5)
+    assert ok(f['instructor'].get(endpoint(f)))['items'][0]['first_record_at'] == first_record_at
     assert [item['completed'] for item in result['sections']] == [0, 0, 1, 1, 0]
     assert [item['completed'] for item in row['courses'][0]['sections']] == [False, False, True, True, False]
     for section in (1, 2, 5):
@@ -119,6 +123,10 @@ def test_section_filter_and_roster_denominators(classroom_reading):
     assert section['sections'][0]['completed'] == 1
     unstarted = ok(f['instructor'].get(endpoint(f) + '?course_id=linear&section_id=section3'))
     assert unstarted['summary']['active_learners'] == 0
+    # A saved resume in another section is not evidence of activity in this one.
+    assert unstarted['items'][0]['current_section'] == ''
+    assert unstarted['items'][0]['updated_at'] == ''
+    assert unstarted['items'][0]['first_record_at'] == ''
     with f['app'].state.session_factory() as db:
         membership = db.scalar(select(ClassroomMember).where(ClassroomMember.member_id == second_id))
         membership.status = 'removed'

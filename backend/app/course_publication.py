@@ -11,13 +11,14 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from .core import AppError, audit, begin_idempotency, finish_idempotency, get_db, require_roles
 from .content_review import review_lesson
 from .course_schema import PublishedLesson
 from .lesson_context import prerequisite_blocks
-from .models import Classroom, ClassroomMember, PublishedCourse, PublishedRelease, TenantMember, utcnow
+from .models import (Classroom, ClassroomMember, PublishedAssessmentItem, PublishedCourse,
+                     PublishedRelease, TenantMember, utcnow)
 from .qmd import QmdDocument, _math_expression, _resource_text, _settings_store
 
 
@@ -188,6 +189,188 @@ def _question_text(question: dict[str, Any]) -> str:
         if rendered:
             text += "\n" + "\n".join(rendered)
     return text[:30000]
+
+
+ASSESSMENT_ANSWER_FIELDS = ("correct_index", "answer_index", "answer", "correct_answer")
+ASSESSMENT_QUESTION_TYPES = {"quiz", "assessment"}
+
+
+def _resource_questions(resource: dict[str, Any]) -> list[Any]:
+    questions = resource.get("questions")
+    if not isinstance(questions, list):
+        config = resource.get("config")
+        questions = config.get("questions") if isinstance(config, dict) else []
+    return questions if isinstance(questions, list) else []
+
+
+def _assessment_options(question: dict[str, Any]) -> list[str] | None:
+    raw = question.get("options")
+    if not isinstance(raw, list) or len(raw) < 2:
+        return None
+    options = []
+    for option in raw:
+        value = option.get("text", "") if isinstance(option, dict) else option
+        text = str(value or "").strip()
+        if not text:
+            return None
+        options.append(text)
+    return options
+
+
+def _normalized_correct_index(question: dict[str, Any], options: list[str]) -> int | None:
+    """Resolve only unambiguous single-choice answers; otherwise do not grade."""
+
+    for key in ASSESSMENT_ANSWER_FIELDS:
+        value = question.get(key)
+        if value is None:
+            continue
+        count = len(options)
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, int):
+            return value if 0 <= value < count else None
+        if not isinstance(value, str):
+            return None
+        value = value.strip()
+        if len(value) == 1 and "A" <= value <= "Z":
+            index = ord(value) - 65
+            return index if index < count else None
+        if value.isdigit():
+            index = int(value)
+            return index if index < count else None
+        if value:
+            matches = [index for index, option in enumerate(options) if option == value]
+            if len(matches) == 1:
+                return matches[0]
+        return None
+    return None
+
+
+def _assessment_question_id(resource: dict[str, Any], resource_index: int,
+                            question_index: int, question: dict[str, Any],
+                            used: set[str]) -> str:
+    explicit = question.get("id")
+    if isinstance(explicit, str) and re.fullmatch(r"[\w.-]{1,120}", explicit) and explicit not in used:
+        return explicit
+    base = f"q-{resource.get('id') or resource_index}-{question_index + 1}"
+    base = re.sub(r"[^\w.-]+", "-", base).strip(".-")[:120] or f"q-{resource_index + 1}-{question_index + 1}"
+    candidate, suffix = base, 2
+    while candidate in used:
+        tail = f"-{suffix}"
+        candidate = base[:120 - len(tail)] + tail
+        suffix += 1
+    return candidate
+
+
+def _assessment_knowledge_point(question: dict[str, Any], section: dict[str, Any],
+                                 lesson: dict[str, Any]) -> tuple[str, str]:
+    for key in ("knowledge_point", "topic", "tag"):
+        raw = question.get(key)
+        if isinstance(raw, list):
+            raw = "、".join(str(item).strip() for item in raw if str(item).strip())
+        text = str(raw or "").strip()
+        if text:
+            return text[:200], "question"
+    section_title = str(section.get("title") or "").strip()
+    if section_title:
+        return section_title[:200], "section"
+    return str((lesson.get("course") or {}).get("title") or "").strip()[:200], "course"
+
+
+def _assessment_resource_section(resource: dict[str, Any], sections: list[dict[str, Any]],
+                                 interactive: dict[str, Any]) -> dict[str, Any]:
+    """Resolve an authored section reference without trusting student input."""
+
+    by_id = {str(section.get("id")): section for section in sections if section.get("id")}
+    for key in ("section_id", "block_id"):
+        value = resource.get(key)
+        if isinstance(value, str) and value in by_id:
+            return by_id[value]
+    refs: list[str] = []
+    candidates = [resource.get("source_block_id"), resource.get("block_id")]
+    if isinstance(resource.get("source_block_ids"), list):
+        candidates.extend(resource["source_block_ids"])
+    for candidate in candidates:
+        if isinstance(candidate, str) and candidate:
+            refs.append(candidate)
+    design = resource.get("design")
+    if isinstance(design, dict):
+        for candidate in design.get("source_block_ids", []) if isinstance(design.get("source_block_ids"), list) else []:
+            if isinstance(candidate, str) and candidate:
+                refs.append(candidate)
+        if isinstance(design.get("source_block_id"), str) and design["source_block_id"]:
+            refs.append(design["source_block_id"])
+    block_section = {}
+    for section in sections:
+        section_id = str(section.get("id"))
+        for block in section.get("blocks") or []:
+            if isinstance(block, dict) and block.get("id"):
+                block_section.setdefault(str(block["id"]), section_id)
+    for ref in refs:
+        if ref in block_section:
+            return by_id[block_section[ref]]
+    anchors = interactive.get("sectionAnchors") if isinstance(interactive.get("sectionAnchors"), dict) else {}
+    for section in sections:
+        if anchors.get(str(section.get("id"))) in refs:
+            return section
+    raw_blocks = interactive.get("blocks") if isinstance(interactive.get("blocks"), list) else []
+    order = {str(block.get("block_id")): index for index, block in enumerate(raw_blocks)
+             if isinstance(block, dict) and block.get("block_id")}
+    positions = [order[ref] for ref in refs if ref in order]
+    if positions:
+        position = min(positions)
+        selected = sections[0] if sections else {}
+        for section in sections:
+            anchor = anchors.get(str(section.get("id")))
+            if anchor in order and order[anchor] <= position:
+                selected = section
+        return selected
+    return sections[0] if sections else {}
+
+
+def _extract_assessment_items(db, actor: Any, lesson: dict[str, Any]) -> None:
+    """Persist normalized question-bank rows in the publication transaction."""
+
+    tenant_id = actor.tenant_id
+    course_id = lesson["course"]["id"]
+    version = lesson["version"]
+    db.execute(delete(PublishedAssessmentItem).where(
+        PublishedAssessmentItem.tenant_id == tenant_id,
+        PublishedAssessmentItem.course_id == course_id,
+        PublishedAssessmentItem.version == version,
+    ))
+    sections = [section for section in lesson.get("sections") or [] if isinstance(section, dict) and section.get("id")]
+    if not sections:
+        return
+    interactive = lesson.get("interactive") if isinstance(lesson.get("interactive"), dict) else {}
+    resources = interactive.get("resources") if isinstance(interactive.get("resources"), list) else []
+    used: set[str] = set()
+    for resource_index, resource in enumerate(resources):
+        if not isinstance(resource, dict) or resource.get("type") not in ASSESSMENT_QUESTION_TYPES:
+            continue
+        section = _assessment_resource_section(resource, sections, interactive)
+        for question_index, question in enumerate(_resource_questions(resource)):
+            if not isinstance(question, dict):
+                continue
+            options = _assessment_options(question)
+            if options is None:
+                continue
+            correct_index = _normalized_correct_index(question, options)
+            if correct_index is None:
+                continue
+            question_id = _assessment_question_id(resource, resource_index, question_index, question, used)
+            used.add(question_id)
+            knowledge_point, source = _assessment_knowledge_point(question, section, lesson)
+            stem = str(question.get("question") or question.get("text") or "").strip()[:400]
+            explanation = str(question.get("explanation") or question.get("analysis") or "").strip()
+            db.add(PublishedAssessmentItem(
+                tenant_id=tenant_id, course_id=course_id, version=version,
+                question_id=question_id, section_id=str(section["id"]),
+                resource_index=resource_index, question_index=question_index,
+                knowledge_point=knowledge_point, knowledge_point_source=source,
+                question_type="single_choice", stem_summary=stem,
+                options_json=options, correct_index=correct_index, explanation=explanation,
+            ))
 
 
 def _resource_order(resource: dict[str, Any], positions: dict[str, int], fallback: int) -> tuple[int, int]:
@@ -508,6 +691,7 @@ def _import_lesson(db, actor, document, *, evidence: dict[str, Any] | None = Non
     course.version, course.lesson_json = lesson["version"], lesson
     course.status, course.updated_at = "published", utcnow()
     db.flush()
+    _extract_assessment_items(db, actor, lesson)
     _archive_release(db, actor, lesson, evidence or {}, restored_from)
     return course
 

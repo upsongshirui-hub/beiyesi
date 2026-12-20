@@ -7,6 +7,8 @@ const SUBJECTS = {
 };
 const TABS = [['pending', '待审核'], ['approved', '已展出'], ['returned', '已退回修改'], ['hidden', '已撤下']];
 const STATUS = {pending: '待审核', approved: '已展出', returned: '已退回修改', hidden: '已撤下'};
+// Expanding Tab 的色调与图标：待审 coral / 已展出 celadon / 退回 apricot / 撤下 lavender。
+const TAB_META = {pending: ['coral', 'clock'], approved: ['celadon', 'check'], returned: ['apricot', 'edit'], hidden: ['lavender', 'shield']};
 
 export function createWorkReview({api, content, notify, icon, esc, pageHead, empty, classrooms, onCount}) {
   const state = {status: 'pending', classroom: '', items: [], counts: {}, selected: '', busy: false, error: ''};
@@ -85,16 +87,57 @@ export function createWorkReview({api, content, notify, icon, esc, pageHead, emp
     </section>`;
   }
 
-  function render() {
-    if (!alive) return;
-    const rooms = classrooms();
-    content.innerHTML = pageHead('STUDENT WORKS', '作品审核', '学生在学生端提交的作品先到这里。通过后，作品和你的点评会公开在官网「作业展示」；退回时学生会看到你的修改意见。') +
-      `<div class="wr-toolbar"><div class="wr-tabs" role="tablist" aria-label="作品状态">${TABS.map(([key, label]) => `<button type="button" role="tab" data-status="${key}" aria-selected="${key === state.status}">${label}<b>${state.counts[key] || 0}</b></button>`).join('')}</div>
-        <select id="wr-class" aria-label="按班级筛选"><option value="">全部班级</option>${rooms.map(c => `<option value="${esc(c.id)}"${c.id === state.classroom ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>` +
-      (state.error ? `<div class="notice error" role="alert">${esc(state.error)} <button type="button" class="btn small" data-wr-retry>重试</button></div>` : '') +
+  function tabsHtml() {
+    return TABS.map(([key, label]) => {
+      const on = key === state.status, [tone, symbol] = TAB_META[key];
+      const tabIcon = icon(symbol).replace('class="icon"', 'class="tg-exp-icon"');
+      return `<button type="button" role="tab" class="tg-exp-tab${on ? ' active' : ''}" data-status="${key}" data-tone="${tone}" aria-selected="${on}" aria-label="${label}" title="${label}">${tabIcon}<span class="tg-exp-label"><span><span class="tg-exp-text">${label}</span></span></span><span class="tg-exp-count">${state.counts[key] || 0}</span></button>`;
+    }).join('');
+  }
+
+  function panelHtml() {
+    return (state.error ? `<div class="notice error" role="alert">${esc(state.error)} <button type="button" class="btn small" data-wr-retry>重试</button></div>` : '') +
       `<div class="wr-layout"><section class="panel wr-list" aria-label="作品列表">${state.items.length ? `<ol>${state.items.map(listItem).join('')}</ol>` : `<p class="muted wr-none">${state.status === 'pending' ? '暂时没有待审核的作品。' : '没有这个状态的作品。'}</p>`}</section>${detail(current())}</div>`;
+  }
+
+  // 局部刷新：标签和筛选条不重建，只同步选中态、计数与 #wr-panel 内容。
+  function syncTabs() {
+    content.querySelectorAll('.wr-toolbar [data-status]').forEach(tab => {
+      const key = tab.dataset.status, on = key === state.status;
+      tab.classList.toggle('active', on);
+      tab.setAttribute('aria-selected', String(on));
+      const count = tab.querySelector('.tg-exp-count');
+      if (count) count.textContent = String(state.counts[key] || 0);
+    });
+  }
+
+  function markLoading() {
+    const panel = content.querySelector('#wr-panel');
+    if (!panel) return;
+    panel.innerHTML = '<section class="panel wr-detail"><div class="panel-body" aria-busy="true"><div class="skeleton-line" style="width:32%"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div></section>';
+  }
+
+  function bindBundle() {
     bundlePanel?.dispose();bundlePanel=null;const box=content.querySelector('[data-bundle-panel]'),item=current();
     if(box&&item)bundlePanel=attachBundleReview({box,item,api,esc,notify,refresh:()=>load(),setRevision:rev=>{item.revision=rev}});
+  }
+
+  function render() {
+    if (!alive) return;
+    const shell = content.querySelector('.wr-shell');
+    if (shell) {
+      syncTabs();
+      const panel = shell.querySelector('#wr-panel');
+      if (panel) panel.innerHTML = panelHtml();
+      bindBundle();
+      return;
+    }
+    const rooms = classrooms();
+    content.innerHTML = pageHead('STUDENT WORKS', '作品审核', '学生在学生端提交的作品先到这里。通过后，作品和你的点评会公开在官网「作业展示」；退回时学生会看到你的修改意见。') +
+      `<div class="wr-shell"><div class="wr-toolbar"><div class="tg-expanding-tabs wr-status-tabs" role="tablist" aria-label="作品状态">${tabsHtml()}</div>
+        <select id="wr-class" aria-label="按班级筛选"><option value="">全部班级</option>${rooms.map(c => `<option value="${esc(c.id)}"${c.id === state.classroom ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>` +
+      `<div id="wr-panel">${panelHtml()}</div></div>`;
+    bindBundle();
   }
 
   async function decide(decision, form) {
@@ -121,7 +164,7 @@ export function createWorkReview({api, content, notify, icon, esc, pageHead, emp
     if (!alive) return;
     const tab = event.target.closest('[data-status]'), work = event.target.closest('[data-work]'), retry = event.target.closest('[data-wr-retry]');
     const hide = event.target.closest('[data-decision="hide"]');
-    if (tab) { state.status = tab.dataset.status; state.selected = ''; load(false); }
+    if (tab) { state.status = tab.dataset.status; state.selected = ''; syncTabs(); markLoading(); load(false); }
     else if (work) { state.selected = work.dataset.work; render(); if (matchMedia('(max-width: 900px)').matches) content.querySelector('.wr-detail')?.scrollIntoView({behavior: 'smooth', block: 'start'}); }
     else if (retry) load();
     else if (hide) decide('hide');

@@ -65,6 +65,54 @@ test('missing, corrupt or mismatched job identity never switches to efficient ru
   }
 });
 
+test('database-backed v2 jobs use the requested profile without job.json in every phase', () => {
+  const f = fixture(), workspace = f.workspace(NEW_JOB, null);
+  for (const stage of stages) {
+    const request = {protocol_version: 2, job_id: NEW_JOB, execution_profile: 'efficient-v1',
+      workspace, stage, context: {selected_blocks: ['synthetic 中文']}, timeout_ms: 7200000};
+    const actual = f.run(request);
+    assert.equal(actual.status, 0);
+    assert.equal(actual.output.runtime, 'efficient');
+    assert.deepEqual(actual.output.request, request);
+  }
+});
+
+test('explicit v2 identity does not depend on legacy routing metadata or sidecars', () => {
+  for (const routing of [null, '{malformed', {}, {version: 1, enabled: false, legacy_jobs: []},
+    {version: 1, enabled: true, legacy_jobs: [NEW_JOB]}]) {
+    // An obsolete sidecar must not override the authoritative database request.
+    const f = fixture(routing), workspace = f.workspace(NEW_JOB, {job_id: OLD_JOB});
+    const actual = f.run({protocol_version: 2, job_id: NEW_JOB, execution_profile: 'efficient-v1', workspace, stage: 'reviewing'});
+    assert.equal(actual.status, 0);
+    assert.equal(actual.output.runtime, 'efficient');
+  }
+});
+
+test('partial or invalid explicit runtime identity fails closed instead of running legacy', () => {
+  const f = fixture(), workspace = f.workspace(NEW_JOB, null);
+  const base = {protocol_version: 2, job_id: NEW_JOB, execution_profile: 'efficient-v1', workspace, stage: 'making'};
+  const invalid = [
+    {workspace, stage: 'making', protocol_version: 2},
+    {workspace, stage: 'making', job_id: NEW_JOB},
+    {workspace, stage: 'making', execution_profile: 'efficient-v1'},
+    ...['protocol_version', 'job_id', 'execution_profile'].map(field => {
+      const request = {...base}; delete request[field]; return request;
+    }),
+    {...base, protocol_version: 1}, {...base, protocol_version: '2'}, {...base, protocol_version: null},
+    {...base, job_id: OLD_JOB}, {...base, job_id: '../' + NEW_JOB}, {...base, job_id: null},
+    {...base, execution_profile: 'legacy'}, {...base, execution_profile: 'secret-configuration-must-never-appear'},
+    {...base, execution_profile: null},
+  ];
+  for (const request of invalid) {
+    const actual = f.run(request);
+    assert.equal(actual.status, 2);
+    assert.equal(actual.output.error.code, 'WORD_RUNTIME_REQUEST_INVALID');
+    assert.deepEqual(actual.output.error.diagnostics, []);
+    assert.equal(actual.output.runtime, undefined);
+    assert.doesNotMatch(JSON.stringify(actual.output), /secret|configuration|wa_[a-f0-9]{32}/);
+  }
+});
+
 test('invalid stdin returns a structured error with exit code 2 and no request or configuration disclosure', () => {
   const f = fixture();
   for (const request of ['', '{bad-json-secret-value', 'null', '[]', '{}', {workspace: '../relative', stage: 'making'}, {workspace: f.folder, stage: 'unknown', api_key: 'secret-configuration-must-never-appear'}]) {

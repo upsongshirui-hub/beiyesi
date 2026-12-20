@@ -6,7 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 
 from .core import AppError, begin_idempotency, finish_idempotency, get_db, require_roles
-from .models import Classroom, ClassroomMember, PublishedCourse, ReadingProgress, TenantMember, utcnow
+from .models import (Classroom, ClassroomMember, PublishedAssessmentItem, PublishedCourse,
+                     ReadingProgress, TenantMember, utcnow)
 from .qmd import _settings_store, source_media_response
 
 
@@ -61,14 +62,62 @@ def visible_lesson(db, actor, course):
     lesson["course"]["download"] = False
     published_dt = course.updated_at or course.created_at
     lesson["course"]["publishedAt"] = published_dt.isoformat() if published_dt else ""
+    _redact_assessment_answers(db, actor, course, lesson)
     return lesson
+
+
+ASSESSMENT_SECRET_FIELDS = ("answer", "answer_index", "correct_index", "answer_key",
+                            "correct_answer", "explanation", "analysis")
+
+
+def _redact_assessment_answers(db, actor, course, lesson):
+    """Keep graded answers on the server; enrich only mapped questions for students."""
+
+    items = db.scalars(select(PublishedAssessmentItem).where(
+        PublishedAssessmentItem.tenant_id == actor.tenant_id,
+        PublishedAssessmentItem.course_id == course.course_id,
+        PublishedAssessmentItem.version == course.version,
+    ))
+    by_position = {(item.resource_index, item.question_index): item for item in items}
+    interactive = lesson.get("interactive")
+    if not isinstance(interactive, dict) or not isinstance(interactive.get("resources"), list):
+        return
+    for resource_index, resource in enumerate(interactive["resources"]):
+        if not isinstance(resource, dict) or resource.get("type") not in {"quiz", "assessment"}:
+            continue
+        lists = []
+        questions = resource.get("questions")
+        if isinstance(questions, list):
+            lists.append(questions)
+        config = resource.get("config")
+        if isinstance(config, dict) and isinstance(config.get("questions"), list):
+            lists.append(config["questions"])
+        primary = lists[0] if lists else []
+        for question in (item for bucket in lists for item in bucket if isinstance(item, dict)):
+            for field in ASSESSMENT_SECRET_FIELDS:
+                question.pop(field, None)
+        for question_index, question in enumerate(primary):
+            if not isinstance(question, dict):
+                continue
+            item = by_position.get((resource_index, question_index))
+            if item is not None:
+                question["assessment_question_id"] = item.question_id
+                question["assessment_section_id"] = item.section_id
+                question["knowledge_point"] = item.knowledge_point
+                question["server_graded"] = True
 
 
 @router.get("/courses/{course_id}/media/{asset_path:path}")
 def published_media(course_id: str, asset_path: str, scene: str, request: Request,
                     version: str | None = None, db=Depends(get_db),
-                    actor=Depends(require_roles("student"))):
-    course = authorized_course(db, actor, course_id, scene, version)
+                    actor=Depends(require_roles("student", "teacher"))):
+    if actor.role == "teacher":
+        if scene != "teacher-preview":
+            raise AppError(404, "COURSE_UNAVAILABLE", "课程网页不可用。")
+        from .word_course_access import _teacher_release
+        course = _teacher_release(db, actor, course_id, version)
+    else:
+        course = authorized_course(db, actor, course_id, scene, version)
     source_id = (course.lesson_json.get("interactive") or {}).get("sourceDocumentId")
     # T5.7：平台自己生成的视频/图片也走这条**学生侧**入口（地址里只有 digest）。
     # 刻意复用这条既有路由而不是新加一条：`/courses/{id}/media/{path:path}` 已经存在，
@@ -167,6 +216,11 @@ class ProgressUpdate(BaseModel):
     resume: str | None = Field(default=None, min_length=1, max_length=160)
     completed: str | None = Field(default=None, min_length=1, max_length=160)
 
+    # Optional for compatibility with already-open classrooms. A delayed position
+    # write may only replace the position observed by that reader.
+    expectedResume: str | None = Field(default=None, max_length=160)
+    memberId: str | None = Field(default=None, min_length=1, max_length=64)
+
     @model_validator(mode="after")
     def has_update(self):
         if self.resume is None and self.completed is None:
@@ -189,11 +243,21 @@ def save_progress(course_id: str, scene: str, body: ProgressUpdate, request: Req
     }:
         raise AppError(422, "INVALID_POSITION", "阅读位置不属于当前课件。")
     db.scalar(select(TenantMember).where(TenantMember.id == actor.id).with_for_update())
-    payload = {**body.model_dump(), "scene": scene}
+    if body.memberId is not None and body.memberId != actor.id:
+        raise AppError(403, "PROGRESS_ACCOUNT_CHANGED", "当前账号已切换，请重新打开课堂。")
+    # Preserve the idempotency fingerprint of older clients.
+    absent = {name for name in ("memberId", "expectedResume") if getattr(body, name) is None}
+    payload = {**body.model_dump(exclude=absent), "scene": scene}
     previous = begin_idempotency(db, request, actor, payload)
     if previous is not None:
         return previous
     record = progress_record(db, actor, course, scene)
+    saved = record.resume if record else ""
+    if body.resume and body.expectedResume is not None and saved not in (body.expectedResume, body.resume):
+        raise AppError(412, "PROGRESS_MOVED", "其他页面已更新学习位置，已保留云端记录。")
+    changed = not record or (body.resume and body.resume != saved) or (
+        body.completed and body.completed not in record.completed_json
+    )
     if not record:
         record = ReadingProgress(
             tenant_id=actor.tenant_id, member_id=actor.id, course_id=course_id,
@@ -204,7 +268,8 @@ def save_progress(course_id: str, scene: str, body: ProgressUpdate, request: Req
         record.resume = body.resume
     if body.completed:
         record.completed_json = sorted(set(record.completed_json) | {body.completed})
-    record.updated_at = utcnow()
+    if changed:
+        record.updated_at = utcnow()
     result = progress_view(course, record)
     finish_idempotency(db, request, actor, payload, result)
     db.commit()

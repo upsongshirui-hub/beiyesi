@@ -17,6 +17,8 @@ function canonical(value) {
   return value;
 }
 
+/** Must match AUDIT_VERSION in activity_audit.py (automatic walk-through inside check_site). */
+export const ACTIVITY_AUDIT_VERSION = 2;
 export const stableHash = value => digest(JSON.stringify(canonical(value)));
 export const hashInspectionQuestion = question => digest(String(question));
 export function hashSiteRequest(args = {}) {
@@ -114,12 +116,21 @@ export function createEvidenceReuse({ws, evidenceRoot, stage} = {}) {
   }
 
   function findInspection(path, question, model) {
-    return find('inspect_image', record => relativeFile(record.path) === relativeFile(path)
-      && HASH.test(record.image_sha256) && file(path).sha256 === record.image_sha256
-      && record.question_sha256 === hashInspectionQuestion(question)
+    let current;
+    try {current = file(path).sha256;} catch {return null;}
+    const question_sha256 = hashInspectionQuestion(question);
+    const valid = record => HASH.test(record.image_sha256) && current === record.image_sha256
+      && record.question_sha256 === question_sha256
       && typeof model === 'string' && model.length > 0 && record.model === model
       && record.transport === 'existing-bailian-cli'
-      && typeof record.observation === 'string' && record.observation.trim().length > 0);
+      && typeof record.observation === 'string' && record.observation.trim().length > 0;
+    const exact = find('inspect_image', record => relativeFile(record.path) === relativeFile(path) && valid(record));
+    if (exact) return exact;
+    // A re-render writes pages to a new folder. A page whose PNG bytes are
+    // identical was really observed already; the caller re-binds that genuine
+    // observation to the current path instead of paying for the same image.
+    const moved = find('inspect_image', valid);
+    return moved ? {...moved, same_path: false} : null;
   }
 
   function siteHashes() {
@@ -146,6 +157,8 @@ export function createEvidenceReuse({ws, evidenceRoot, stage} = {}) {
       const entry = args.entry ?? 'index.html';
       if (relativeFile(`output/site/${entry}`) !== `output/site/${entry}` || !plain(record.site_hashes) || !Object.keys(record.site_hashes).length || !record.site_hashes[entry]
         || record.passed !== true || record.reuse_disabled === true || record.request_sha256 !== hashSiteRequest(args)) return false;
+      // Records made before the automatic activity walk-through never checked activity behavior.
+      if (record.activity_audit?.version !== ACTIVITY_AUDIT_VERSION || record.activity_audit.passed !== true) return false;
       if (Array.isArray(record.steps) && record.steps.some(row => row.status !== 'passed')) return false;
       if (!Array.isArray(record.steps) || record.steps.length !== (args.steps ?? []).length) return false;
       for (const key of ['page_errors', 'console_errors', 'blocked_external', 'failed_requests', 'http_errors', 'broken_images']) if (record[key]?.length) return false;
@@ -158,6 +171,24 @@ export function createEvidenceReuse({ws, evidenceRoot, stage} = {}) {
       if (record.screenshots_hashes !== undefined && !verifyHashes(record.screenshots_hashes)) return false;
       return true;
     });
+  }
+
+  function findSiteActivityAudit(entry = 'index.html', currentSiteHashes = null) {
+    const normalizedEntry = slash(entry || 'index.html');
+    const current = currentSiteHashes || siteHashes();
+    const keys = Object.keys(current);
+    if (!keys.length) return null;
+    for (const record of registered('check_site')) {
+      if (record.reuse_disabled === true || record.incomplete_manifest === true) continue;
+      if (record.activity_audit?.version !== ACTIVITY_AUDIT_VERSION || record.activity_audit?.passed !== true) continue;
+      if (record.activity_audit?.skipped_for_reuse === true) continue;
+      if (slash(record.request?.entry || 'index.html') !== normalizedEntry) continue;
+      if (!plain(record.site_hashes)) continue;
+      if (Object.keys(record.site_hashes).length !== keys.length) continue;
+      if (!keys.every(path => HASH.test(record.site_hashes[path]) && record.site_hashes[path] === current[path])) continue;
+      return {audit: record.activity_audit, evidence_path: record.evidence_path};
+    }
+    return null;
   }
 
   function verificationSummary() {
@@ -223,5 +254,5 @@ export function createEvidenceReuse({ws, evidenceRoot, stage} = {}) {
     return result;
   }
 
-  return {findReadDocx, findRender, findInspection, findSite, verificationSummary};
+  return {findReadDocx, findRender, findInspection, findSite, findSiteActivityAudit, verificationSummary};
 }

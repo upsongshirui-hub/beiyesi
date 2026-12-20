@@ -1,16 +1,16 @@
 import {initPasswordVisibility} from './password-visibility.js';
 import {BRAND} from './brand.js?v=20261031-bayes-phase1';
 import {courseProductionStatus} from './course-status.js';
-import {createCourseFlow} from './course-flow.js?v=20261204-timestamps';
+import {createCourseFlow} from './course-flow.js?v=20261218-assessment-analytics';
 import {withReadTimeout,withTimeout} from './request-timeout.js';
 import {requestJson} from './api-response.js?v=20261104-role-sessions';
-import {createLearningAnalytics} from './learning-analytics.js?v=20261024-distribution-pages';
-import {createNarrationStudio} from './narration-studio.js?v=20261031-bayes-phase1';
+import {createLearningAnalytics} from './learning-analytics.js?v=20261220-teacher-glass4';
+import {createNarrationStudio} from './narration-studio.js?v=20261218-assessment-analytics';
 import {createVideoStudio} from './video-studio.js';
 import {createSharedReads,createRequestFeedback,requestLabel} from './request-feedback.js';
 import {createPracticeStudio} from './practice-studio.js?v=20261129-academy';
 import {createClassAcademy} from './academy-classroom.js?v=20261201-bookshelf-layout';
-import {createWorkReview} from './work-review.js?v=20261130-bundles';
+import {createWorkReview} from './work-review.js?v=20261220-teacher-glass3';
 
 const iconPaths={
   home:'<path d="M4 11.2 12 4l8 7.2"/><path d="M6 9.8V20h12V9.8"/><path d="M10 20v-5.4h4V20"/>',
@@ -34,12 +34,17 @@ const iconPaths={
   clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
   edit:'<path d="M4.5 19.5h4l10-10a2.5 2.5 0 0 0-3.5-3.5l-10 10Z"/><path d="m13.5 7.5 3 3"/>',
   error:'<circle cx="12" cy="12" r="8"/><path d="M12 8v5"/><path d="M12 16.1h.01"/>',
-  filter:'<path d="M4.5 6h15"/><path d="M7 12h10"/><path d="M10 18h4"/>'
+  filter:'<path d="M4.5 6h15"/><path d="M7 12h10"/><path d="M10 18h4"/>',
+  webpage:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17"/><path d="M7.5 13.8h4.5M7.5 16.6h8"/>',
+  trash:'<path d="M4.5 6.5h15"/><path d="M9.5 6.5V4.8a1.3 1.3 0 0 1 1.3-1.3h2.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/><path d="M6.5 6.5 7.4 19a1.8 1.8 0 0 0 1.8 1.5h5.6a1.8 1.8 0 0 0 1.8-1.5l.9-12.5"/><path d="M10 10.5v6M14 10.5v6"/>'
 };
 const icon=name=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${iconPaths[name]||iconPaths.book}</svg>`;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pages={
-  dashboard:['教学工作台','home'],upload:['教材导入','upload'],materials:['素材管理','layers'],editor:['课程编辑','book'],studio:['讲解演示','mic'],review:['预览与发布','shield'],lessons:['教案管理','layers'],analytics:['班级学情','chart'],works:['作品审核','check'],practice:['经管实验室','flask'],academy:['班级阅读与学者','book'],classes:['班级管理','users'],account:['账号设置','settings']};
+  dashboard:['教学工作台','home'],upload:['制作教学网页','upload'],materials:['素材管理','layers'],editor:['课程编辑','book'],studio:['讲解演示','mic'],review:['预览与发布','shield'],lessons:['教学网页库','webpage'],analytics:['班级学情','chart'],works:['作品审核','check'],practice:['经管实验室','flask'],academy:['班级阅读与学者','book'],classes:['班级管理','users'],account:['账号设置','settings']};
+const navTones={dashboard:'celadon',upload:'apricot',materials:'apricot',editor:'apricot',studio:'lavender',review:'apricot',lessons:'celadon',analytics:'sky',works:'coral',practice:'sky',academy:'lavender',classes:'lavender',account:'celadon'};
+// 页面层级只用于转场方向：首页 → 一级页 → 二级页。同级切换仅淡入淡出，不横向位移。
+const pageLevels={dashboard:0,upload:1,lessons:1,analytics:1,works:1,practice:1,academy:1,classes:1,account:1,materials:2,editor:2,studio:2,review:2};
 let worksPending=0,identity,classes=[],selectedClass='',currentPage='dashboard',dialogSequence=0,pageEpoch=0;
 // 教案台账：教材制作状态（/source-documents）与已发布课程（/teacher/published-courses）。
 const lessonState={sources:[],courses:[],publicationOf:new Map(),pending:null,error:'',filter:'all',deleted:null,deletedError:'',deletedPending:null};
@@ -65,7 +70,7 @@ async function api(path,{method='GET',body,key}={}){
     catch(error){if(error.status===401)location.replace('/login?portal=teacher');throw error;}
   };
   const execute=async()=>{
-    const finish=requestFeedback.begin(requestLabel(path,method));
+    const finish=requestFeedback.begin(method==='DELETE'&&path.startsWith('/classrooms/')?'正在删除班级…':requestLabel(path,method));
     try{
       // 写入类请求同样必须有超时与中止能力（问题清单 P0-16）：
       // 之前只有 GET 套了 withReadTimeout，后端一卡按钮就被 pendingActions 永久锁死。
@@ -98,16 +103,41 @@ function button(label,action,kind='',symbol){return `<button type="button" class
 function pageHead(english,title,subtitle,action=''){return `<div class="page-head"><div><div class="eyebrow">${english}</div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;}
 function metric(symbol,name,value,unit=''){return `<section class="panel metric"><span class="metric-icon">${icon(symbol)}</span><div><div class="metric-name">${name}</div><div class="metric-num">${esc(value)}${unit?`<small>${unit}</small>`:''}</div></div></section>`;}
 function empty(symbol,title,description,action='',compact=false){return `<div class="empty-state${compact?' compact':''}"><span class="empty-icon">${icon(symbol)}</span><h3>${title}</h3><p>${description}</p>${action}</div>`;}
-function closeMenu(){document.querySelector('#sidebar').classList.remove('open');document.querySelector('#sidebar-scrim').hidden=true;document.querySelector('#menu-button').setAttribute('aria-expanded','false');}
+function sidebarIsMobile(){return typeof window.matchMedia==='function'&&window.matchMedia('(max-width:760px)').matches;}
+// 移动端抽屉收起时把整条侧栏从 Tab 顺序与无障碍树里摘掉；桌面端侧栏始终可达。
+function syncDrawerInert(){
+  const sidebar=document.querySelector('#sidebar');
+  if(!sidebar)return;
+  if(sidebarIsMobile()&&!sidebar.classList.contains('open'))sidebar.setAttribute('inert','');
+  else sidebar.removeAttribute('inert');
+}
+function closeMenu(restoreFocus=false){
+  const sidebar=document.querySelector('#sidebar');
+  const wasOpen=Boolean(sidebar?.classList.contains('open'));
+  sidebar?.classList.remove('open');
+  const scrim=document.querySelector('#sidebar-scrim');
+  if(scrim)scrim.hidden=true;
+  document.querySelector('#menu-button')?.setAttribute('aria-expanded','false');
+  syncDrawerInert();
+  if(restoreFocus&&wasOpen)document.querySelector('#menu-button')?.focus();
+}
 function updateNavigation(){
   const pending=classes.reduce((sum,c)=>sum+c.pending_count,0);
-  const nav=(keys)=>keys.map(key=>`<a class="nav-item${currentPage===key?' active':''}" href="#${key}"${currentPage===key?' aria-current="page"':''}>${icon(pages[key][1])}<span>${pages[key][0]}</span>${key==='classes'&&pending?`<span class="nav-count">${pending}</span>`:''}${key==='works'&&worksPending?`<span class="nav-count" title="待审核作品">${worksPending}</span>`:''}</a>`).join('');
-  document.querySelector('#teaching-nav').innerHTML=nav(['dashboard','upload','materials','editor','studio','review']);
-  document.querySelector('#management-nav').innerHTML=nav(['lessons','analytics','works','practice','academy','classes','account']);
+  const selectedPage=['materials','editor','studio','review'].includes(currentPage)?'upload':currentPage;
+  const nav=(keys)=>keys.map(key=>`<a class="nav-item${selectedPage===key?' active':''}" href="#${key}" data-tone="${navTones[key]||'celadon'}"${selectedPage===key?' aria-current="page"':''}><span class="nav-icon-wrap">${icon(pages[key][1])}</span><span class="nav-text">${pages[key][0]}</span>${key==='classes'&&pending?`<span class="nav-count" title="历史待审申请">${pending}</span>`:''}${key==='works'&&worksPending?`<span class="nav-count" title="待审核作品">${worksPending}</span>`:''}</a>`).join('');
+  document.querySelector('#teaching-nav').innerHTML=nav(['dashboard','upload']);
+  document.querySelector('#management-nav').innerHTML=nav(['lessons','analytics','works','practice','academy','classes']);
   document.querySelectorAll('#teaching-nav .nav-item,#management-nav .nav-item').forEach(item=>{
-    const label=item.querySelector('span')?.textContent?.trim();
+    const label=item.querySelector('.nav-text')?.textContent?.trim();
     if(label)item.title=label;
   });
+  const profileBtn=document.querySelector('#profile-button');
+  if(profileBtn){
+    const onAccount=selectedPage==='account';
+    profileBtn.classList.toggle('active',onAccount);
+    if(onAccount)profileBtn.setAttribute('aria-current','page');
+    else profileBtn.removeAttribute('aria-current');
+  }
   document.querySelector('#breadcrumb-page').textContent=pages[currentPage][0];
   document.title=`${pages[currentPage][0]} · ${BRAND.name}教师空间`;
 }
@@ -139,7 +169,7 @@ function loadLessons(){
 function selected(){return classes.find(c=>c.id===selectedClass);}
 function classSelector(){return `<select id="class-filter" aria-label="选择班级"${classes.length?'':' disabled'}>${classes.length?classes.map(c=>`<option value="${esc(c.id)}"${c.id===selectedClass?' selected':''}>${esc(c.name)}</option>`).join(''):'<option>尚未创建班级</option>'}</select>`;}
 const courseFlow=createCourseFlow({api,identity:()=>identity,classrooms:()=>classes,content,notify,openDialog,dialog,dialogBody,icon,esc});
-const analyticsView=createLearningAnalytics({api,content,openDialog,icon,pageHead,button,empty});
+const analyticsView=createLearningAnalytics({api,content,openDialog,icon,pageHead,button,empty,classrooms:()=>classes});
 const practiceStudio=createPracticeStudio({api,content,notify,openDialog,dialog,icon,esc,pageHead});
 const classAcademy=createClassAcademy({api,content,notify,esc,pageHead});
 const workReview=createWorkReview({api,content,notify,icon,esc,pageHead,empty,classrooms:()=>classes,onCount:n=>{if(n!==worksPending){worksPending=n;updateNavigation();}}});
@@ -167,6 +197,24 @@ function initSidebar(){
   let collapsed=false;
   try{const saved=localStorage.getItem('jinke-sidebar')??localStorage.getItem('jin'+'ke-sidebar');collapsed=saved==='collapsed';if(saved!==null){localStorage.setItem('jinke-sidebar',saved);}}catch(error){}
   applySidebarState(collapsed);
+  const sidebar=document.querySelector('#sidebar');
+  // 点当前路由的链接不会触发 hashchange，也要把移动抽屉收起来。
+  sidebar?.addEventListener('click',event=>{if(event.target.closest('a[href]'))closeMenu();});
+  if(typeof window.matchMedia==='function'){
+    const query=window.matchMedia('(max-width:760px)');
+    const onChange=()=>{
+      if(!query.matches){
+        sidebar?.classList.remove('open');
+        const scrim=document.querySelector('#sidebar-scrim');
+        if(scrim)scrim.hidden=true;
+        document.querySelector('#menu-button')?.setAttribute('aria-expanded','false');
+      }
+      syncDrawerInert();
+    };
+    if(typeof query.addEventListener==='function')query.addEventListener('change',onChange);
+    else if(typeof query.addListener==='function')query.addListener(onChange);
+  }
+  syncDrawerInert();
   const toggle=document.getElementById('sidebar-toggle');
   if(!toggle)return;
   toggle.addEventListener('click',()=>{
@@ -204,7 +252,11 @@ function buildPalette(){
     rows[next].scrollIntoView({block:'nearest'});
   };
   let lastFocus=null;
-  const open=()=>{lastFocus=document.activeElement;host.hidden=false;render('');const input=host.querySelector('#cmdk-input');input.value='';input.focus();};
+  const open=()=>{
+    if(document.querySelector('dialog[open]'))return;
+    closeMenu();
+    lastFocus=document.activeElement;host.hidden=false;render('');const input=host.querySelector('#cmdk-input');input.value='';input.focus();
+  };
   const close=()=>{const wasOpen=!host.hidden;host.hidden=true;if(wasOpen&&lastFocus&&typeof lastFocus.focus==='function'){try{lastFocus.focus();}catch(error){}lastFocus=null;}};
   const run=(key)=>{close();location.hash='#'+key;};
   host.addEventListener('click',event=>{
@@ -231,13 +283,25 @@ function buildPalette(){
     if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();host.hidden?open():close();}
     else if(event.key==='Escape'&&!host.hidden){close();}
   });
+  return {open,close};
 }
-buildPalette();
+const palette=buildPalette();
+// 顶栏快速跳转入口复用同一个命令面板实例，只负责打开，不重复挂键盘监听。
+document.querySelector('#cmdk-trigger')?.addEventListener('click',()=>{
+  if(document.querySelector('dialog[open]'))return;
+  palette.open();
+});
+(()=>{
+  const shortcut=document.querySelector('#cmdk-shortcut');
+  if(!shortcut)return;
+  const platform=(navigator.platform||navigator.userAgent||'');
+  if(/Mac|iPhone|iPad/.test(platform))shortcut.textContent='⌘K';
+})();
 /* 表格/列表整行点击：只对“打开详情”类行生效，危险操作仍必须点按钮 */
 document.addEventListener('click',event=>{
   const row=event.target.closest('tr');
   if(!row||event.target.closest('button,a,input,select,label,textarea'))return;
-  const safeAction=row.querySelector('[data-lesson-open],[data-members]');
+  const safeAction=row.querySelector('[data-published-preview]')||row.querySelector('[data-lesson-open],[data-members]');
   if(safeAction){safeAction.click();}
 });
 /* 未保存提醒：编辑页输入后拦截离开 */
@@ -246,6 +310,7 @@ document.addEventListener('input',event=>{
   if(event.target.closest('#page-content input,#page-content textarea,#page-content select'))paletteDirtyGuard=true;
 });
 document.addEventListener('click',event=>{
+  if(event.target.closest?.('#cmdk-trigger,#jinke-cmdk'))return;
   if(paletteDirtyGuard&&event.target.closest('button'))paletteDirtyGuard=false;
 });
 window.addEventListener('beforeunload',event=>{
@@ -253,6 +318,47 @@ window.addEventListener('beforeunload',event=>{
   event.preventDefault();event.returnValue='';
 });
 /* 离开编辑页由 showPage 自动保存，不再弹确认。 */
+let pageEnterObserver=null,pageEnterTimer=0,pageEnterSignature='';
+function reducedMotion(){return typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;}
+function clearPageTransition(){
+  if(pageEnterObserver){pageEnterObserver.disconnect();pageEnterObserver=null;}
+  clearTimeout(pageEnterTimer);pageEnterTimer=0;
+  content.classList.remove('tg-page-leave','tg-page-leave-forward','tg-page-leave-back','tg-page-leave-fade','tg-page-enter','tg-page-enter-forward','tg-page-enter-back','tg-page-enter-fade');
+}
+function transitionDirection(from,to){
+  if(!from||from===to)return '';
+  const a=pageLevels[from]??1,b=pageLevels[to]??1;
+  if(a===b)return 'fade';
+  return b>a?'forward':'back';
+}
+function pageSignature(){
+  const first=content.firstElementChild;
+  return first?`${first.tagName}.${first.className}|${content.childElementCount}`:'';
+}
+// 只给 #page-content 做转场：旧内容已淡出并清空后，新内容第一次落位时播一次入场，不重播整页。
+function armPageEnter(direction,epoch){
+  if(pageEnterObserver){pageEnterObserver.disconnect();pageEnterObserver=null;}
+  clearTimeout(pageEnterTimer);pageEnterSignature='';
+  const finish=()=>{
+    if(pageEnterObserver){pageEnterObserver.disconnect();pageEnterObserver=null;}
+    clearTimeout(pageEnterTimer);pageEnterTimer=0;
+  };
+  const play=()=>{
+    if(epoch!==pageEpoch){finish();return;}
+    const signature=pageSignature();
+    if(!signature||signature===pageEnterSignature)return;
+    pageEnterSignature=signature;
+    content.classList.remove('tg-page-enter','tg-page-enter-forward','tg-page-enter-back','tg-page-enter-fade');
+    void content.offsetWidth;
+    content.classList.add('tg-page-enter',`tg-page-enter-${direction}`);
+  };
+  if(typeof MutationObserver==='function'){
+    pageEnterObserver=new MutationObserver(play);
+    pageEnterObserver.observe(content,{childList:true});
+  }
+  pageEnterTimer=setTimeout(finish,1600);
+  play();
+}
 async function showPage(){
   if(!identity)return;
   const epoch=++pageEpoch;
@@ -268,6 +374,17 @@ async function showPage(){
   }
   if(['upload','editor'].includes(currentPage)&&!['upload','editor'].includes(nextHashPage)){
     try{await courseFlow.autoSaveIfDirty();}catch(error){notify('自动保存失败：'+error.message,true);}
+  }
+  if(epoch!==pageEpoch)return;
+  // M1 页面转场：首页 → 一级页 → 二级页有方向，同级只做轻淡入淡出；降级模式直接换页。
+  const direction=reducedMotion()?'':transitionDirection(currentPage,nextHashPage);
+  if(direction){
+    clearPageTransition();
+    content.classList.add(`tg-page-leave-${direction}`);
+    await new Promise(resolve=>setTimeout(resolve,direction==='fade'?90:115));
+    if(epoch!==pageEpoch)return;
+    content.classList.remove(`tg-page-leave-${direction}`);
+    content.replaceChildren();
   }
   courseFlow.leave();analyticsView.leave();workReview.leave();practiceStudio.leave();classAcademy.leave();narrationStudio.leave();videoStudio.leave();
   currentPage=location.hash.slice(1)||(()=>{try{return localStorage.getItem('jinke-last-page')??localStorage.getItem('jin'+'ke-last-page')??'dashboard';}catch(error){return 'dashboard';}})();
@@ -289,9 +406,9 @@ async function showPage(){
   else if(currentPage==='practice'){await practiceStudio.mount(selected(),classSelector());}
   else if(currentPage==='academy'){await classAcademy.mount(selected(),classSelector());}
   else if(currentPage==='dashboard'){content.innerHTML=skeletonPage();await loadLessons().catch(()=>{});if(epoch!==pageEpoch)return;content.innerHTML=dashboard();}
-  else if(currentPage==='lessons'){content.innerHTML=skeletonPage();await loadLessons().catch(error=>{if(epoch===pageEpoch)notify(error.message,true);});if(epoch!==pageEpoch)return;content.innerHTML=lessonLibrary();}
+  else if(currentPage==='lessons'){content.innerHTML=skeletonPage();await loadLessons().catch(error=>{if(epoch===pageEpoch)notify(error.message,true);});if(epoch!==pageEpoch)return;lessonState.filter=lessonState.courses.some(course=>course.status==='published')?'published':savedLessonFilter();content.innerHTML=lessonLibrary();}
   else if(currentPage==='classes')content.innerHTML=classManagement();
-  else if(currentPage==='account'){content.innerHTML=account();loadUsage();}
+  else if(currentPage==='account'){content.innerHTML=account();loadUsage();loadModelStatus();}
   else if(currentPage==='studio'){
     content.innerHTML=`<div class="page-head studio-head"><div><h1>讲解演示</h1><p>为课件小节制作讲解，或按主题制作带声音的教学视频。</p></div>
       <div class="studio-head-side">
@@ -299,9 +416,9 @@ async function showPage(){
           <a class="btn" href="#editor">返回课程编辑</a>
           <a class="btn primary" href="#review">下一步：预览与发布</a>
         </div>
-        <div class="studio-mode" id="studio-mode" role="tablist" aria-label="讲解方式">
-          <button type="button" role="tab" id="studio-mode-narration" data-studio-mode="narration" aria-selected="true" aria-controls="studio-pane-narration">课件讲解</button>
-          <button type="button" role="tab" id="studio-mode-video" data-studio-mode="video" aria-selected="false" aria-controls="studio-pane-video">自主教学视频</button>
+        <div class="studio-mode tg-expanding-tabs" id="studio-mode" role="tablist" aria-label="讲解方式">
+          <button type="button" role="tab" id="studio-mode-narration" class="tg-exp-tab" data-studio-mode="narration" data-tone="celadon" aria-selected="true" aria-controls="studio-pane-narration" aria-label="课件讲解" title="课件讲解">${icon('mic').replace('class="icon"','class="tg-exp-icon"')}<span class="tg-exp-label"><span><span class="tg-exp-text">课件讲解</span></span></span></button>
+          <button type="button" role="tab" id="studio-mode-video" class="tg-exp-tab" data-studio-mode="video" data-tone="sky" aria-selected="false" aria-controls="studio-pane-video" aria-label="自主教学视频" title="自主教学视频">${icon('layers').replace('class="icon"','class="tg-exp-icon"')}<span class="tg-exp-label"><span><span class="tg-exp-text">自主教学视频</span></span></span></button>
         </div>
       </div></div>`;
     const studioHost=document.createElement('div');
@@ -342,6 +459,7 @@ async function showPage(){
   else if(['editor','review'].includes(currentPage)&&studioSource){content.innerHTML=skeletonPage();await courseFlow.open(studioSource,currentPage,{reload:true});}
   else if(['upload','materials','editor','review'].includes(currentPage))courseFlow.mount(currentPage);
   else {content.innerHTML=missingPage();}
+  if(direction&&epoch===pageEpoch)armPageEnter(direction,epoch);
 }
 function dashboard(){
   const count=classes.reduce((sum,c)=>sum+c.members,0),pending=classes.reduce((sum,c)=>sum+c.pending_count,0);
@@ -351,13 +469,15 @@ function dashboard(){
     const id=source.source_document_id||source.id,status=lessonStatusOf(source),publication=lessonState.publicationOf.get(id);
     const created=dateText(source.created_at||source.parsed_at);
     const meta=(publication?.status==='published'?`已发布 · 版本 ${esc(publication.version)}`:sourceStatusLabel(source))+(created!=='—'?` · 制作时间 ${created}`:'');
-    const action=publication?.status==='published'?'预览与发布':'继续编辑';
-    return `<li class="ledger-row"><span class="ledger-icon">${icon('book')}</span><div class="ledger-copy"><strong>${esc(source.filename||'教材')}</strong><small>${meta}</small></div>${lessonBadge(status)}<button type="button" class="text-button" data-lesson-open="${esc(id)}">${action}</button></li>`;
+    const release=publication?.status==='published'&&publication.interactive_ready?publication:null;
+    const action=release?`<button type="button" class="text-button" data-published-preview="${esc(release.course_id)}" data-published-version="${esc(release.version)}">打开网页</button>` : source.generation_evidence?.class_html_import?'<span class="muted">已撤回</span>':`<button type="button" class="text-button" data-lesson-open="${esc(id)}">继续编辑</button>`;
+    const tone=publication?.status==='published'?'celadon':status.key==='progress'?'apricot':status.key==='done'?'lavender':'sky';
+    return `<li class="tg-ledger-row" data-tone="${tone}"><span class="tg-ledger-icon">${icon('book')}</span><div class="tg-ledger-copy"><strong>${esc(release?.title||source.filename||'教材')}</strong><small>${meta}</small></div>${lessonBadge(status)}${action}</li>`;
   }).join('');
   const resumeCandidates=lessonState.sources.map(source=>{
     const id=source.source_document_id||source.id,publication=lessonState.publicationOf.get(id),status=lessonStatusOf(source);
     return {source,id,status,publication};
-  }).filter(row=>row.publication?.status!=='published');
+  }).filter(row=>!row.source.generation_evidence?.class_html_import&&row.publication?.status!=='published');
   const resumeRow=resumeCandidates[0];
   const resumeCard=(()=>{
     if(!resumeRow)return '';
@@ -374,67 +494,69 @@ function dashboard(){
     const note=descriptions[source.status]||'继续完成这份课件的制作，然后发布到班级。';
     const label=sourceTitle(source)||source.filename||'未命名课程';
     const others=resumeCandidates.length-1;
-    return `<section class="resume-card">
-      <div class="resume-main">
-        <span class="resume-badge"><i></i>进行中 · 第 ${steps}/5 步</span>
+    const circumference=2*Math.PI*46;
+    const dash=(percent/100*circumference).toFixed(1);
+    return `<section class="tg-resume-card" aria-label="继续制作">
+      <div class="tg-resume-main">
+        <span class="tg-resume-pill"><i></i>进行中 · 第 ${steps}/5 步</span>
         <h2>继续：${esc(label)}</h2>
         <p>${esc(note)}</p>
-        <div class="resume-dots" aria-hidden="true"></div>
-        <div class="row">
-          <button type="button" class="btn primary" data-lesson-open="${esc(id)}">继续制作</button>
-          <button type="button" class="btn" data-lesson-review="${esc(id)}">去审查与发布</button>
+        <div class="tg-resume-actions">
+          <button type="button" class="btn white-solid" data-lesson-open="${esc(id)}">继续制作</button>
+          <button type="button" class="btn ghost-warm" data-lesson-review="${esc(id)}">去审查与发布</button>
         </div>
       </div>
-      <div class="resume-ring" aria-label="完成进度 ${percent}%">
-        <div class="ring" style="--p:${percent}"><span><b>${percent}%</b><small>${steps} / 5 步</small></span></div>${others>0?`<small class="resume-more">还有 ${others} 份进行中</small>`:''}
+      <div class="tg-resume-side">
+        <div class="tg-resume-ring" role="img" aria-label="完成进度 ${percent}%">
+          <svg viewBox="0 0 108 108" aria-hidden="true"><circle class="tg-ring-track" cx="54" cy="54" r="46"/><circle class="tg-ring-fill" cx="54" cy="54" r="46" stroke-dasharray="${dash} ${(circumference-Number(dash)).toFixed(1)}"/></svg>
+          <span class="tg-ring-center"><b>${percent}%</b><small>${steps} / 5 步</small></span>
+        </div>
+        ${others>0?`<small class="tg-resume-more">还有 ${others} 份进行中</small>`:''}
       </div>
     </section>`;
   })();
-  const agenda=published.slice(0,3).map(course=>`<li class="agenda-row"><span class="agenda-mark"></span><div><strong>${esc(course.title)}</strong><small>已发布 · ${course.sections} 个小节${course.updated_at?` · 发布于 ${esc(dateText(course.updated_at))}`:''}${course.interactive_ready?'':' · 学生端为旧版互动内容'}</small></div></li>`).join('');
-  const pendingRows=classes.filter(c=>c.pending_count>0).map(c=>`<li class="agenda-row"><span class="agenda-mark"></span><div><strong>${esc(c.name)}</strong><small>${c.pending_count} 条历史待审申请</small></div><button type="button" class="text-button" data-requests="${esc(c.id)}">查看 →</button></li>`).join('');
+  const agenda=published.slice(0,3).map(course=>`<li class="tg-agenda-row"><span class="tg-agenda-mark" aria-hidden="true"></span><div><strong>${esc(course.title)}</strong><small>已发布 · ${course.sections} 个小节${course.updated_at?` · 发布于 ${esc(dateText(course.updated_at))}`:''}${course.interactive_ready?'':' · 学生端为旧版互动内容'}</small></div></li>`).join('');
+  const pendingRows=classes.filter(c=>c.pending_count>0).map(c=>`<li class="tg-agenda-row"><span class="tg-agenda-mark" aria-hidden="true"></span><div><strong>${esc(c.name)}</strong><small>${c.pending_count} 条历史待审申请</small></div><button type="button" class="text-button" data-requests="${esc(c.id)}">查看 →</button></li>`).join('');
   const resume=inProgress[0],resumeId=resume&&(resume.source_document_id||resume.id);
-  return `<section class="hero jinke-hero">
-    <div class="jinke-hero-main">
-      <div class="eyebrow">TEACHING · 教学工作台</div>
-      <h1>${esc(identity.display_name)}，${inProgress.length?'继续把课上完。':'今天从哪开始？'}</h1>
-      <p>${published.length?`已有 ${published.length} 门课程发布到学生端${inProgress.length?`，还有 ${inProgress.length} 份教案正在制作中。`:'。'}`:'创建课堂、导入教材，把教材里的知识变成可以探索的学习体验。'}</p>
-      <div class="row">
-        <a class="btn primary" href="#upload">${icon('upload')}开始教材制作</a>
-        
-        ${button('创建班级','create-class','','plus')}
-        <a class="text-button" href="#lessons">全部教案 →</a>
+  return `<div class="tg-home">
+  <div class="tg-bento-top${resumeCard?'':' tg-bento-top--solo'}">
+    <section class="tg-card tg-hero-card tg-reveal">
+      <div class="tg-hero-main">
+        <div class="eyebrow">TEACHING · 教学工作台</div>
+        <h1>${esc(identity.display_name)}，${inProgress.length?'继续把课上完。':'今天从哪开始？'}</h1>
+        <p>${published.length?`已有 ${published.length} 门课程发布到学生端${inProgress.length?`，还有 ${inProgress.length} 份教案正在制作中。`:'。'}`:'创建课堂、导入教材，把教材里的知识变成可以探索的学习体验。'}</p>
+        <div class="tg-hero-actions">
+          <a class="btn primary" href="#upload">${icon('upload')}制作教学网页</a>
+          ${button('创建班级','create-class','','plus')}
+          <a class="tg-text-link" href="#lessons">教学网页库 →</a>
+        </div>
       </div>
-    </div>
-    <div class="jinke-hero-side">
-      <div class="hero-kpi"><span>授课班级</span><b>${classes.length}<small> 个</small></b></div>
-      <div class="hero-kpi"><span>班级成员</span><b>${count}<small> 人次</small></b></div>
-      <div class="hero-kpi"><span>待处理申请</span><b>${pending}<small> 条</small></b></div>
-      <div class="hero-kpi"><span>已发布课程</span><b>${published.length}<small> 门</small></b></div>
-    </div>
-  </section>
-  ${resumeCard}
-  <section class="jinke-quick-grid">
-    <a class="quick-card" href="#upload">${icon('upload')}<div><strong>导入教材</strong><p>上传 Word / PDF，确认目录与范围</p></div></a>
-    <a class="quick-card" href="#editor">${icon('book')}<div><strong>课程编辑</strong><p>检查内容与实验，调整教学设计</p></div></a>
-    <a class="quick-card" href="#studio">${icon('mic')}<div><strong>讲解演示</strong><p>制作课件讲解或自主教学视频</p></div></a>
-    <a class="quick-card" href="#review">${icon('shield')}<div><strong>预览与发布</strong><p>查看学生视角并发布到班级</p></div></a>
-  </section>
-  <div class="dashboard-grid">
-    <section class="panel">
-      <div class="panel-heading"><div><h2>最近教案</h2><p class="panel-heading-note">导入的教材会保留在这里，可以随时继续制作。</p></div><a class="text-button" href="#lessons">全部教案 →</a></div>
-      <div class="panel-body">${recent?`<ul class="ledger">${recent}</ul>`:empty('upload','还没有教材','导入一份 Word 或 PDF 教材，开始制作你的第一份教案。','<a class="btn primary" href="#upload">导入教材</a>',true)}</div>
+      <div class="tg-kpi-strip">
+        <div class="tg-kpi-chip" data-tone="lavender"><span class="tg-kpi-label"><i class="tg-kpi-dot"></i>授课班级</span><b>${classes.length}<small> 个</small></b></div>
+        <div class="tg-kpi-chip" data-tone="sky"><span class="tg-kpi-label"><i class="tg-kpi-dot"></i>班级成员</span><b>${count}<small> 人次</small></b></div>
+        <div class="tg-kpi-chip" data-tone="coral"><span class="tg-kpi-label"><i class="tg-kpi-dot"></i>待处理申请</span><b>${pending}<small> 条</small></b></div>
+        <div class="tg-kpi-chip" data-tone="celadon"><span class="tg-kpi-label"><i class="tg-kpi-dot"></i>已发布课程</span><b>${published.length}<small> 门</small></b></div>
+      </div>
     </section>
-    <aside class="stack">
-      <section class="panel">
-        <div class="panel-heading"><h2>需要你处理</h2>${pending?`<span class="badge pending">${pending} 条</span>`:'<span class="badge">暂无待办</span>'}</div>
-        <div class="panel-body">${pendingRows?`<ul class="agenda">${pendingRows}</ul>`:`<p class="muted" style="font-size:12px;line-height:1.8">学生的入班申请会显示在这里；没有待办时，可以先去完善教案。</p>`}</div>
+    ${resumeCard}
+  </div>
+  <div class="tg-bento-bottom">
+    <section class="tg-card tg-recent-card tg-reveal">
+      <div class="tg-card-head"><div><h2>最近使用</h2><p>打开已发布的网页，或继续制作草稿。</p></div><a class="tg-text-link" href="#lessons">教学网页库 →</a></div>
+      ${recent?`<ul class="tg-ledger">${recent}</ul>`:empty('upload','还没有教材','导入一份 Word 或 PDF 教材，开始制作你的第一份教案。','<a class="btn" href="#upload">导入教材</a>',true)}
+    </section>
+    <aside class="tg-side-stack">
+      <section class="tg-card tg-todo-card tg-reveal">
+        <div class="tg-card-head"><h2>需要你处理</h2>${pending?`<span class="badge pending">${pending} 条</span>`:'<span class="badge">暂无待办</span>'}</div>
+        ${pendingRows?`<ul class="tg-agenda">${pendingRows}</ul>`:`<p class="tg-muted-note">学生的入班申请会显示在这里；没有待办时，可以先去完善教案。</p>`}
       </section>
-      <section class="panel">
-        <div class="panel-heading"><h2>${published.length?'已发布到学生端':'准备好你的第一堂课'}</h2></div>
-        <div class="panel-body">${published.length?`<ul class="agenda">${agenda}</ul>${published.length>3?`<a class="text-button" href="#lessons">查看全部 ${published.length} 门课程 →</a>`:''}`:`<ol class="steps"><li><span class="step-number">1</span><div><h3>创建班级</h3><p>填写班级名称与学期。</p></div></li><li><span class="step-number">2</span><div><h3>把班级码交给学生</h3><p>学生输入有效代码后直接加入。</p></div></li><li><span class="step-number">3</span><div><h3>查看班级成员</h3><p>在班级学情中查看真实入班名单。</p></div></li></ol><a href="#classes" class="text-button">进入班级管理 →</a>`}</div>
+      <section class="tg-card tg-published-card tg-reveal">
+        <div class="tg-card-head"><h2>${published.length?'已发布到学生端':'准备好你的第一堂课'}</h2></div>
+        ${published.length?`<ul class="tg-agenda">${agenda}</ul>${published.length>3?`<a class="text-button" href="#lessons">查看全部 ${published.length} 门课程 →</a>`:''}`:`<ol class="tg-steps"><li><span class="tg-step-number">1</span><div><h3>创建班级</h3><p>填写班级名称与学期。</p></div></li><li><span class="tg-step-number">2</span><div><h3>把班级码交给学生</h3><p>学生输入有效代码后直接加入。</p></div></li><li><span class="tg-step-number">3</span><div><h3>查看班级成员</h3><p>在班级学情中查看真实入班名单。</p></div></li></ol><a href="#classes" class="text-button">进入班级管理 →</a>`}
       </section>
     </aside>
-  </div>`;
+  </div>
+</div>`;
 }
 // 教案台账：状态徽章 + 按三档状态筛选。状态三档由教材制作状态与发布状态合并得出。
 function lessonBadge(status){return `<span class="lesson-badge ${status.kind}">${status.label}</span>`;}
@@ -445,7 +567,7 @@ const sourceStatusLabels={parsed:'待确认目录',directory_confirmed:'目录�
 function sourceStatusLabel(source){return sourceStatusLabels[source.status]||'制作中';}
 // 教材的课程名取大纲根节点的标题，不显示内部 ID。
 function sourceTitle(source){const root=(source.chapters||[])[0];return (root&&root.title)||'未命名课程';}
-function savedLessonFilter(){try{return localStorage.getItem('jinke-lesson-filter')??localStorage.getItem('jin'+'ke-lesson-filter')??'all';}catch(error){return 'all';}}
+function savedLessonFilter(){try{const key=localStorage.getItem('jinke-lesson-filter');return ['draft','progress','done'].includes(key)?key:'all';}catch(error){return 'all';}}
 async function loadDeletedHistory(force){
   if(lessonState.deletedPending&&!force)return lessonState.deletedPending;
   lessonState.deletedPending=(async()=>{
@@ -461,20 +583,69 @@ async function loadDeletedHistory(force){
   return lessonState.deletedPending;
 }
 
+function publishedLibrary(courses){
+  if(lessonState.error)return empty('refresh','暂时无法读取教学网页',esc(lessonState.error),button('重新加载','refresh-lessons','small','refresh'));
+  if(!courses.length)return empty('book','还没有发布的教学网页','在制作流程中预览并发布，网页就会出现在这里。','<a class="btn primary" href="#upload">制作教学网页</a>');
+  return `<div class="published-grid">${courses.map(course=>`<article class="panel published-page">
+    <header><span>${icon('book')}${esc(course.subject||'教学网页')}</span><small>${course.sections} 个小节</small></header>
+    <h2>${course.interactive_ready?`<button type="button" data-published-preview="${esc(course.course_id)}" data-published-version="${esc(course.version)}">${esc(course.title)}<span>打开网页 →</span></button>`:esc(course.title)}</h2>
+    <footer><small>${course.interactive_ready?'已发布':'旧版课程'} · ${esc(dateText(course.updated_at))}</small>
+      <button type="button" class="text-button" data-withdraw="${esc(course.course_id)}" data-withdraw-title="${esc(course.title)}">撤回</button></footer>
+    </article>`).join('')}</div>`;
+}
+const lessonTabSpecs=[['published','已发布网页','celadon','book'],['all','制作记录','sky','layers'],['draft','待制作','apricot','edit'],['progress','制作中','apricot','clock'],['done','已完成','celadon','check'],['deleted','删除历史','coral','refresh']];
+function lessonTabIcon(name){return icon(name).replace('class="icon"','class="tg-exp-icon"');}
+function lessonCounts(){
+  const published=lessonState.courses.filter(course=>course.status==='published').length;
+  const counts={published,all:lessonState.sources.length,draft:0,progress:0,done:0};
+  lessonState.sources.forEach(source=>{counts[lessonStatusOf(source).key]++;});
+  counts.deleted=lessonState.deleted?lessonState.deleted.length:'·';
+  return counts;
+}
+function lessonTabsHtml(){
+  const counts=lessonCounts();
+  return lessonTabSpecs.map(([key,label,tone,symbol])=>{
+    const on=lessonState.filter===key;
+    return `<button type="button" class="tg-exp-tab${on?' active':''}" data-lesson-filter="${key}" data-tone="${tone}" aria-pressed="${on}" aria-label="${label}" title="${label}">${lessonTabIcon(symbol)}<span class="tg-exp-label"><span><span class="tg-exp-text">${label}</span></span></span><span class="tg-exp-count">${counts[key]}</span></button>`;
+  }).join('');
+}
+// 只同步标签的选中态与计数，不重写标签节点：键盘焦点留在原按钮上。
+function syncLessonTabs(){
+  const host=document.querySelector('#lesson-tabs');
+  if(!host)return;
+  const counts=lessonCounts();
+  host.querySelectorAll('[data-lesson-filter]').forEach(button=>{
+    const key=button.dataset.lessonFilter,on=key===lessonState.filter;
+    button.classList.toggle('active',on);
+    button.setAttribute('aria-pressed',String(on));
+    const count=button.querySelector('.tg-exp-count');
+    if(count&&counts[key]!==undefined)count.textContent=String(counts[key]);
+  });
+}
+function renderLessonBody(){
+  const host=document.querySelector('#lesson-library-body');
+  if(!host)return;
+  host.innerHTML=lessonBody();
+}
+// 局部刷新：保留页头与标签，只替换列表区域。
+function renderLessonLibraryLocal(){
+  if(currentPage!=='lessons')return;
+  syncLessonTabs();
+  renderLessonBody();
+}
 function lessonLibrary(){
-  const filter=lessonState.filter=savedLessonFilter();
-  const counts={all:lessonState.sources.length,draft:0,progress:0,done:0};
+  return pageHead('TEACHING WEB LIBRARY','教学网页库','点击标题查看学生端当前版本。需要修改教案时，请打开制作记录。',button('制作教学网页','goto-upload','primary','plus'))
+    +`<div class="lesson-tabs tg-expanding-tabs" id="lesson-tabs" role="tablist" aria-label="教学网页筛选">${lessonTabsHtml()}</div>`
+    +`<div id="lesson-library-body">${lessonBody()}</div>`;
+}
+function lessonBody(){
+  const filter=lessonState.filter;
+  const published=lessonState.courses.filter(course=>course.status==='published');
   const rows=lessonState.sources.map(source=>{
     const id=source.source_document_id||source.id,status=lessonStatusOf(source),publication=lessonState.publicationOf.get(id);
-    counts[status.key]++;
     return {source,id,status,publication};
   });
   const visible=rows.filter(row=>filter==='all'||row.status.key===filter);
-  const tabs=[['all','全部教案'],['draft','待制作'],['progress','制作中'],['done','已完成'],['deleted','删除历史']]
-    .map(([key,label])=>{
-   const count=key==='deleted'?(lessonState.deleted?lessonState.deleted.length:'·'):counts[key];
-   return `<button type="button" class="lesson-tab${filter===key?' active':''}" data-lesson-filter="${key}" aria-pressed="${filter===key}">${label}<span>${count}</span></button>`;
- }).join('');
   // 三种空态要分开：读取失败、当前筛选为空、一份教案都还没有。
   const emptyView=lessonState.error
     ? empty('refresh','暂时读不到教案',esc(lessonState.error),button('重新加载','refresh-lessons','small','refresh'))
@@ -488,24 +659,20 @@ function lessonLibrary(){
       : deletedRows.length
         ? `<div class="table-wrap"><table><thead><tr><th>已删除课件</th><th>原文件</th><th>制作时间</th><th>操作</th></tr></thead><tbody>${deletedRows.map(item=>{const id=item.source_document_id||item.id||'';const when=dateText(item.created_at||item.parsed_at);return `<tr><td><div class="lesson-name"><span class="lesson-file">${icon('book')}</span><div><strong>${esc(item.chapter_title||item.filename||'未命名课件')}</strong><small>${esc(when!=='—'?'制作于 '+when:'已从教案列表移除')}</small></div></div></td><td><small class="muted">${esc(item.filename||'—')}</small></td><td><small class="muted">${esc(when)}</small></td><td><div class="row"><button type="button" class="btn small" data-lesson-restore="${esc(id)}">恢复课件</button></div></td></tr>`;}).join('')}</tbody></table></div><div class="table-footer"><span>恢复后回到教案列表，学生端需要重新发布后才会出现</span><span>共 ${deletedRows.length} 份</span></div>`
         : `<section class="panel">${empty('layers','还没有删除的课件','删除课件后会进入这里，误删可以随时恢复。','')}</section>`);
-  const table=filter==='deleted'?deletedTable:(visible.length?`<div class="table-wrap"><table><thead><tr><th>教案 / 教材</th><th>状态</th><th>小节</th><th>学生端版本</th><th>制作时间</th><th>操作</th></tr></thead><tbody>${visible.map(({source,id,status,publication})=>`<tr><td><div class="lesson-name"><span class="lesson-file">${icon('book')}</span><div><strong>${esc(source.filename||'教材')}</strong><small>${esc(sourceTitle(source))}</small></div></div></td><td>${lessonBadge(status)}</td><td><small class="muted">${sectionCount(source)} 个小节</small></td><td>${publication?.status==='published'?`<span class="badge">已发布 · ${esc(publication.version)}</span>`:publication?.status==='withdrawn'?'<span class="badge pending">已撤回</span>':'<small class="muted">尚未发布</small>'}</td><td><small class="muted">${esc(dateText(source.created_at||source.parsed_at))}</small></td><td><div class="row"><button type="button" class="btn small" data-lesson-open="${esc(id)}">${status.key==='done'?'查看教案':'继续制作'}</button></div></td></tr>`).join('')}</tbody></table></div><div class="table-footer"><span>按最近更新排序</span><span>共 ${visible.length} 份教案</span></div>`:emptyView);
-  return pageHead('LESSON LIBRARY','你的教案，都在这里','制作状态与发布版本一目了然，方便随时接着做、随时回看历史。',button('导入新教材','goto-upload','primary','plus'))
-    +`<div class="lesson-tabs" role="tablist">${tabs}</div>`
-    +`<section class="panel">${table}</section>`
-    +`<section class="section-gap">${lessonState.courses.length?`<div class="panel"><div class="panel-heading"><div><h2>已发布到学生端的课程</h2><p class="panel-heading-note">每次发布都会生成一个新版本，学生从课程列表进入对应版本。</p></div></div><div class="table-wrap"><table><thead><tr><th>课程</th><th>版本</th><th>小节</th><th>互动讲解</th><th>发布时间</th><th>操作</th></tr></thead><tbody>${lessonState.courses.map(course=>`<tr><td><strong>${esc(course.title)}</strong><div class="course-sub">${esc(course.subject||'未标注科目')}</div></td><td><span class="badge${course.status==='published'?'':' pending'}">${course.status==='published'?'发布中':'已撤回'}</span><small class="muted"> ${esc(course.version)}</small></td><td><small class="muted">${course.sections} 个</small></td><td><small class="muted">${(course.narration_sections||[]).length} 节已配讲解${course.interactive_ready?'':' · 旧版互动'}</small></td><td><small class="muted">${esc(dateText(course.updated_at))}</small></td><td><div class="row">${course.status==='published'?`<button type="button" class="text-button" data-withdraw="${esc(course.course_id)}" data-withdraw-title="${esc(course.title)}">撤回</button>`:'<small class="muted">已撤回 · 可在预览与发布重新发布</small>'}</div></td></tr>`).join('')}</tbody></table></div></div>`:`<section class="panel">${empty('shield','还没有发布课程','教案制作完成后，到“预览与发布”选择公开或班级范围，学生即可在自己的课程列表里看到。','<a class="btn" href="#review">去看看发布流程 →</a>',true)}</section>`}</section>`;
+  const table=filter==='deleted'?deletedTable:(visible.length?`<div class="table-wrap"><table><thead><tr><th>教案 / 教材</th><th>状态</th><th>小节</th><th>学生端版本</th><th>制作时间</th><th>操作</th></tr></thead><tbody>${visible.map(({source,id,status,publication})=>`<tr><td><div class="lesson-name"><span class="lesson-file">${icon('book')}</span><div><strong>${esc(source.filename||'教材')}</strong><small>${esc(sourceTitle(source))}</small></div></div></td><td>${lessonBadge(status)}</td><td><small class="muted">${sectionCount(source)} 个小节</small></td><td>${publication?.status==='published'?`<span class="badge">已发布 · ${esc(publication.version)}</span>`:publication?.status==='withdrawn'?'<span class="badge pending">已撤回</span>':'<small class="muted">尚未发布</small>'}</td><td><small class="muted">${esc(dateText(source.created_at||source.parsed_at))}</small></td><td><div class="row">${source.generation_evidence?.class_html_import?'<small class="muted">导入网页</small>':`<button type="button" class="btn small" data-lesson-open="${esc(id)}">继续编辑</button>`}${publication?.status==='published'&&publication.interactive_ready?`<button type="button" class="btn small" data-published-preview="${esc(publication.course_id)}" data-published-version="${esc(publication.version)}">打开网页</button>`:''}</div></td></tr>`).join('')}</tbody></table></div><div class="table-footer"><span>按最近更新排序</span><span>共 ${visible.length} 份教案</span></div>`:emptyView);
+  return filter==='published'?publishedLibrary(published):`<section class="panel">${table}</section>`;
 }
 function classManagement(){
   return pageHead('CLASSROOM MANAGEMENT','让每一位同学，走进课堂','创建班级，将专属课程／班级码交给学生。',button('创建班级','create-class','primary','plus'))+
   `<div class="intro-note">${icon('key')}<div><strong>有效代码，即可入班</strong>学生注册并登录后，输入教师发放的代码即可加入，无需审核。班级码有效期为 30 天；重新生成后，旧码立即失效，已加入的学生不受影响。</div></div><div class="between" style="margin-bottom:20px"><h2>我的班级 <small class="muted">${classes.length} 个</small></h2>${button('刷新列表','refresh-classes','small','refresh')}</div>`+
-  (classes.length?`<div class="class-grid">${classes.map(c=>`<section class="panel class-card"><div class="between"><span class="tag">授课班级</span><span class="muted">${c.members} 名学生</span></div><h3>${esc(c.name)}</h3><p class="class-meta">${esc(c.term||'未设置学期')}</p><div class="row"><button type="button" class="btn primary small" data-members="${esc(c.id)}">${icon('users')}查看成员</button><button type="button" class="btn small" data-code="${esc(c.id)}">${icon('key')}重新生成班级码</button></div><div class="class-card-footer"><span>学生凭有效代码直接加入</span>${c.pending_count?`<button type="button" class="text-button" data-requests="${esc(c.id)}">历史待审 ${c.pending_count} 条 →</button>`:'<span class="badge">正常授课</span>'}</div></section>`).join('')}</div>`:`<section class="panel">${empty('users','一间新课堂，等待你的命名','创建班级后会生成专属代码，保存并发给你的学生。',button('创建第一个班级','create-class','primary','plus'))}</section>`);
+  (classes.length?`<div class="class-grid">${classes.map(c=>`<section class="panel class-card"><div class="between"><span class="tag">授课班级</span><span class="muted">${c.members} 名学生</span></div><h3>${esc(c.name)}</h3><p class="class-meta">${esc(c.term||'未设置学期')}</p><div class="row"><button type="button" class="btn primary small" data-members="${esc(c.id)}">${icon('users')}查看成员</button><button type="button" class="btn small" data-code="${esc(c.id)}">${icon('key')}重新生成班级码</button><button type="button" class="btn tg-btn-danger small" data-delete-class="${esc(c.id)}">${icon('trash')}删除班级</button></div><div class="class-card-footer"><span>学生凭有效代码直接加入</span>${c.pending_count?`<button type="button" class="text-button" data-requests="${esc(c.id)}">历史待审 ${c.pending_count} 条 →</button>`:'<span class="badge">正常授课</span>'}</div></section>`).join('')}</div>`:`<section class="panel">${empty('users','一间新课堂，等待你的命名','创建班级后会生成专属代码，保存并发给你的学生。',button('创建第一个班级','create-class','primary','plus'))}</section>`);
 }
 function account(){
-  return pageHead('ACCOUNT SETTINGS','照顾好你的教学账号','管理登录信息与账号安全。')+`<div class="account-grid"><section class="panel"><div class="panel-heading"><h2>个人信息</h2><span class="tag">教师</span></div><div class="panel-body"><div class="account-identity"><span class="avatar">${esc(Array.from(identity.display_name)[0]||'师')}</span><div><h2>${esc(identity.display_name)}</h2><p class="muted">贝叶斯 · 教师空间</p></div></div><dl class="detail-list"><dt>登录账号</dt><dd>${esc(identity.login_name)}</dd><dt>当前身份</dt><dd>教师</dd><dt>授课班级</dt><dd>${classes.length} 个</dd><dt>入班方式</dt><dd>学生输入教师发放的有效班级码直接加入</dd></dl></div></section><section class="panel"><div class="panel-heading"><h2>账号安全</h2>${icon('shield')}</div><div class="panel-body"><div class="security-action"><h3>登录密码</h3><p>支持修改密码。密码至少 8 位，包含英文字母和数字。</p>${button('修改密码','change-password','','key')}</div><div class="security-action"><h3>退出当前账号</h3><p>在公用设备完成教学后，记得退出登录。</p>${button('退出登录','logout','','logout')}</div></div></section><section class="panel" id="usage-panel"><div class="panel-heading"><h2>模型用量</h2>${icon('chart')}</div><div class="panel-body"><div class="loading-state"><span class="loading-dot"></span>正在统计最近 30 天的用量…</div></div></section></div>`;
+  return pageHead('ACCOUNT SETTINGS','照顾好你的教学账号','管理登录信息与账号安全。')+`<div class="account-grid"><section class="panel"><div class="panel-heading"><h2>个人信息</h2><span class="tag">教师</span></div><div class="panel-body"><div class="account-identity"><span class="avatar">${esc(Array.from(identity.display_name)[0]||'师')}</span><div><h2>${esc(identity.display_name)}</h2><p class="muted">贝叶斯 · 教师空间</p></div></div><dl class="detail-list"><dt>登录账号</dt><dd>${esc(identity.login_name)}</dd><dt>当前身份</dt><dd>教师</dd><dt>授课班级</dt><dd>${classes.length} 个</dd><dt>入班方式</dt><dd>学生输入教师发放的有效班级码直接加入</dd></dl></div></section><section class="panel"><div class="panel-heading"><h2>账号安全</h2>${icon('shield')}</div><div class="panel-body"><div class="security-action"><h3>登录密码</h3><p>支持修改密码。密码至少 8 位，包含英文字母和数字。</p>${button('修改密码','change-password','','key')}</div><div class="security-action"><h3>退出当前账号</h3><p>在公用设备完成教学后，记得退出登录。</p>${button('退出登录','logout','','logout')}</div></div></section><section class="panel" id="usage-panel"><div class="panel-heading"><h2>模型服务与用量</h2>${icon('chart')}</div><div class="panel-body"><div id="model-status-section" class="model-status-box"><div class="loading-state"><span class="loading-dot"></span>正在检查模型服务状态…</div></div><div id="usage-summary-section"><div class="loading-state"><span class="loading-dot"></span>正在统计最近 30 天的用量…</div></div></div></section></div>`;
 }
 async function loadUsage(){
-  const panel=document.querySelector('#usage-panel');
-  if(!panel)return;
-  const body=panel.querySelector('.panel-body');
+  const body=document.querySelector('#usage-summary-section');
+  if(!body)return;
   try{
     const data=await api('/usage/summary?days=30');
     const t=data.totals||{},num=value=>Number(value||0).toLocaleString('zh-CN');
@@ -520,7 +687,33 @@ async function loadUsage(){
     if(retry)retry.onclick=()=>{body.innerHTML='<div class="loading-state"><span class="loading-dot"></span>正在统计最近 30 天的用量…</div>';loadUsage();};
   }
 }
-function missingPage(unknown=''){return `<section class="page-head"><h1>这个页面不存在</h1><p>${unknown?`没有名为 <code>${esc(unknown)}</code> 的页面。`:''}可能是链接过期或页面已下线；旧版演示预览已随改版下线。</p></section><div class="empty-state"><h3>回到教学工作台</h3><p>从工作台继续备课，或打开教案管理查看已有课程。</p><a class="btn primary" href="#dashboard">回到工作台</a></div>`;}
+let modelStatusSequence=0;
+const modelStatusLoading='<div class="loading-state"><span class="loading-dot"></span>正在检查模型服务状态…</div>';
+function modelStatusView({ready,failed}){
+  const badge=ready
+    ?`<span class="model-status-badge is-ready" role="img" aria-label="模型可用"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.6 4.5 4.4L19 7.2"/></svg></span>`
+    :`<span class="model-status-badge is-unavailable" role="img" aria-label="模型不可用"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></span>`;
+  const title=failed?'模型状态检查失败':ready?'模型服务已就绪':'模型服务待配置';
+  const description=failed?'暂时无法检查生成服务，请刷新状态后重试。':ready?'模型由 DSH 统一调度 · 已就绪。配置检查不代表模型网络连通性验证。':'模型由 DSH 统一调度 · 待运维配置。完成服务器模型配置后可生成；已有课程仍可编辑、预览和导出。';
+  return `<div class="model-status-head"><div class="model-status-main">${badge}<div class="model-status-copy"><strong>${title}</strong><p class="muted">${description}</p></div></div><button type="button" class="btn small" id="model-status-refresh">刷新服务状态</button></div>`;
+}
+async function loadModelStatus(){
+  const section=document.querySelector('#model-status-section');
+  if(!section)return;
+  const sequence=++modelStatusSequence;
+  section.innerHTML=modelStatusLoading;
+  let data=null,failed=false;
+  try{data=await api('/generation-capabilities');}catch(error){failed=true;}
+  if(sequence!==modelStatusSequence)return;
+  const target=document.querySelector('#model-status-section');
+  if(!target)return;
+  const PIPELINE_VERSION='design-review-v1';
+  const ready=!failed&&Boolean(data&&(data.default_pipeline_version||data.pipeline_version)===PIPELINE_VERSION&&(data.resource_generation_ready??data.ready)&&(data.qmd_generation_ready??data.ready));
+  target.innerHTML=modelStatusView({ready,failed});
+  const refresh=target.querySelector('#model-status-refresh');
+  if(refresh)refresh.onclick=()=>{loadModelStatus();};
+}
+function missingPage(unknown=''){return `<section class="page-head"><h1>这个页面不存在</h1><p>${unknown?`没有名为 <code>${esc(unknown)}</code> 的页面。`:''}可能是链接过期或页面已下线；旧版演示预览已随改版下线。</p></section><div class="empty-state"><h3>回到教学工作台</h3><p>从工作台继续备课，或打开教学网页库查看已有课程。</p><a class="btn primary" href="#dashboard">回到工作台</a></div>`;}
 
 function createClass(){
   openDialog('创建一个新班级',`<form id="class-form" class="stack"><label for="class-name">班级名称<input id="class-name" name="name" required maxlength="120" placeholder="例如：经济数据分析 2026 秋季一班"></label><label for="class-term">学期 <small class="muted">选填</small><input id="class-term" name="term" maxlength="60" placeholder="例如：2026–2027 第一学期"></label><p class="muted">创建后会生成课程／班级码，学生凭码直接加入。</p><p class="error-text" id="class-error" role="alert"></p><div class="form-actions"><button type="button" class="btn" data-dialog-close>取消</button><button type="submit" class="btn primary">创建并生成班级码</button></div></form>`);
@@ -540,6 +733,21 @@ function rotateCode(id){
   openDialog('重新生成班级码',`<p>为 <strong>${esc(classroom.name)}</strong> 生成新码。</p><p class="muted">旧码会立即失效；已经加入的学生与历史申请保留。新码有效期为 30 天。</p><p class="error-text" id="rotate-error" role="alert"></p><div class="form-actions"><button type="button" class="btn" data-dialog-close>取消</button><button type="button" class="btn primary" id="rotate-submit">确认重新生成</button></div>`);
   const errorText=document.querySelector('#rotate-error');
   document.querySelector('#rotate-submit').onclick=async event=>{const submit=event.currentTarget;submit.disabled=true;try{const result=await api('/classrooms/'+encodeURIComponent(id)+'/join-code',{method:'POST',body:{}});showClassCode(result,classroom.name);}catch(error){errorText.textContent=error.message;submit.disabled=false;}};
+}
+function deleteClass(id){
+  const classroom=classes.find(c=>c.id===id);if(!classroom)return;
+  openDialog('删除班级',`<p>确认删除 <strong>${esc(classroom.name)}</strong> 吗？</p><p class="muted">删除后，该班级的班级码立即失效，并会从教师班级列表与学生课堂列表中移除（当前 ${Number(classroom.members||0)} 名学生）；已发布课件与历史记录保留。此操作无法撤销。</p><p class="error-text" id="delete-class-error" role="alert"></p><div class="form-actions"><button type="button" class="btn" data-dialog-close>取消</button><button type="button" class="btn tg-btn-danger" id="delete-class-submit">确认删除</button></div>`);
+  const errorText=document.querySelector('#delete-class-error');
+  document.querySelector('#delete-class-submit').onclick=async event=>{
+    const submit=event.currentTarget;submit.disabled=true;
+    try{
+      await api('/classrooms/'+encodeURIComponent(id),{method:'DELETE'});
+      dialog.close();
+      await loadClasses();
+      await showPage();
+      notify(`已删除班级「${classroom.name}」`);
+    }catch(error){errorText.textContent=error.message;submit.disabled=false;}
+  };
 }
 async function showRequests(id){
   const classroom=classes.find(c=>c.id===id);if(!classroom)return;
@@ -573,25 +781,50 @@ async function action(name,target){
   if(name==='change-password'){changePassword();return;}
   if(name==='refresh-members'){await analyticsView.refresh({manual:true});return;}
   if(name==='refresh-classes'){target.disabled=true;try{await loadClasses();await showPage();}finally{target.disabled=false;}return;}
-  if(name==='open-deleted-lessons'){await courseFlow.openDeletedSources();return;} if(name==='refresh-lessons'){target.disabled=true;try{await loadLessons();await showPage();}finally{target.disabled=false;}return;}
+  if(name==='open-deleted-lessons'){await courseFlow.openDeletedSources();return;}
+  if(name==='refresh-lessons'){
+    target.disabled=true;
+    try{await loadLessons();if(currentPage==='lessons')renderLessonLibraryLocal();else await showPage();}
+    finally{if(target.isConnected)target.disabled=false;}
+    return;
+  }
   if(name==='logout'){target.disabled=true;try{await api('/auth/logout',{method:'POST',body:{}});location.assign('/login?portal=teacher');}catch(error){target.disabled=false;throw error;}}
 }
 content.addEventListener('click',event=>{
   if(currentPage==='studio'){narrationStudio.onClick(event).catch(error=>notify(error.message,true));}
-  const lessonButton=event.target.closest('[data-lesson-open],[data-lesson-filter],[data-lesson-restore],[data-lesson-refresh-deleted],[data-lesson-review]');
+  const lessonButton=event.target.closest('[data-published-preview],[data-lesson-open],[data-lesson-filter],[data-lesson-restore],[data-lesson-refresh-deleted],[data-lesson-review]');
   const target=event.target.closest('button');if(!target&&!lessonButton)return;
-  if(lessonButton?.dataset.lessonFilter){lessonState.filter=lessonButton.dataset.lessonFilter;try{localStorage.setItem('jinke-lesson-filter',lessonState.filter);}catch(error){}if(lessonState.filter==='deleted'&&lessonState.deleted===null){content.innerHTML=skeletonPage();loadDeletedHistory().then(()=>{if(currentPage==='lessons')content.innerHTML=lessonLibrary();});return;}content.innerHTML=lessonLibrary();return;}
+  if(lessonButton?.dataset.lessonFilter){
+    lessonState.filter=lessonButton.dataset.lessonFilter;
+    try{if(!['published','deleted'].includes(lessonState.filter))localStorage.setItem('jinke-lesson-filter',lessonState.filter);}catch(error){}
+    syncLessonTabs();
+    if(lessonState.filter==='deleted'&&lessonState.deleted===null){
+      renderLessonBody();
+      loadDeletedHistory().then(()=>{if(currentPage==='lessons'&&lessonState.filter==='deleted')renderLessonLibraryLocal();});
+      return;
+    }
+    renderLessonBody();
+    return;
+  }
   if(lessonButton?.dataset.lessonRestore){
       lessonButton.disabled=true;
       api('/source-documents/'+encodeURIComponent(lessonButton.dataset.lessonRestore)+'/restore',{method:'POST',body:{}})
-        .then(async()=>{await loadLessons();await loadDeletedHistory(true);if(currentPage==='lessons')content.innerHTML=lessonLibrary();notify('课件已恢复，回到教案列表；学生端需要重新发布后才会出现。');})
+        .then(async()=>{await loadLessons();await loadDeletedHistory(true);renderLessonLibraryLocal();notify('课件已恢复，回到教案列表；学生端需要重新发布后才会出现。');})
         .catch(error=>{lessonButton.disabled=false;notify(error.message,true);});
       return;
     }
     if(lessonButton?.dataset.lessonRefreshDeleted){
-      content.innerHTML=skeletonPage();loadDeletedHistory(true).then(()=>{if(currentPage==='lessons')content.innerHTML=lessonLibrary();});return;
+      const host=document.querySelector('#lesson-library-body');
+      if(host)host.innerHTML='<section class="panel"><div class="panel-body" aria-busy="true"><div class="skeleton-line" style="width:30%"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div></section>';
+      loadDeletedHistory(true).then(()=>{if(currentPage==='lessons'&&lessonState.filter==='deleted')renderLessonLibraryLocal();});return;
     }
-    if(lessonButton?.dataset.lessonReview){
+    if(lessonButton?.dataset.publishedPreview){
+      lessonButton.disabled=true;
+      courseFlow.openPublished(lessonButton.dataset.publishedPreview,lessonButton.dataset.publishedVersion)
+        .catch(error=>notify(error.message,true)).finally(()=>{if(lessonButton.isConnected)lessonButton.disabled=false;});
+      return;
+    }
+  if(lessonButton?.dataset.lessonReview){
       lessonButton.disabled=true;
       courseFlow.open(lessonButton.dataset.lessonReview,'review').catch(error=>{lessonButton.disabled=false;notify(error.message,true);});
       return;
@@ -599,7 +832,9 @@ content.addEventListener('click',event=>{
     if(lessonButton?.dataset.lessonOpen){lessonButton.disabled=true;courseFlow.open(lessonButton.dataset.lessonOpen).catch(error=>{lessonButton.disabled=false;notify(error.message,true);});return;}
   if(target.dataset.action)action(target.dataset.action,target).catch(error=>notify(error.message,true));
   else if(target.dataset.analyticsStudent)analyticsView.showStudent(target.dataset.analyticsStudent);
+  else if(target.dataset.member&&target.closest('#analytics-assessment-body'))analyticsView.showStudent(target.dataset.member);
   else if(target.dataset.code)rotateCode(target.dataset.code);
+  else if(target.dataset.deleteClass)deleteClass(target.dataset.deleteClass);
   else if(target.dataset.members){selectedClass=target.dataset.members;location.hash='analytics';}
   else if(target.dataset.requests)showRequests(target.dataset.requests);
   else if(target.dataset.withdraw)withdrawCourse(target.dataset.withdraw,target.dataset.withdrawTitle);
@@ -610,10 +845,21 @@ dialogBody.addEventListener('click',event=>{if(event.target.closest('[data-dialo
 document.querySelector('#dialog-close').onclick=()=>dialog.close();
 dialog.addEventListener('close',()=>{dialogBody.textContent='';});
 document.querySelector('#profile-button').onclick=()=>{location.hash='account';};
-document.querySelector('#menu-button').onclick=()=>{const open=document.querySelector('#sidebar').classList.toggle('open');document.querySelector('#sidebar-scrim').hidden=!open;document.querySelector('#menu-button').setAttribute('aria-expanded',String(open));};
-document.querySelector('#sidebar-scrim').onclick=closeMenu;
-document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMenu();});
-document.querySelector('#help-button').onclick=()=>openDialog('欢迎来到贝叶斯教师空间',`<div class="stack"><p><strong>班级管理</strong><br>创建班级、保存并发放班级码。学生凭有效码直接加入。</p><p><strong>班级学情</strong><br>按班级、课程和小节查看学生已保存的阅读进度，支持学生明细和自动刷新。课内练习反馈、Python 运行和实验操作暂不计入统计。</p><p><strong>课程制作</strong><br>上传 Word/PDF 后先确认目录，再生成自定义 QMD 和课程资源。教师可逐块修改并保存版本，讲解功能可在后续按需添加。</p><p><strong>账号设置</strong><br>支持修改密码和退出登录。</p></div>`);
+document.querySelector('#menu-button').onclick=()=>{
+  const sidebar=document.querySelector('#sidebar');
+  const open=sidebar.classList.toggle('open');
+  document.querySelector('#sidebar-scrim').hidden=!open;
+  document.querySelector('#menu-button').setAttribute('aria-expanded',String(open));
+  syncDrawerInert();
+  if(open){const first=sidebar.querySelector('a[href],button:not([disabled])');if(first)first.focus();}
+};
+document.querySelector('#sidebar-scrim').onclick=()=>closeMenu(true);
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  const sidebar=document.querySelector('#sidebar');
+  if(sidebar&&sidebar.classList.contains('open'))closeMenu(true);
+  else closeMenu();
+});
 window.addEventListener('hashchange',()=>showPage().catch(error=>notify(error.message,true)));
 window.addEventListener('pagehide',()=>{requestFeedback.clear();analyticsView.leave();narrationStudio.leave();videoStudio.leave();});
 window.addEventListener('focus',()=>{if(currentPage==='analytics')analyticsView.refresh({background:true});});

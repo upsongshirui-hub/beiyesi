@@ -12,6 +12,8 @@
     let scheduled = false;
     let explanationSections = new Map();
     let explanationDomReady = false;
+    let readingAnchors = new Set();
+    let indexedPositions = [];
     const explanationButtons = new Map();
     const headingSelector = 'h1,h2,h3,h4,h5,h6';
     const sendToParent = data => parent.postMessage({ source: 'jinke-word-course', ...data }, root.origin);
@@ -92,17 +94,35 @@
         (link.querySelector('.nav-tags') || link).appendChild(badge);
       }
     };
+    const indexPositions = () => {
+      // Imported pages may place the section ID on a wrapper well above the
+      // heading, or put their cover outside <main>. Follow the actual targets
+      // of the published table of contents, in document order.
+      indexedPositions = [...readingAnchors].map(anchor => {
+        const element = document.getElementById(anchor);
+        if (!element) return null;
+        return { anchor, element, heading: element.matches(headingSelector) ? null : element.querySelector(headingSelector) };
+      }).filter(Boolean).sort((a,b) => a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+    };
     const publishPosition = () => {
       scheduled = false;
-      let current = headings[0];
-      for (const heading of headings) {
-        const rect = heading.element.getBoundingClientRect();
+      let current = '', first = '';
+      // A short last section can never reach the usual top threshold. Only
+      // advance to it when the document actually scrolled to its bottom.
+      const scroller = document.scrollingElement;
+      const atEnd = scroller && scroller.scrollTop > 0 &&
+        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 2;
+      const threshold = Math.min(220, Math.max(100, innerHeight * .25));
+      for (const { element, heading, anchor } of (readingAnchors.size ? indexedPositions : headings)) {
+        let rect = element.getBoundingClientRect();
+        if ((!rect.width || !rect.height) && heading) rect = heading.getBoundingClientRect();
         if (!rect.width || !rect.height) continue;
-        if (rect.top <= 100) current = heading;
-        else break;
+        if (!first) first = anchor;
+        if (rect.top <= threshold || (atEnd && rect.top < innerHeight)) current = anchor;
       }
-      if (current && current.anchor !== lastAnchor) {
-        lastAnchor = current.anchor;
+      if (!current) current = first;
+      if (current && current !== lastAnchor) {
+        lastAnchor = current;
         sendToParent({ type: 'position', anchor: lastAnchor });
       }
     };
@@ -114,6 +134,14 @@
     };
     addEventListener('message', event => {
       if (event.source !== parent || event.origin !== root.origin || !event.data) return;
+      if (event.data.type === 'jinke-word-course-reading-sections') {
+        if (!Array.isArray(event.data.sections) || event.data.sections.length > 1000
+            || event.data.sections.some(anchor => typeof anchor !== 'string' || !anchor || anchor.length > 256)) return;
+        readingAnchors = new Set(event.data.sections);
+        indexPositions();
+        schedulePosition();
+        return;
+      }
       if (event.data.type === 'jinke-word-course-explanations') {
         if (!Array.isArray(event.data.sections) || event.data.sections.length > 1000) return;
         explanationSections = new Map(event.data.sections.filter(section =>
@@ -143,7 +171,8 @@
       explanationDomReady = true;
       applyExplanations();
       const body = document.querySelector('main') || document.body;
-      headings = [...(body?.querySelectorAll('h1,h2,h3,h4') || [])].map(element => ({
+      indexPositions();
+      headings = [...(body?.querySelectorAll(headingSelector) || [])].map(element => ({
         element, anchor: (element.id ? element : element.closest('[id]'))?.id
       })).filter(heading => heading.anchor);
       document.addEventListener('scroll', schedulePosition, { passive: true, capture: true });

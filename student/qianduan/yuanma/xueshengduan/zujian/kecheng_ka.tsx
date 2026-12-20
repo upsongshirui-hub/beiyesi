@@ -7,7 +7,7 @@ import type { Course, Scene } from "@/gongxiang/kecheng/xieyi";
 import type { Progress } from "@/xueshengduan/shuju/leixing";
 import { ProgressView } from "@/xueshengduan/zujian/jindu";
 import { ArrowRight, Clock3 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { learningState } from "../xuexi/liucheng";
 export function CourseCard({
   course,
@@ -18,6 +18,8 @@ export function CourseCard({
   progress?: Progress;
   scene?: Scene;
 }) {
+  const location = useLocation();
+  const state = { catalog: location.pathname + location.search };
   const s = scene || firstScene(course.scenes);
   const started = learningState(progress) !== "notstarted";
   const overview = "/kecheng/" + encodeURIComponent(course.id) + scope(s);
@@ -26,9 +28,9 @@ export function CourseCard({
   return (
     <article className="kecheng-ka">
       <Link
-        to={"/kecheng/" + course.id + scope(s)}
+        to={overview} state={state}
         className="kecheng-fengmian"
-        aria-label={"查看" + course.subject}
+        aria-label={"查看" + course.subject + " · " + course.title}
       >
         <CourseArt kind={course.cover} />
         <Badge variant="secondary">{course.category}</Badge>
@@ -41,7 +43,7 @@ export function CourseCard({
             {course.duration} 分钟
           </span>
         </div>
-        <Link to={"/kecheng/" + course.id + scope(s)}>
+        <Link to={overview} state={state}>
           <h3>{course.subject}</h3>
           <p>{course.title}</p>
         </Link>
@@ -59,7 +61,7 @@ export function CourseCard({
           <span className="fuzhu">{sceneName(s, course.sceneLabels)}</span>
           <Link
             className="wenzi-lianjie"
-            to={destination}
+            to={destination} state={state}
           >
             {learningState(progress) === "completed" ? "回顾课件" : started ? "继续学习" : "查看课程"}
             <ArrowRight size={15} />

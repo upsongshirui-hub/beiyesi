@@ -52,6 +52,21 @@ def test_configured_dsh_is_only_one_prerequisite(local_runtime):
     assert broken["word_authoring"]["checks"]["dsh_packages"]["missing"]
 
 
+def test_missing_root_dependency_manifest_blocks_despite_configured_model(local_runtime):
+    manifest = local_runtime / "package.json"
+    original = manifest.read_bytes()
+    status = {"installed": True, "configured": True, "configuration_readable": True}
+    manifest.unlink()
+    before = rr.inspect_readiness(root=local_runtime, dsh_status=status)["word_authoring"]
+    assert before["checks"]["dsh_binary"]["ready"]
+    assert before["checks"]["dsh_configuration"]["ready"]
+    assert before["checks"]["dsh_packages"]["missing"] == ["package.json dependencies"]
+    assert not before["ready"]
+    manifest.write_bytes(original)
+    after = rr.inspect_readiness(root=local_runtime, dsh_status=status)["word_authoring"]
+    assert after["ready"] and not after["network_verified"]
+
+
 def test_offline_audit_does_not_read_credentials_or_invoke_provider(local_runtime, monkeypatch):
     original = Path.open
     def guarded(path, *args, **kwargs):

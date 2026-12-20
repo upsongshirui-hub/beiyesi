@@ -1,5 +1,5 @@
 /** Word authoring tools. Credentials/configuration are never part of this server. */
-import {readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync, openSync, writeSync, closeSync, renameSync, unlinkSync, copyFileSync} from 'node:fs';
+import {realpathSync, readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync, openSync, writeSync, closeSync, renameSync, unlinkSync, copyFileSync} from 'node:fs';
 import {join, dirname, extname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawn} from 'node:child_process';
@@ -38,7 +38,12 @@ const server = new McpServer({name: 'word-authoring', version: '1.0.0'});
 const active = new Set();
 const networkEnv = Object.fromEntries(['HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy'].filter(name => process.env[name]).map(name => [name, process.env[name]]));
 const assetDispatcher = new EnvHttpProxyAgent();
-const cacheRoot = resolve(process.env.JINKE_WORD_CACHE_DIR || join(ROOT, 'backend/data/word-authoring-cache'));
+// ECS mounts its private data through this deployment-owned link. Resolve only that
+// base; shared_cache still rejects links at/below the cache and in explicit paths.
+const dataDir = join(ROOT, 'backend/data');
+const cacheRoot = process.env.JINKE_WORD_CACHE_DIR
+  ? resolve(process.env.JINKE_WORD_CACHE_DIR)
+  : join(existsSync(dataDir) ? realpathSync(dataDir) : dataDir, 'word-authoring-cache');
 const sharedCache = createSharedCache(cacheRoot);
 const packageInstaller = createPackageInstaller({ws, cache: sharedCache, cacheRoot, python, execute});
 async function execute(command, args, timeoutMs = 120000, trustedUserPaths = false, trustedNetwork = false, runtimeHelper = false) {
@@ -49,9 +54,10 @@ async function execute(command, args, timeoutMs = 120000, trustedUserPaths = fal
     const child = spawn(command, args, {cwd: ws.root, env: launchEnv, windowsHide: true, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe']});
     active.add(child);
     let stdout = '', stderr = '', timedOut = false, truncated = false;
-    const collect = (current, chunk) => { const next = current + chunk.toString('utf8'); if (next.length > 80000) truncated = true; return next.slice(-80000); };
-    child.stdout.on('data', chunk => {stdout = collect(stdout, chunk);});
-    child.stderr.on('data', chunk => {stderr = collect(stderr, chunk);});
+    const stdoutLimit = runtimeHelper ? 262144 : 80000;
+    const collect = (current, chunk, limit = 80000) => { const next = current + chunk.toString('utf8'); if (next.length > limit) truncated = true; return next.slice(-limit); };
+    child.stdout.on('data', chunk => {stdout = collect(stdout, chunk, stdoutLimit);});
+    child.stderr.on('data', chunk => {stderr = collect(stderr, chunk, 80000);});
     const timer = setTimeout(() => {timedOut = true; void killTree(child);}, Math.max(1000, Math.min(timeoutMs, 300000)));
     child.once('error', error => {clearTimeout(timer); active.delete(child); reject(error);});
     child.once('close', code => {clearTimeout(timer); active.delete(child); done({exit_code: code, timed_out: timedOut, duration_ms: Date.now() - started, stdout: redact(stdout), stderr: redact(stderr), output_truncated: truncated});});
@@ -83,14 +89,20 @@ function recordOutputs() {
   const path = evidence('output-files', {tool: 'record_outputs', files});
   appendEvidence(ledger, {tool: 'record_outputs', ok: true, evidence_path: path});
 }
+// Timing diagnostics only: the target path (never file content or questions) and
+// elapsed time let exported ledgers separate repeated reads and slow tools.
+function ledgerTarget(args) {
+  const path = args && typeof args === 'object' ? (args.path ?? args.entry) : undefined;
+  return typeof path === 'string' && path.length <= 300 ? {target: path} : {};
+}
 async function invokeTool(name, fn, args) {
-  const start = new Date().toISOString();
+  const start = new Date().toISOString(), began = Date.now();
   try {
     const value = await fn(args);
-    appendEvidence(ledger, {tool: name, start, ok: true, evidence_path: value?.evidence_path || null, reused: value?.reused === true});
+    appendEvidence(ledger, {tool: name, start, ok: true, evidence_path: value?.evidence_path || null, reused: value?.reused === true, duration_ms: Date.now() - began, ...ledgerTarget(args)});
     return value;
   } catch (error) {
-    appendEvidence(ledger, {tool: name, start, ok: false, error: redact(error.message)});
+    appendEvidence(ledger, {tool: name, start, ok: false, error: redact(error.message), duration_ms: Date.now() - began, ...ledgerTarget(args)});
     throw error;
   }
 }
@@ -124,8 +136,9 @@ function inspectionView(result, max = 6000) {
   return {...result, observation: result.observation.slice(0, max), more: result.observation.length > max};
 }
 function renderView(result) {
-  const {page_hashes, ...rest} = result;
+  const {page_hashes, layout, ...rest} = result;
   return {...rest, ...(result.page_render ? {page_render: {...result.page_render, pages: (result.page_render.pages || []).map(({page, image}) => ({page, image}))}} : {}),
+    ...(layout ? {layout: {...layout, text_area: undefined, findings: (layout.findings || []).slice(0, 20)}} : {}),
     page_hash_count: Object.keys(page_hashes || {}).length};
 }
 function siteView(result) {
@@ -144,6 +157,8 @@ const planUnits = {
 register('set_work_plan', '固定本次制作的成果与检查点清单，进度由实际文件和工具证据计算。先读取确认范围与已有成果，按实际教案、网页和实验路径列清单；不能用调用次数或自报百分比代替。已有清单只读复用，不因失败重试改变分母。',
   {tasks: z.array(z.object({id: z.string().regex(/^[a-z][a-z0-9_-]{0,79}$/), group: z.enum(['source', 'lesson', 'site', 'labs', 'review']),
     unit: z.enum(Object.values(planUnits).flat()), path: z.string().optional(), check_id: z.enum(['source_coverage', 'formulas', 'word_render', 'web_runtime', 'labs_runtime']).optional()})).min(1).max(100)}, ({tasks}) => {
+    const path = join(ws.root, 'work-plan.json');
+    if (existsSync(path)) return {reused: true, plan: JSON.parse(readFileSync(path, 'utf8'))};
     const ids = new Set();
     for (const task of tasks) {
       if (ids.has(task.id) || !planUnits[task.group].includes(task.unit)) throw Error('工作清单存在重复ID或不匹配的检查类型');
@@ -158,8 +173,6 @@ register('set_work_plan', '固定本次制作的成果与检查点清单，进�
       }
       if (task.group === 'review' && !task.check_id) throw Error('审核检查点需要check_id');
     }
-    const path = join(ws.root, 'work-plan.json');
-    if (existsSync(path)) return {reused: true, plan: JSON.parse(readFileSync(path, 'utf8'))};
     const plan = {version: 1, tasks};
     writeFileSync(path, JSON.stringify(plan));
     return {plan, note: '清单只确定工作量，完成状态由程序根据实际证据核验；不代表内容已经通过审核。'};
@@ -219,7 +232,10 @@ register('read_docx', '提取实际DOCX的完整段落/表格OOXML、原生OMML�
     const extraction_hashes = result.exit_code === 0 ? hashesUnder(destination) : {};
     const evidence_path = evidence('docx-extraction', {tool: 'read_docx', source: path, source_sha256, ...result, extraction: output, extraction_hashes});
     if (result.exit_code !== 0) throw Error(result.stderr || 'DOCX提取失败');
-    return {...output, path: ws.relative(output.path), evidence_path, note: '按需用read_text分段读取提取JSON/原始XML，用view_image检查原图；段号不是页码。'};
+    const image_map = Array.isArray(output.image_map)
+      ? output.image_map.map(row => ({...row, path: row.path ? ws.relative(row.path) : row.path}))
+      : undefined;
+    return {...output, ...(image_map ? {image_map} : {}), path: ws.relative(output.path), evidence_path, note: '按需用read_text分段读取提取JSON/原始XML；image_map给出各原图（含学者照片与教材配图）的提取路径和上下文，可将选区原图复制到output/site/assets/img供网页真实展示；段号不是页码。'};
   });
 register('view_image', '实际查看教材原图、网页截图或Word渲染页；返回图像，不把文件存在当视觉通过。',
   {path: z.string()}, ({path}) => {
@@ -234,9 +250,31 @@ export async function performInspection({path, question = defaultInspectionQuest
     const image = ws.pathFor(path);
     if (!['.png', '.jpg', '.jpeg', '.webp'].includes(extname(image).toLowerCase())) throw Error('视觉工具仅支持PNG/JPEG/WEBP');
     const model = process.env.OCR_MODEL || 'qwen3-vl-plus';
-    const prior = reuse.findInspection(path, question, model); if (prior) return prior;
+    const prior = reuse.findInspection(path, question, model);
+    if (prior?.same_path === false) {
+      // Same PNG bytes under a new render folder: bind the real earlier observation
+      // to this page path, recording where it came from. No new vision call.
+      const {evidence_path: reused_from, at: observed_at, same_path, reused, ...observed} = prior;
+      const result = {...observed, path, usage: null, reused_from, observed_at};
+      return {...result, evidence_path: evidence('visual-inspection', result), reused: true};
+    }
+    if (prior) return prior;
     const image_sha256 = createHash('sha256').update(readFileSync(image)).digest('hex');
-    const payload = await runBl(['vision', 'describe', '--image', image, '--prompt', '这是一页待验收的教学资料。仅报告你在图中实际看见的内容，具体指出裁切、重叠、缺字、公式符号/结构、表格或层级问题；看不清或无原件无法比较时明确说明。不要因为文件可打开就宣布全部通过。检查任务：' + question, '--model', model], timeoutMs);
+    const blArgs = ['vision', 'describe', '--image', image, '--prompt', '这是一页待验收的教学资料。仅报告你在图中实际看见的内容，具体指出裁切、重叠、缺字、公式符号/结构、表格或层级问题；看不清或无原件无法比较时明确说明。不要因为文件可打开就宣布全部通过。检查任务：' + question, '--model', model];
+    let payload;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        payload = await runBl(blArgs, timeoutMs);
+        break;
+      } catch (err) {
+        const msg = String(err?.message || err);
+        if (attempt < 2 && /ECONNRESET|ETIMEDOUT|EAI_AGAIN|timeout|socket|没有返回 JSON/i.test(msg)) {
+          await new Promise(done => setTimeout(done, 1500 * (attempt + 1)));
+          continue;
+        }
+        throw err;
+      }
+    }
     if (createHash('sha256').update(readFileSync(image)).digest('hex') !== image_sha256) throw Error('视觉检查期间图片发生变化，旧观察不能绑定新图片，请重检当前图片');
     const result = {tool: 'inspect_image', path, image_sha256, question_sha256: hashInspectionQuestion(question), transport: 'existing-bailian-cli', model, observation: extractText(payload), usage: payload.usage || null};
     if (!result.observation) throw Error('百炼视觉工具未返回观察');
@@ -244,27 +282,36 @@ export async function performInspection({path, question = defaultInspectionQuest
 }
 register('inspect_image', 'DeepSeek文本模型无法接收view_image时，复用平台已登录的百炼CLI视觉模型实际读取当前工作区图片并返回观察。相同图片、问题及模型复用真实观察，观察只辅助核验。可能产生已有百炼模型用量。',
   {path: z.string(), question: z.string().min(1).max(4000).default(defaultInspectionQuestion)}, async args => inspectionView(await performInspection(args)));
-register('inspect_images', '批量逐页视觉检查，最多30页、实际并行2页。相同图片/问题/模型复用真实观察；每页单独保存inspect_image证据。返回精简观察，完整内容可read_text(evidence_path)。逐页错误不代表通过；仍须独立判断内容质量。',
-  {images: z.array(z.object({path: z.string(), question: z.string().min(1).max(4000).default(defaultInspectionQuestion)})).min(1).max(30)}, async ({images}) => {
+const visionConcurrency = Math.max(1, Math.min(6, Number.parseInt(process.env.JINKE_WORD_VISION_CONCURRENCY || '4', 10) || 4));
+register('inspect_images', `批量逐页视觉检查，最多30页、实际并行${visionConcurrency}页。每页固定使用同一基础排版检查问题（裁切、重叠、越界、缺字、异常空白），因此制作、审核、修订、复核之间对同一页面字节可复用真实观察；重新渲染后内容未变的页面也会复用。需要额外核对某页公式、复杂表格或上一轮问题时，在该页填写focus，会另做一次针对性观察；不要给每页都写focus。每页单独保存inspect_image证据，返回精简观察，完整内容可read_text(evidence_path)。逐页错误不代表通过；仍须独立判断内容质量。`,
+  {images: z.array(z.object({path: z.string(), question: z.string().min(1).max(4000).optional(), focus: z.string().min(1).max(4000).optional()})).min(1).max(30)}, async ({images}) => {
     // A duplicate request cannot race itself into two paid calls.
-    const keys = images.map(item => JSON.stringify([item.path, item.question]));
-    if (new Set(keys).size !== keys.length) throw Error('批量视觉检查包含重复图片和问题');
+    const keys = images.map(item => item.path);
+    if (new Set(keys).size !== keys.length) throw Error('批量视觉检查包含重复图片');
     for (const item of images) ws.pathFor(item.path);
-    const results = new Array(images.length), maxObservation = Math.min(1600, Math.floor(18000 / images.length));
+    const jobs = images.flatMap((item, index) => [{index, kind: 'base', args: {path: item.path, question: item.question ?? defaultInspectionQuestion}},
+      ...(item.focus && item.focus !== (item.question ?? defaultInspectionQuestion) ? [{index, kind: 'focus', args: {path: item.path, question: item.focus}}] : [])]);
+    const results = images.map(item => ({path: item.path})), maxObservation = Math.min(1600, Math.floor(18000 / jobs.length));
     let next = 0;
     async function worker() {
-      while (next < images.length) {
-        const index = next++, args = images[index];
+      while (next < jobs.length) {
+        const {index, kind, args} = jobs[next++];
         try {
-          const result = await invokeTool('inspect_image', item => performInspection(item, {timeoutMs: 60000}), args);
-          results[index] = {path: result.path, evidence_path: result.evidence_path, reused: result.reused === true,
+          const result = await invokeTool('inspect_image', item => performInspection(item, {timeoutMs: 120000}), args);
+          const view = {evidence_path: result.evidence_path, reused: result.reused === true,
             observation: result.observation.slice(0, maxObservation), more: result.observation.length > maxObservation};
-        } catch (error) {results[index] = {path: args.path, error: redact(error.message)};}
+          if (kind === 'base') Object.assign(results[index], view);
+          else results[index].focus = view;
+        } catch (error) {
+          if (kind === 'base') results[index].error = redact(error.message);
+          else results[index].focus = {error: redact(error.message)};
+        }
       }
     }
-    await Promise.all([worker(), worker()]);
-    return {results, observed: results.filter(row => row.evidence_path).length, failed: results.filter(row => row.error).length,
-      note: '这是逐页真实观察记录，不是内容审核通过结论。被截断的完整观察保存在对应evidence_path。'};
+    await Promise.all(Array.from({length: Math.min(visionConcurrency, jobs.length)}, worker));
+    return {results, observed: results.filter(row => row.evidence_path).length, failed: results.filter(row => row.error || row.focus?.error).length,
+      reused: results.filter(row => row.reused).length,
+      note: '这是逐页真实观察记录，不是内容审核通过结论。reused表示同一页面字节、同一问题和同一视觉模型已有真实观察。被截断的完整观察保存在对应evidence_path。'};
   });
 async function performRunPython({path, args = [], timeout_ms = 120000}) {
   const target = ws.pathFor(path, true);
@@ -374,7 +421,30 @@ register('fetch_asset', '从可信HTTPS官方源/CDN下载静态资源或包到o
       clearTimeout(timer); if (fd !== undefined) closeSync(fd); if (temporary && existsSync(temporary)) unlinkSync(temporary);
     }
   });
-register('check_site', '用服务配置的全新Chromium/Edge浏览器真实打开output/site；本地HTTP与外网隔离。可点击、填值、执行页面断言、截图。自动保存执行证据。只有实际执行的场景可声明通过。',
+const activityKit = join(helper, 'site_kit');
+register('install_activity_kit', '把平台的教学活动与本地GSAP/ECharts动效图表小组件复制到output/site/assets（activity-kit.{js,css}、motion-kit.{js,css}、vendor/gsap.min.js、vendor/echarts.min.js）。ActivityKit管活动状态（predictReveal/stepper/explore/reset/rng）；MotionKit v3 提供贝叶斯浅色清爽风离线 ECharts 图表(MotionKit.chart，自带60fps补间与悬停Tooltip)、通用SVG悬停标注(MotionKit.tooltip / ctx.bindTip)、从左至右缓出知识图谱(MotionKit.knowledgeGraph)、持久化坐标系与丝滑滑块(MotionKit.frame/slider/seg)、场景与公式动图(.mk-scene/.mk-formula)、[data-reveal]与prefers-reduced-motion降级及三行教学读数(MotionKit.readout)。计算、图形与反馈仍按教材自己写。check_site会按契约自动核对活动、390px手机布局与reduced-motion降级。with_python_rng=true时另返回与ActivityKit.rng/gauss逐位一致的Python函数源码。',
+  {with_python_rng: z.boolean().default(false), with_motion: z.boolean().default(true)}, ({with_python_rng, with_motion}) => {
+    const copies = [['activity-kit.js', 'output/site/assets/js/activity-kit.js'], ['activity-kit.css', 'output/site/assets/css/activity-kit.css']];
+    if (with_motion) {
+      copies.push(
+        ['gsap.min.js', 'output/site/assets/vendor/gsap.min.js'],
+        ['echarts.min.js', 'output/site/assets/vendor/echarts.min.js'],
+        ['motion-kit.js', 'output/site/assets/js/motion-kit.js'],
+        ['motion-kit.css', 'output/site/assets/css/motion-kit.css'],
+      );
+    }
+    const files = copies.map(([name, target]) => {
+      const destination = ws.pathFor(target, true);
+      mkdirSync(dirname(destination), {recursive: true});
+      copyFileSync(join(activityKit, name), destination);
+      return {path: target, sha256: createHash('sha256').update(readFileSync(destination)).digest('hex')};
+    });
+    const header = readFileSync(join(activityKit, 'activity-kit.js'), 'utf8').match(/^\/\*[\s\S]*?\*\//)[0];
+    const motion_contract = with_motion ? readFileSync(join(activityKit, 'motion-kit.js'), 'utf8').match(/^\/\*[\s\S]*?\*\//)[0] : undefined;
+    recordOutputs();
+    return {files, contract: header, ...(motion_contract ? {motion_contract} : {}), ...(with_python_rng ? {python_rng_source: readFileSync(join(activityKit, 'rng_reference.py'), 'utf8')} : {}), usage: '页面依次引入 assets/css/activity-kit.css、assets/css/motion-kit.css、assets/vendor/gsap.min.js、assets/vendor/echarts.min.js、assets/js/activity-kit.js、assets/js/motion-kit.js，再写各活动与场景脚本。统计/曲线/散点/柱图交互优先用 MotionKit.chart(host, option) 并在滑块拖动时调 .update(patch) 实现60fps丝滑过渡与自动悬停Tooltip；GSAP场景/公式动图内用 ctx.bindTip(el, htmlFn) 绑定点/线悬停标注；知识图谱用 MotionKit.knowledgeGraph(host, {nodes, edges}) 实现从左至右缓出描边动效。'};
+  });
+register('check_site', '用服务配置的全新Chromium/Edge浏览器真实打开output/site；本地HTTP与外网隔离。可点击、填值、执行页面断言、截图。自动保存执行证据。只有实际执行的场景可声明通过。每次还会在新页面按data-activity契约自动走查各活动（提交前证据隐藏、判断后才能提交、提交后锁定、单步/探索有变化、重置回基准）、检查390px手机宽度与prefers-reduced-motion降级，结果在activity_audit，errors会使检查不通过。同一未变动网页若已通过同版本activity_audit，将仅复跑本次steps并复用已验证的activity_audit；网页或静态资源改动后自动完整重走查。',
   {entry: z.string().default('index.html'), steps: z.array(z.object({action: z.enum(['click', 'fill', 'wait_for', 'evaluate', 'wait', 'screenshot']), selector: z.string().optional(), value: z.string().optional(), expect: z.unknown().optional(), milliseconds: z.number().int().optional(), timeout_ms: z.number().int().optional()})).max(80).default([]), width: z.number().int().min(320).max(2560).default(1440), height: z.number().int().min(480).max(2560).default(1000)}, async args => {
     ws.pathFor('output/site/' + args.entry);
     const prior = reuse.findSite(args); if (prior) return siteView(prior);
@@ -397,8 +467,13 @@ register('check_site', '用服务配置的全新Chromium/Edge浏览器真实打�
       visit(join(ws.root, 'output/site')); return {visible, all, hidden};
     }
     const before = captureSite();
-    const execution = await execute(python, [join(helper, 'browser_check.py'), ws.root, JSON.stringify(args)], 300000, true, false, true);
+    const reusableAudit = !before.hidden ? reuse.findSiteActivityAudit(args.entry, before.visible) : null;
+    const browserArgs = reusableAudit ? {...args, skip_activity_audit: true} : args;
+    const execution = await execute(python, [join(helper, 'browser_check.py'), ws.root, JSON.stringify(browserArgs)], 300000, true, false, true);
     const result = execution.exit_code === 0 ? JSON.parse(execution.stdout) : {passed: false, ...execution};
+    if (reusableAudit && result.activity_audit?.skipped_for_reuse === true) {
+      result.activity_audit = {...reusableAudit.audit, reused: true, reused_from: reusableAudit.evidence_path};
+    }
     const after = captureSite();
     if (stableHash(before.all) !== stableHash(after.all)) throw Error('浏览器检查期间网页或资源发生变化，旧运行结果不能绑定新文件，请重新检查');
     const screenshot_hashes = Object.fromEntries((result.screenshots || []).map(image => {
@@ -408,7 +483,7 @@ register('check_site', '用服务配置的全新Chromium/Edge浏览器真实打�
       reuse_disabled: before.hidden || after.hidden};
     return siteView({...record, evidence_path: evidence('browser-check', record)});
   });
-register('render_docx', '使用服务配置的Microsoft Word或LibreOffice Writer实际只读导出PDF，再用pypdfium2+Pillow或PyMuPDF渲染全部页面。缺少时install_python_packages安装前两项。返回实际结果；须inspect_image逐页查看，导出成功不等于排版审核通过。',
+register('render_docx', '使用服务配置的Microsoft Word或LibreOffice Writer实际只读导出PDF，再用pypdfium2+Pillow或PyMuPDF渲染全部页面。缺少时install_python_packages安装前两项。返回实际结果；须inspect_image逐页查看，导出成功不等于排版审核通过。同时返回layout：页面墨迹相对版心、表格（含Word会按单元格宽度撑开的表）和图片宽度的客观测量，findings非空时应先修正再重新渲染。',
   {path: z.string()}, async ({path}) => {
     const source = ws.pathFor(path);
     if (extname(source).toLowerCase() !== '.docx') throw Error('只支持 DOCX');
@@ -433,6 +508,15 @@ register('render_docx', '使用服务配置的Microsoft Word或LibreOffice Write
         for (const page of result.page_render.pages || []) page.image = ws.relative(page.image);
       } catch {result.page_render = {rendered: false, error: pages.stderr};}
       result.pdf = ws.relative(pdf);
+      if (result.page_render?.rendered === true && result.page_render.pages?.length) {
+        // Deterministic geometry catches tables/images that leave the text area
+        // before a paid review round discovers them visually.
+        const list = join(destination, 'pages.json');
+        writeFileSync(list, JSON.stringify(result.page_render.pages.map(page => ws.pathFor(page.image))));
+        const measured = await execute(python, [join(helper, 'layout_check.py'), ws.root, source, pdf, list], 120000);
+        try {result.layout = JSON.parse(measured.stdout.trim());}
+        catch {result.layout = {checked: false, error: String(measured.stderr || measured.stdout || 'layout check failed').slice(-600)};}
+      }
     }
     if (createHash('sha256').update(readFileSync(source)).digest('hex') !== sourceSha256) throw Error('Word 渲染期间原文件发生变化，旧页面不能绑定新文件，请重新渲染');
     const page_hashes = Object.fromEntries((result.page_render?.pages || []).map(page => [page.image,

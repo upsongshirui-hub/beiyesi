@@ -50,7 +50,7 @@ export default function Classroom({
 }) {
   const context = useLesson();
   if (context.content.isPending) return <Loading />;
-  if (context.content.error)
+  if (!context.content.data)
     return (
       <ErrorView
         error={context.content.error}
@@ -84,7 +84,7 @@ function ClassroomContent({
   const { environment } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
-  const { path, link, progress, scene, key } = context;
+  const { link, progress, scene, key } = context;
   const lessonKey = JSON.stringify([...key, lesson.version]);
   const state = useClassroom();
   const tutorWidth = useAiWidth();
@@ -95,9 +95,9 @@ function ClassroomContent({
     manualScroll = useRef(false),
     lastHash = useRef(""),
     videoTrigger = useRef<HTMLElement | null>(null);
-  const resumeSave = useResumeSave(path("/progress"), lesson.version, state.current,
-    initialized.current && state.lessonKey === lessonKey && progress.isSuccess);
-  const reading = useAutoReading(lesson, context, expanded);
+  const resumeSave = useResumeSave(context, lesson.version, state.current,
+    !expanded && initialized.current && state.lessonKey === lessonKey && !!progress.data);
+  const reading = useAutoReading(lesson, context, expanded, resumeSave);
   const currentSection =
     lesson.sections.find((s) => s.blocks.some((b) => b.id === state.current)) ||
     lesson.sections[0];
@@ -125,7 +125,7 @@ function ClassroomContent({
     });
   }
   useEffect(() => {
-    if (progress.isPending || initialized.current) return;
+    if (!progress.isSuccess || progress.isFetching || initialized.current) return;
     const hash = readHash(location.hash);
     const candidate =
       hash || resumeSave.restoredResume || progress.data?.resume || lesson.sections[0].blocks[0].id;
@@ -150,7 +150,8 @@ function ClassroomContent({
     });
     return () => cancelAnimationFrame(frame);
   }, [
-    progress.isPending,
+    progress.isSuccess,
+    progress.isFetching,
     progress.data?.resume,
     location.hash,
     expanded,
@@ -199,11 +200,13 @@ function ClassroomContent({
       }, 180);
     };
     window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("keydown", markManual);
     window.addEventListener("wheel", markManual, { passive: true });
     window.addEventListener("touchmove", markManual, { passive: true });
     return () => {
       clearTimeout(timer);
       window.removeEventListener("scroll", scroll);
+      window.removeEventListener("keydown", markManual);
       window.removeEventListener("wheel", markManual);
       window.removeEventListener("touchmove", markManual);
     };
@@ -258,11 +261,12 @@ function ClassroomContent({
           />
         </div>
         {progress.error ? <ErrorView error={progress.error} retry={() => void progress.refetch()} /> : <div className="fuzhu">
-          <span role="status">{reading.saving || Object.keys(reading.pending).length ? reading.status : resumeSave.status}</span>
-          {resumeSave.error && <><p role="alert">{resumeSave.error}</p><Button size="sm" variant="outline" onClick={() => void resumeSave.retry()}>重试保存</Button></>}
+          <span role="status">{resumeSave.status}</span>
+          {resumeSave.error && <><p role="alert">{resumeSave.error}</p><Button size="sm" variant="outline" onClick={() => void resumeSave.retry()}>{resumeSave.conflict ? "使用当前位置" : "重试保存"}</Button>
+            {resumeSave.conflict && <Button size="sm" variant="outline" disabled={progress.isFetching} onClick={() => { resumeSave.keepCloud(); if (progress.data?.resume) jump(progress.data.resume); }}>保留云端位置</Button>}</>}
         </div>}
         {reading.error && <p className="biaodan-cuowu" role="alert">{reading.error}</p>}
-        <p className="fuzhu yuedu-shuoming">记录读过的内容，不代表已经掌握。</p>
+        <p className="fuzhu yuedu-shuoming">点击或滚动正文后自动记录阅读进度。</p>
         <div className="mulu-xiaobiao">
           课程目录<span>{lesson.sections.length} 个模块</span>
         </div>
@@ -390,7 +394,7 @@ function ClassroomContent({
                   <span>{lesson.source.title} · 教师已发布</span>
                   <span className="yuedu-wancheng" role="status" aria-label={s.title + "阅读进度"}>
                     {progress.data?.completed.includes(s.id) ? <><Check size={15} />本节已自动记录</>
-                      : reading.pending[s.id] ? "已阅读，等待同步"
+                      : reading.pending.has(s.id) ? "已阅读，等待同步"
                       : "已阅读 " + s.blocks.filter((block) => reading.seen.includes(block.id)).length + " / " + s.blocks.length + " 段 · 自动记录"}
                   </span>
                 </div>

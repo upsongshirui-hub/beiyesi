@@ -22,7 +22,7 @@ export default function Catalog({ own = false }: { own?: boolean }) {
     setParams((previous) => { const next = new URLSearchParams(previous); if (value) next.set(name, value); else next.delete(name); return next; }, { replace: true, preventScrollReset: true });
   }
   function reset() { setParams({}, { replace: true, preventScrollReset: true }); }
-  const text = useDeferredValue(search.trim().toLocaleLowerCase());
+  const text = useDeferredValue(search.normalize("NFKC").trim().toLocaleLowerCase());
   const query = useDashboard();
   if (query.isPending) return <Loading />;
   if (query.error) return <ErrorView error={query.error} retry={() => void query.refetch()} />;
@@ -38,10 +38,10 @@ export default function Catalog({ own = false }: { own?: boolean }) {
   const matching = visible.filter((course) =>
     (!selectedCategory || course.category === selectedCategory) &&
     (!classroom || course.scenes.includes(classroom as Scene)) &&
-    [course.subject, course.title, course.teacher, course.description]
-      .some((value) => value.toLocaleLowerCase().includes(text)));
+    text.split(/\s+/).every(term => [course.subject, course.title, course.teacher, course.description, course.subtitle, course.category]
+      .some(value => value.normalize("NFKC").toLocaleLowerCase().includes(term))));
   const courses = matching.filter((course) => status === "all" || learningState(course) === status);
-  if (order === "name") courses.sort((first, second) => first.subject.localeCompare(second.subject, "zh-CN"));
+  if (order === "name") courses.sort((first, second) => first.subject.localeCompare(second.subject, "zh-CN", { numeric: true }) || first.title.localeCompare(second.title, "zh-CN", { numeric: true }));
   if (order === "learning") {
     const priority = { learning: 0, notstarted: 1, completed: 2 };
     courses.sort((first, second) => priority[learningState(first)] - priority[learningState(second)]);

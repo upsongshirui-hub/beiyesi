@@ -1,10 +1,10 @@
-import {renderLessonPreview,mountLessonPreview} from './lesson-preview.js?v=20261031-bayes-phase1';
+import {renderLessonPreview,mountLessonPreview} from './lesson-preview.js?v=20261218-assessment-analytics';
 import {renderReviewFeedback,renderWordReviewAcceptance,reviewFindings,improvementSuggestion,visibleGenerationWarnings} from './review-feedback.js?v=20261022-word-refinement';
 import {buildResourceForm,collectResource,validateResource} from './resource-params.js';
 import {createDisclosureState} from './disclosure-state.js';
 import {setButtonPending,renderWaiting} from './request-feedback.js';
 import {generationIsComplete} from './course-status.js';
-import {createWordAuthoring} from './word-authoring.js?v=20261204-timestamps';
+import {createWordAuthoring} from './word-authoring.js?v=20261208-stage3-recovery';
 function formatMinuteTime(value){
   if(!value)return '—';
   const raw=String(value).trim();
@@ -13,7 +13,7 @@ function formatMinuteTime(value){
   const pad=n=>String(n).padStart(2,'0');
   return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
-import {renderWordCoursePreview,mountWordCoursePreview} from './word-course-preview.js?v=20261031-bayes-phase1';
+import {renderWordCoursePreview,mountWordCoursePreview} from './word-course-preview.js?v=20261217-release-preview';
 
 // 正文保存后的影响面提示（T5.4）：改了几个小节的讲解、是自动重做了还是被关掉了。
 // 纯函数导出，便于直接测。
@@ -862,9 +862,9 @@ function render(){
     }
     // **状态块按归属收敛**（用户反馈"页面布局有点乱"）：过去这几块在每一页都堆一遍，
     // 现在各自只出现在真正需要它的页面。
-    //  · 能力就绪：只在导入（生成前）与课程编辑（生成中）出现 —— 素材管理/预览页不需要看模型配置
+    //  · 能力就绪：只在课程编辑的「制作设置」折叠区出现 —— 制作页首屏与素材管理/预览页不再展示模型横幅（模型状态移到账号设置）
     //  · 审核草稿：只在课程编辑与预览与发布出现 —— 导入/素材管理阶段根本没有草稿
-    const top=(activePage==='upload'||activePage==='editor')?capabilityPanel():'';
+    const top=activePage==='editor'?capabilityPanel():'';
     const bottom=(activePage==='editor'||activePage==='review')?reviewDraftPanel():'';
     // 用户明确要求："预览与发布直接展示学生视角就行……不需要单独一项一项测试"。
     // 原先这里被我加过一个"交互测试"面板 —— 撤掉，进这一页就直接给能点的学生视角。
@@ -1212,7 +1212,7 @@ function render(){
   async function loadMaterials(force){
     if(state.materialsLoaded&&!force)return;
     state.materialsLoaded=true;
-    try{const data=await api('/source-documents');state.materials=Array.isArray(data&&data.items)?data.items:[];}
+    try{const data=await api('/source-documents');state.materials=Array.isArray(data&&data.items)?data.items.filter(item=>!item.generation_evidence?.class_html_import):[];}
     catch{state.materials=null;}
     if(activePage==='materials')render();
   }
@@ -1856,6 +1856,22 @@ function render(){
   window.addEventListener('beforeunload',event=>{capture();if(state.dirty||directoryEditPending()){event.preventDefault();event.returnValue='';}});
   dialog.addEventListener('close',()=>{previewCleanup?.();previewCleanup=null;dialog.classList.remove('course-dialog','course-preview-dialog','generation-success-dialog');queueMicrotask(showCompletion);});
   return {
+    async openPublished(courseId,version){
+      const params=new URLSearchParams({version});
+      const preview=await api('/teacher/published-courses/'+encode(courseId)+'/preview?'+params);
+      const title=preview.chapterTitle||preview.courseTitle||'已发布教学网页';
+      previewCleanup?.();previewCleanup=null;
+      preview.published=true;
+      if(preview.wordSite){
+        openDialog('学生端网页 · '+title,renderWordCoursePreview(preview));
+        dialog.classList.add('course-preview-dialog');
+        previewCleanup=mountWordCoursePreview(dialogBody,preview);
+      }else{
+        openDialog('学生端网页 · '+title,renderLessonPreview(preview));
+        dialog.classList.add('course-preview-dialog');
+        previewCleanup=mountLessonPreview(dialogBody,preview.resources||[]);
+      }
+    },
     async openDeletedSources(){ await deletedSources(); },
     async autoSaveIfDirty(){
       if(!state.dirty)return false;

@@ -1,7 +1,7 @@
 // 智慧讲解工作室：选课程 → 勾选小节 → 生成 → 预览 / 改稿 / 重配音 / 确认。
 import {renderNarrationPlayer,mountNarrationPlayer,narrationDuration,formatClock} from './narration-player.js?v=20261031-bayes-phase1';
-import {renderLessonPreview,mountLessonPreview} from './lesson-preview.js?v=20261031-bayes-phase1';
-import {renderWordCoursePreview,mountWordCoursePreview} from './word-course-preview.js?v=20261031-bayes-phase1';
+import {renderLessonPreview,mountLessonPreview} from './lesson-preview.js?v=20261218-assessment-analytics';
+import {renderWordCoursePreview,mountWordCoursePreview} from './word-course-preview.js?v=20261217-release-preview';
 import {createDisclosureState} from './disclosure-state.js';
 import {renderWaiting,renderTaskProgress} from './request-feedback.js';
 

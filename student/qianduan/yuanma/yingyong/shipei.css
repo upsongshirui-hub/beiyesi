@@ -235,7 +235,7 @@
 }
 @media (max-width: 800px) {
   :root { --dinggao: 88px; }
-  body:has(.shouye-buju, .xy-page, .xz-town-shell) { min-width: 0; }
+  body:has(.dinglan, .ketang-quanping, .shouye-buju, .xy-page, .xz-town-shell) { min-width: 0; }
   .dinglan {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -272,3 +272,69 @@
 .zhishi-jie {
   scroll-margin-top: 128px;
 }
+.gailan-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.gailan-yingxiong .gailan-resume { margin: 0 0 12px; font-size: 13px; color: var(--zhuse); }
+.published-classroom-bar .published-reading-location { min-width: 120px; max-width: 36vw; border: 1px solid var(--bianxian); border-radius: 8px; padding: 8px; background: #f6f8f4; }
+.published-sync { color: var(--cizi); white-space: nowrap; font-size: 11px; }
+.published-reading-error button { text-decoration: underline; padding: 4px 8px; }
+@media (max-width: 1250px) {
+  .published-classroom-bar .published-reading-time { display: none; }
+  .published-classroom-bar { gap: 10px; padding: 8px 14px; }
+}
+@media (max-width: 950px) {
+  .published-classroom-bar strong { display: none; }
+  .published-classroom-bar { flex-wrap: wrap; }
+}
+@media (max-width: 800px) {
+  body .ye-rongqi:not(.xy-page) { padding: 20px 14px 48px; }
+  body .ye-rongqi .yemei { align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .ye-rongqi .sousuo-kuai { flex-wrap: wrap; gap: 8px; }
+  .ye-rongqi .sousuo-shuru { min-width: 0; width: 100%; flex-basis: 100%; }
+  .ye-rongqi .kecheng-shaixuan .shaixuan-hang { gap: 6px; }
+  .ye-rongqi .kecheng-shaixuan [data-slot="toggle-group"] { max-width: 100%; flex-wrap: wrap; gap: 2px; }
+  .ye-rongqi .kecheng-shaixuan [data-slot="toggle-group-item"] { padding: 6px; font-size: 12px; gap: 4px; }
+  .ye-rongqi .shaixuan-xuanxiang { width: 100%; justify-content: space-between; gap: 8px; }
+  .ye-rongqi .shaixuan-xuanxiang select { max-width: 48vw; }
+  .ye-rongqi .gailan-yingxiong, .ye-rongqi .gailan-buju, .ye-rongqi .banji-wangge { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .ye-rongqi .gailan-yingxiong > .kecheng-tu { display: none; }
+  .ye-rongqi .gailan-yingxiong { overflow-wrap: anywhere; padding-bottom: 20px; }
+  .ye-rongqi .gailan-yingxiong h1 { font-size: 26px; }
+  .ye-rongqi .gailan-yuanshu { flex-wrap: wrap; gap: 6px; }
+  .ye-rongqi .gailan-buju { margin-top: 16px; }
+  .ye-rongqi .gailan-mulu a { gap: 9px; padding: 14px 12px; overflow-wrap: anywhere; }
+  .ye-rongqi .gailan-mulu a .fuzhu { white-space: nowrap; }
+  .ye-rongqi .jilu-kecheng article { flex-wrap: wrap; gap: 10px; }
+  .published-classroom.aiz-classroom { min-height: 0; }
+  .published-classroom .published-classroom-bar { gap: 6px 10px; padding: 6px 10px; min-height: auto; }
+  .published-classroom .published-classroom-bar .fanhu-lianjie { font-size: 12px; gap: 3px; }
+  .published-classroom .published-reading-count { display: none; }
+  .published-classroom .published-classroom-bar .published-reading-location { order: 4; flex: 1 1 47%; max-width: 100%; min-width: 0; }
+  .published-classroom .published-sync { order: 5; }
+  .published-classroom .published-classroom-bar [data-slot="button"]:last-child { margin-left: auto; }
+  .published-classroom.aiz-classroom .published-langdu { inset: auto 8px max(8px, env(safe-area-inset-bottom)); gap: 5px; padding: 8px 10px; }
+  .published-langdu .langdu-zhuangtai { flex-basis: 70%; }
+  .published-langdu .langdu-zhuangtai small { display: none; }
+  .published-langdu .langdu-duanluo { gap: 2px; white-space: nowrap; }
+}
+
+/* Keep the completion count and the network state visible together. */
+.published-progress-info { display:grid; gap:1px; padding:3px 6px; flex:none; cursor:pointer; border:0; border-radius:6px; background:#f1f6ef; color:#365b48; text-align:left; line-height:1.35; }
+.published-progress-info:hover { background:#e5f0e5; }
+.published-progress-info .published-reading-count { display:block; font-weight:600; color:inherit; margin:0; }
+.published-progress-info .published-reading-count::after { content:" ⌄"; }
+.published-details { padding:8px 20px; font-size:12px; color:#375344; background:#edf6ed; }
+.published-details strong { margin-right:12px; }
+.published-details button { margin-left:10px; color:inherit; background:none; border:none; cursor:pointer; text-decoration:underline; }
+@media(max-width:800px) {
+  .published-classroom .published-progress-info { order:5; }
+  .published-classroom .published-progress-info .published-reading-count { display:block; }
+  .published-classroom .published-progress-info .published-sync { font-size:10px; }
+  .published-classroom .published-classroom-bar .published-reading-location { flex:1 1 45%; }
+}
+
+.shouye-fuxi a { display:flex; gap:14px; align-items:center; color:#1a604b; }
+.shouye-fuxi span { flex:1; display:grid; gap:5px; }
+.shouye-fuxi strong { font-size:17px; font-weight:620; }
+.shouye-fuxi small { font-size:13px; color:var(--cizi); }
+.xy-atlas-controls .wenzi-lianjie { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+@media (max-width:720px) { .geren-cebian nav { flex-wrap:wrap; } .xy-atlas-controls { flex-wrap:wrap; } }

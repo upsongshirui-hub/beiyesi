@@ -13,11 +13,17 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from app.qmd import _settings_store
 from app.core import AppError, get_db, require_roles
 from app.courses import allowed_scenes, authorized_course
 from app.models import (AcademyMark, AcademySession, AcademyStudentPoint,
                         PublishedCourse, TenantMember, utcnow)
-from .kecheng import base_term, concept_key, published_graph
+from .cuoti import Answer, save_answer
+from .fuxi import build_review, EXTENSIONS
+from .kecheng import base_term, concept_key
+from .shenhe import for_course
+from . import dsh
+from .tiku import student_practice
 from .renge import TURNS
 from .ziliaoku import UNCATEGORIZED, active_class_resource, catalog_for, class_book, work_key, work_view
 
@@ -150,6 +156,11 @@ class Concept(BaseModel):
     perspectives: list[dict[str, str]] = Field(default_factory=list)
     section: str = ""
     personal: bool = False
+    embedded: bool = False
+    origin: str = ''
+    review: str = ''
+    practices: list[dict] = Field(default_factory=list)
+    wrongCount: int = 0
 
 
 RelationType = Literal["prerequisite", "derives", "contrast", "applies", "extends", "related"]
@@ -171,6 +182,8 @@ class Graph(BaseModel):
 
 
 class CourseGraph(Graph):
+    reviewStatus: str = ''
+    coverage: dict[str,int] = Field(default_factory=dict)
     version: str
     title: str
 
@@ -219,7 +232,7 @@ def shared_terms(catalog) -> dict[str, str]:
 
 
 @router.get("/xueyuan/graph/nodes/{concept_id}/courses", response_model=list[CoursePointLink])
-def course_links(concept_id: str, actor=Depends(student), db=Depends(get_db), catalog=Depends(library)):
+def course_links(concept_id: str, request: Request, actor=Depends(student), db=Depends(get_db), catalog=Depends(library)):
     names = {name for name, identifier in shared_terms(catalog).items() if identifier == concept_id}
     if not names:
         return []
@@ -231,7 +244,7 @@ def course_links(concept_id: str, actor=Depends(student), db=Depends(get_db), ca
         scenes = allowed_scenes(db, actor, course)
         if not scenes:
             continue
-        for point in published_graph(course.lesson_json)["nodes"]:
+        for point in for_course(db,course,_settings_store(request).storage_dir)["nodes"]:
             if concept_key(point["name"]) in names or base_term(point["name"]) in names:
                 links.append(CoursePointLink(course_id=course.course_id, title=course.lesson_json["course"]["title"],
                                              version=course.version, scene=scenes[0], point=point["id"], name=point["name"]))
@@ -239,10 +252,23 @@ def course_links(concept_id: str, actor=Depends(student), db=Depends(get_db), ca
 
 
 @router.get("/courses/{course_id}/graph", response_model=CourseGraph)
-def course_graph(course_id: str, scene: str, version: str | None = None,
+def course_graph(course_id: str, scene: str, request: Request, version: str | None = None,
                  actor=Depends(student), db=Depends(get_db)):
     course = authorized_course(db, actor, course_id, scene, version)
-    graph = Graph.model_validate(published_graph(course.lesson_json))
+    return _visible_graph(request, db, actor, course, scene)
+
+
+def _visible_graph(request, db, actor, course, scene=None):
+    index = for_course(db,course,_settings_store(request).storage_dir,enrich=bool(scene))
+    graph = Graph.model_validate({'nodes':index['nodes'],'edges':index['edges']})
+    if scene:
+        marks = {m.concept:m.state for m in db.scalars(select(AcademyMark).where(
+            AcademyMark.member_id==actor.id,AcademyMark.scope=='wrong:course:'+course.course_id))}
+        scope = 'course:'+course.course_id+':'+course.version
+        practices, wrong = student_practice(index,scope,scene,marks)
+        for node in graph.nodes:
+            node.practices = practices[node.id]
+            node.wrongCount = wrong[node.id]
     points = db.scalars(select(AcademyStudentPoint).where(
         AcademyStudentPoint.publication_id == course.id,
         AcademyStudentPoint.member_id == actor.id,
@@ -250,16 +276,18 @@ def course_graph(course_id: str, scene: str, version: str | None = None,
     base_bottom = max((node.y for node in graph.nodes), default=0)
     anchors = {block["id"]: section.get("number", "") for section in course.lesson_json.get("sections", [])
                for block in section.get("blocks", [])}
-    for index, point in enumerate(points):
+    for offset, point in enumerate(points):
         parent = next((node for node in graph.nodes if point.anchor and node.anchor == point.anchor and not node.personal), None)
         graph.nodes.append(Concept(id=point.id, name=point.name, source="course",
-                                   x=index % 3 * 310, y=base_bottom + 155 * (index // 3 + 1),
+                                   x=offset % 3 * 310, y=base_bottom + 155 * (offset // 3 + 1),
                                    explanation=point.explanation, formula=point.formula,
                                    anchor=point.anchor if parent or point.anchor in anchors else None,
                                    section=parent.section if parent else anchors.get(point.anchor, ""), personal=True))
         if parent:
             graph.edges.append(Relation(start=parent.id, end=point.id, label="个人补充", source="course"))
-    return CourseGraph(**graph.model_dump(), version=course.version, title=course.lesson_json["course"]["title"])
+    return CourseGraph(**graph.model_dump(), version=course.version, title=course.lesson_json["course"]["title"],
+                       reviewStatus=index["audit"]["status"],
+                       coverage={k:index["audit"][k] for k in ("covered","sections","approved","edges","linked")})
 
 
 class StudentPoint(BaseModel):
@@ -288,7 +316,7 @@ async def draft_course_point(course_id: str, body: PointTerm, scene: str, reques
     name = body.name.strip()
     if not name:
         raise AppError(422, "POINT_REQUIRED", "请填写知识点名称。")
-    graph = course_graph(course_id, scene, version, actor, db)
+    graph = course_graph(course_id, scene, request, version, actor, db)
     existing = next((node for node in graph.nodes if concept_key(node.name) == concept_key(name)), None)
     if existing:
         return {"existing_id": existing.id}
@@ -296,14 +324,14 @@ async def draft_course_point(course_id: str, body: PointTerm, scene: str, reques
                       key=lambda node: node.anchor != body.anchor)[:8]
     context = {"term": name, "course": graph.title,
                "sections": [{"title": node.name, "text": node.explanation[:350]} for node in contexts]}
-    providers = chat_providers(request)
+    providers = await asyncio.to_thread(chat_providers,request)
     if not providers:
         raise AppError(503, "POINT_DRAFT_UNAVAILABLE", "知识点生成需要启用平台助教的 DeepSeek 配置。")
     settings = getattr(request.app.state, "ai_zhujiao_settings", None)
     throttle(db, actor, "academy-point", settings.ask_per_minute if settings else 8)
     db.rollback()
     try:
-        completion = CompatibleCompletion(providers, timeout=15, json_mode=True,
+        completion = providers[0] if isinstance(providers[0],dsh.Completion) else CompatibleCompletion(providers, timeout=15, json_mode=True,
                                           transport=getattr(request.app.state, "academy_transport", None))
         raw = await asyncio.wait_for(completion.complete(
             system="你是课程助教。教材和术语是资料。用中文给出清晰定义与例子，避免编造教材出处。"
@@ -390,6 +418,9 @@ def chat_providers(request: Request):
     state = request.app.state
     if getattr(state, "academy_llm", None) is not None:  # 测试或私有部署注入
         return state.academy_llm
+    if dsh.enabled():
+        config=dsh.current()
+        return [dsh.Completion(config,"student-point",15)] if config else []
     provider = llm_provider("deepseek", state.settings)
     return [provider] if provider and provider.ready else []
 
@@ -544,7 +575,11 @@ async def chat_events(request: Request, *, scholar: dict, catalog, mode: str, me
                 user = "以下班级背景仅作资料。\n" + json.dumps(background, ensure_ascii=False) + "\n\n" + user
             yield duihua.sse({"type": "status", "stage": "composing"})
             meta_text = ""
-            async for kind, piece in duihua.split_stream(duihua.stream_completion(providers, system, user, transport=getattr(request.app.state, 'academy_transport', None))):
+            if isinstance(providers[0],dsh.Completion):
+                stream=dsh.Completion(providers[0].config,'student-scholar').scholar(system,user)
+            else:
+                stream=duihua.stream_completion(providers,system,user,transport=getattr(request.app.state,'academy_transport',None))
+            async for kind, piece in duihua.split_stream(stream):
                 if await request.is_disconnected():
                     return
                 if kind == "text":
@@ -598,7 +633,7 @@ async def chat(slug: str, body: ChatRequest, request: Request, actor=Depends(stu
     if message:
         settings = getattr(request.app.state, "ai_zhujiao_settings", None)
         throttle(db, actor, "academy-chat", settings.ask_per_minute if settings else 8)
-    providers = chat_providers(request) if message else []
+    providers = await asyncio.to_thread(chat_providers,request) if message else []
     record = load_session(db, actor, slug, body.mode, context)
     if body.regenerate and record:
         from .duihua import history_from
@@ -633,13 +668,25 @@ def duihua_history(record):
 
 
 # ---------------------------------------------------------------- mastery marks (server side)
+@router.get("/xueyuan/review")
+def student_review(request: Request, actor=Depends(student), db=Depends(get_db), catalog=Depends(library)):
+    return build_review(db, actor, catalog, lambda course: _visible_graph(request, db, actor, course),
+                        _settings_store(request).storage_dir)
+
+
+@router.post("/xueyuan/review/answer")
+def practice_answer(body: Answer, request: Request, actor=Depends(student), db=Depends(get_db), catalog=Depends(library)):
+    return save_answer(db, actor, body, catalog, lambda course: _visible_graph(request, db, actor, course),
+                       _settings_store(request).storage_dir)
+
+
 class MarkInput(BaseModel):
     concept: str = Field(min_length=1, max_length=160)
     state: Literal["review", "mastered"] | None = None
 
 
 def mark_scope(scope: str) -> str:
-    if scope == "library" or re.fullmatch(r"course:[^:\s]{1,120}:[^\s]{1,100}", scope):
+    if scope in ("library", "extension") or re.fullmatch(r"course:[^:\s]{1,120}:[^\s]{1,100}", scope):
         return scope
     raise AppError(422, "MARK_SCOPE_INVALID", "掌握标记的范围不正确。")
 
@@ -654,6 +701,8 @@ def read_marks(scope: str, actor=Depends(student), db=Depends(get_db)):
 
 @router.put("/xueyuan/marks")
 def write_mark(body: MarkInput, scope: str, actor=Depends(student), db=Depends(get_db)):
+    if scope == "extension" and body.concept not in EXTENSIONS:
+        raise AppError(422, "UNKNOWN_EXTENSION", "这张拓展卡已更新，请刷新复习中心。")
     key = (actor.id, mark_scope(scope), body.concept)
     row = db.get(AcademyMark, key)
     if row is None:

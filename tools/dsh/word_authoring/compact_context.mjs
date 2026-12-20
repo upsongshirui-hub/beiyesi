@@ -22,6 +22,7 @@ export function compactContext(context = {}) {
     if (context[key] !== undefined) result[key] = context[key];
   }
   if (context.confirmation) result.confirmation = context.confirmation;
+  if (context.generation_scope) result.generation_scope = context.generation_scope;
   result.selected_blocks = (context.selected_blocks || []).map((block, index) => {
     const result = {};
     for (const key of ['block_id', 'block_type', 'content', 'source_anchor', 'source_hash', 'needs_review', 'heading_level']) {

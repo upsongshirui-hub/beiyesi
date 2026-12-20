@@ -6,7 +6,7 @@ const TOOL_LABELS = {list_files: '查看已有成果', read_text: '读取教材�
   view_image: '查看教材图片', inspect_image: '检查图片与公式', write_text: '写入教学内容与程序',
   run_python: '生成文档或运行实验', install_python_packages: '准备实验依赖', fetch_asset: '下载网页配套资源',
   check_site: '实测网页与交互', render_docx: '渲染 Word 教案', submit_result: '提交阶段成果',
-  set_work_plan: '确定制作工作清单', report_progress: '更新制作说明'};
+  set_work_plan: '确定制作工作清单', report_progress: '更新制作说明', install_activity_kit: '准备网页教学活动组件'};
 
 export function createRuntimeActivity(workspace, stage, sessionId, {now = Date.now, write = true} = {}) {
   const started = now();

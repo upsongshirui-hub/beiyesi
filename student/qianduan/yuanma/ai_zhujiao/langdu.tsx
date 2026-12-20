@@ -155,8 +155,11 @@ export function useLessonReading({ frame, fallback, resolve, onFocusBlock, block
   const goTo = useCallback((index: number) => {
     if (playingRef.current) playFrom(index);
     else {
-      indexRef.current = Math.max(0, index);
-      setState((current) => ({ ...current, index: Math.max(0, index) }));
+      const target = Math.min(Math.max(0, paragraphsRef.current.length - 1), Math.max(0, index));
+      indexRef.current = target;
+      const blockId = paragraphsRef.current[target]?.blockId;
+      const position = Math.max(0, blocksRef.current.findIndex(block => block.id === blockId));
+      setState(current => ({ ...current, index: target, position }));
     }
   }, [playFrom]);
 
@@ -233,12 +236,12 @@ export function useLessonReading({ frame, fallback, resolve, onFocusBlock, block
       }
       if (data.type === "read-position" && typeof data.readerId === "string" && !playingRef.current) {
         const index = paragraphsRef.current.findIndex((paragraph) => paragraph.id === data.readerId);
-        if (index >= 0) setState((current) => ({ ...current, index }));
+        if (index >= 0) goTo(index);
       }
     };
     window.addEventListener("message", handle);
     return () => window.removeEventListener("message", handle);
-  }, [apply, fallback, frame, pickById, interrupt]);
+  }, [apply, fallback, frame, pickById, interrupt, goTo]);
 
   // 观看视频、运行代码等操作时暂停；如果是朗读途中被打断，把原因显示出来。
   useEffect(() => {

@@ -19,6 +19,7 @@ const Works = lazy(() => import("@/xueshengduan/yemian/zuopin"));
 const Gallery = lazy(() => import("@/xueyuan/yemian").then(m => ({ default: m.Gallery })));
 const Study = lazy(() => import("@/xueyuan/yemian").then(m => ({ default: m.Study })));
 const Shelf = lazy(() => import("@/xueyuan/yemian").then(m => ({ default: m.Shelf })));
+const ReviewCenter = lazy(() => import("@/xueyuan/fuxi"));
 const GraphPage = lazy(() => import("@/xueyuan/tupu"));
 const PracticeHome = lazy(() => import("@/shijian/shouye"));
 const PracticeBrief = lazy(() => import("@/shijian/shouye").then(m => ({ default: m.PracticeBrief })));
@@ -59,6 +60,7 @@ export const router = createBrowserRouter([{
         { path: "xueyuan/huiketing", element: <Study /> },
         { path: "xueyuan/xuezhe/:slug", element: <Study /> },
         { path: "xueyuan/tushuguan", element: <Shelf /> },
+        { path: "fuxi", element: <ReviewCenter /> },
         { path: "xueyuan/tupu", element: <GraphPage /> },
         { path: "kecheng/:id/tupu", element: <GraphPage course /> },
         { path: "shijian", element: <PracticeHome /> },

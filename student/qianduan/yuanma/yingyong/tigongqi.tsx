@@ -54,6 +54,7 @@ export function Root() {
   }, []);
   useEffect(() => {
     document.title = "贝叶斯 · " + (
+      location.pathname === "/fuxi" ? "个人知识复习中心" :
       location.pathname.startsWith("/shijian") ? "经管实验" :
       /^\/xueyuan\/(?:xuezhe|huiketing)(?:\/|$)/.test(location.pathname) ? "与大师对话" :
       location.pathname.startsWith("/geren/banji") ? "我的班级" :

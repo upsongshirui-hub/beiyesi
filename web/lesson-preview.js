@@ -550,12 +550,33 @@ function sirSvg(beta,gamma,config={}){
   return `<svg viewBox="0 0 560 220" role="img" aria-label="SIR 传播曲线"><rect width="560" height="220" fill="#fffdf8"/><path d="M30 35V180H540" stroke="#d9ddd4" fill="none"/><polyline points="${points(series.s)}" fill="none" stroke="#315d86" stroke-width="3"/><polyline points="${points(series.i)}" fill="none" stroke="#bd5d22" stroke-width="3"/><polyline points="${points(series.r)}" fill="none" stroke="#188071" stroke-width="3"/><text x="38" y="20" fill="#315d86" font-size="10">易感 S</text><text x="100" y="20" fill="#bd5d22" font-size="10">传播 I</text><text x="160" y="20" fill="#188071" font-size="10">恢复 R</text><text x="520" y="199" fill="#8b968d" font-size="9">天数</text></svg>`;
 }
 
-function renderResource(resource,index){
+function assessmentFeedbackText(state,{echo=false}={}){
+  const verdict=state.isCorrect?'回答正确。':'再思考一下。';
+  const attempts=Number.isInteger(state.attemptCount)&&state.attemptCount>0?`（已作答 ${state.attemptCount} 次）`:'';
+  const explanation=typeof state.explanation==='string'&&state.explanation.trim()?` 解析：${state.explanation}`:'';
+  return `${echo?'上次作答：':''}${verdict}${attempts}${explanation}`;
+}
+
+function newAssessmentEventId(){
+  if(typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')return crypto.randomUUID();
+  return `assessment-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,12)}`;
+}
+
+function renderResource(resource,index,assessmentOptions){
   const title=escape(resource.title||resource.name||'探索与练习'),template=templateOf(resource),config=configOf(resource);
   const computed=renderComputedLab(resource,index);if(computed)return resource.template_id?.startsWith('network-')?computed:computed+'<details class="lesson-code-details"><summary>查看 Python 实现与运行代码</summary>'+experimentNotebook(resource,index)+'</details>';
   if(resource.type==='quiz'||resource.type==='assessment'){
     const questions=resource.questions||config.questions||[];
-    return `<section class="lesson-resource lesson-quiz"><div class="lesson-kicker">CHECK YOUR UNDERSTANDING</div><h3>${title}</h3>${questions.length?questions.map((question,qi)=>{const options=question.options||question.choices||[];return `<fieldset><legend>${qi+1}. ${escape(question.question||question.prompt||question.stem||'')}</legend>${options.map((option,oi)=>`<label><input type="radio" name="lesson-q-${index}-${qi}" value="${oi}">${escape(typeof option==='string'?option:option.text||option.label||'')}</label>`).join('')}<button class="btn small" type="button" data-lesson-answer="${index}:${qi}">查看反馈</button><p class="lesson-feedback" aria-live="polite"></p></fieldset>`;}).join(''):'<p>测验题目等待教师补充。</p>'}</section>`;
+    if(!assessmentOptions)return `<section class="lesson-resource lesson-quiz"><div class="lesson-kicker">CHECK YOUR UNDERSTANDING</div><h3>${title}</h3>${questions.length?questions.map((question,qi)=>{const options=question.options||question.choices||[];return `<fieldset><legend>${qi+1}. ${escape(question.question||question.prompt||question.stem||'')}</legend>${options.map((option,oi)=>`<label><input type="radio" name="lesson-q-${index}-${qi}" value="${oi}">${escape(typeof option==='string'?option:option.text||option.label||'')}</label>`).join('')}<button class="btn small" type="button" data-lesson-answer="${index}:${qi}">查看反馈</button><p class="lesson-feedback" aria-live="polite"></p></fieldset>`;}).join(''):'<p>测验题目等待教师补充。</p>'}</section>`;
+    const echoes=assessmentOptions.initialAssessments||{};
+    return `<section class="lesson-resource lesson-quiz"><div class="lesson-kicker">CHECK YOUR UNDERSTANDING</div><h3>${title}</h3>${questions.length?questions.map((question,qi)=>{
+      const options=question.options||question.choices||[],graded=question.server_graded===true&&typeof question.assessment_question_id==='string'&&question.assessment_question_id.length>0;
+      const echo=graded&&echoes[question.assessment_question_id]&&typeof echoes[question.assessment_question_id]==='object'?echoes[question.assessment_question_id]:null;
+      const selected=echo&&Number.isInteger(echo.selectedIndex)?echo.selectedIndex:-1;
+      const radios=options.map((option,oi)=>`<label><input type="radio" name="lesson-q-${index}-${qi}" value="${oi}"${oi===selected?' checked':''}>${escape(typeof option==='string'?option:option.text||option.label||'')}</label>`).join('');
+      if(!graded)return `<fieldset data-lesson-assessment-state="unavailable"><legend>${qi+1}. ${escape(question.question||question.prompt||question.stem||'')}</legend>${radios}<button class="btn small" type="button" data-lesson-answer="${index}:${qi}" disabled>暂不支持自动判分</button><p class="lesson-feedback" aria-live="polite">本题暂不支持自动判分。</p></fieldset>`;
+      return `<fieldset data-lesson-assessment="${escape(question.assessment_question_id)}" data-lesson-assessment-state="${echo?(echo.isCorrect===true?'correct':'incorrect'):'ready'}"><legend>${qi+1}. ${escape(question.question||question.prompt||question.stem||'')}</legend>${radios}<button class="btn small" type="button" data-lesson-answer="${index}:${qi}">提交作答</button><p class="lesson-feedback" aria-live="polite">${echo?escape(assessmentFeedbackText(echo,{echo:true})):''}</p></fieldset>`;
+    }).join(''):'<p>测验题目等待教师补充。</p>'}</section>`;
   }
   if(resource.type==='interactive_content'||resource.type==='interactive'||resource.type==='visualization'){
     if(!template)return '';
@@ -596,7 +617,8 @@ function narrationEntry(narration,index){
   return `<button type="button" class="lesson-narration-entry" data-narration-open="${index}">▷ 听讲解 · ${formatClock(total)}</button>`;
 }
 
-export function renderLessonPreview({chapterTitle,courseTitle,blocks=[],prerequisiteBlocks=[],resources=[],learningObjectives=[],sourceDocumentId,mediaBase='',mediaQuery='',published=false,reviewRequired=false,narrations=[],narrationAudioBase='',narrationAudioQuery=''}){
+export function renderLessonPreview({chapterTitle,courseTitle,blocks=[],prerequisiteBlocks=[],resources=[],learningObjectives=[],sourceDocumentId,mediaBase='',mediaQuery='',published=false,reviewRequired=false,narrations=[],narrationAudioBase='',narrationAudioQuery='',allowAssessmentSubmit=false,initialAssessments}){
+  const assessmentRenderOptions=allowAssessmentSubmit===true?{initialAssessments:initialAssessments&&typeof initialAssessments==='object'?initialAssessments:{}}:null;
   const headings=blocks.map((block,index)=>({block,index})).filter(x=>(x.block.block_type||x.block.type)==='heading');
   const visible=resources.map((resource,index)=>({resource,index})).filter(({resource})=>resource.type!=='interactive_content'||templateOf(resource));
   const attached=new Map(),badges=new Map(),quizGroups=new Map();let currentHeading=null;
@@ -622,7 +644,7 @@ export function renderLessonPreview({chapterTitle,courseTitle,blocks=[],prerequi
     const quiz=(narration.scenes||[]).find(scene=>scene.pause)||null;
     narrationPanels.push({index,narration,assets:new Set((narration.scenes||[]).flatMap(scene=>(scene.elements||[]).filter(element=>element.kind==='image'&&element.asset_path).map(element=>element.asset_path))),quiz:quiz?quiz.id:firstScene.id});
   });
-  const resourceHtml=entries=>(entries||[]).map(({resource,index})=>`<div id="lesson-resource-${index}" class="lesson-resource-anchor">${renderResource(resource,index)}</div>`).join('');
+  const resourceHtml=entries=>(entries||[]).map(({resource,index})=>`<div id="lesson-resource-${index}" class="lesson-resource-anchor">${renderResource(resource,index,assessmentRenderOptions)}</div>`).join('');
   const prerequisites=(Array.isArray(prerequisiteBlocks)?prerequisiteBlocks:[]).filter(block=>{const value=structured(block.content);return value?.code_role==='source'&&value.language==='python';});
   const prerequisiteCells=[];
   for(let index=0;index<prerequisites.length;index++){
@@ -661,7 +683,10 @@ export function renderLessonPreview({chapterTitle,courseTitle,blocks=[],prerequi
 }
 const previewCleanups=new WeakMap();
 
-export function mountLessonPreview(root,resources=[]){
+export function mountLessonPreview(root,resources=[],options={}){
+  const assessmentMode=options.allowAssessmentSubmit===true;
+  const initialAssessments=assessmentMode&&options.initialAssessments&&typeof options.initialAssessments==='object'?options.initialAssessments:{};
+  const assessmentEvents=new Map();
   const mathTags=new Set(['math','mrow','mi','mn','mo','mtext','mspace','ms','msqrt','mroot','mfrac','msup','msub','msubsup','mover','munder','munderover','mtable','mtr','mtd','mfenced','menclose','mstyle','mpadded','mphantom','mmultiscripts','mprescripts','none','semantics']),mathAttrs=new Set(['display','mathvariant','stretchy','fence','separator','form','lspace','rspace','accent','accentunder','rowspacing','columnspacing','rowalign','columnalign','notation','open','close','separators','displaystyle','scriptlevel','linethickness','width','height','depth']);
   function safeMath(node){if(node.nodeType===3)return document.createTextNode(node.textContent);if(node.nodeType!==1||!mathTags.has(node.localName)||node.namespaceURI!=='http://www.w3.org/1998/Math/MathML')return null;const next=document.createElementNS('http://www.w3.org/1998/Math/MathML',node.localName);for(const attr of node.attributes)if(mathAttrs.has(attr.name)&&!/url\(|[<>]/i.test(attr.value))next.setAttribute(attr.name,attr.value);for(const child of node.childNodes){const clean=safeMath(child);if(clean)next.append(clean);}return next;}
   root.querySelectorAll('[data-mathml]').forEach(target=>{try{const xml=new DOMParser().parseFromString(target.dataset.mathml,'application/xml');if(xml.querySelector('parsererror'))return;const clean=safeMath(xml.documentElement);if(clean)target.replaceChildren(clean);}catch{target.textContent=target.dataset.mathFallback||'公式待复核';}});
@@ -686,7 +711,33 @@ export function mountLessonPreview(root,resources=[]){
   root.querySelectorAll('[data-lesson-jump]').forEach(button=>button.addEventListener('click',()=>jump(button.dataset.lessonJump),{signal}));
   main?.addEventListener('scroll',queueTrack,{passive:true,signal});
   window.addEventListener('resize',queueTrack,{passive:true,signal});track();
-  root.querySelectorAll('[data-lesson-answer]').forEach(button=>button.addEventListener('click',()=>{const [ri,qi]=button.dataset.lessonAnswer.split(':').map(Number),resource=resources[ri],question=(resource?.questions||resource?.config?.questions||[])[qi],fieldset=button.closest('fieldset'),chosen=fieldset.querySelector('input:checked'),output=fieldset.querySelector('.lesson-feedback');if(!chosen){output.textContent='先选择一个答案，再查看反馈。';return;}let correct=question?.correct_index??question?.answer_index??question?.answer;if(typeof correct==='string'){const options=question.options||question.choices||[];const same=options.findIndex(option=>(typeof option==='string'?option:option.text||option.label)===correct);correct=same>=0?same:/^[A-Z]$/.test(correct)?correct.charCodeAt(0)-65:/^\d+$/.test(correct)?Number(correct):undefined;}output.textContent=(Number.isInteger(correct)?(Number(chosen.value)===correct?'回答正确。':'再思考一下。'):'参考解析：')+' '+(question?.explanation||question?.analysis||'本题需要教师补充答案解析。');}));
+  if(assessmentMode)root.querySelectorAll('[data-lesson-answer]').forEach(button=>button.addEventListener('click',async()=>{
+    const [ri,qi]=button.dataset.lessonAnswer.split(':').map(Number),resource=resources[ri],question=(resource?.questions||resource?.config?.questions||[])[qi],fieldset=button.closest('fieldset'),chosen=fieldset?.querySelector('input:checked'),output=fieldset?.querySelector('.lesson-feedback');
+    if(!fieldset||!output)return;
+    if(!question||question.server_graded!==true||typeof question.assessment_question_id!=='string'||!question.assessment_question_id){output.textContent='本题暂不支持自动判分。';return;}
+    if(!chosen){output.textContent='先选择一个答案，再提交作答。';return;}
+    if(button.dataset.assessmentPending==='1')return;
+    const selectedIndex=Number(chosen.value),questionId=question.assessment_question_id;
+    if(!Number.isInteger(selectedIndex)||selectedIndex<0){output.textContent='所选选项无效，请重新选择。';return;}
+    if(typeof options.onAssessmentSubmit!=='function'){output.textContent='当前暂时无法提交作答，请刷新页面后重试。';return;}
+    const attemptKey=`${questionId}|${selectedIndex}`;
+    let clientEventId=assessmentEvents.get(attemptKey);
+    if(!clientEventId){clientEventId=newAssessmentEventId();assessmentEvents.set(attemptKey,clientEventId);}
+    const label=button.textContent;
+    button.dataset.assessmentPending='1';button.disabled=true;button.textContent='正在提交…';fieldset.dataset.lessonAssessmentState='pending';output.textContent='正在提交作答…';
+    try{
+      const result=await options.onAssessmentSubmit({questionId,sectionId:typeof question.assessment_section_id==='string'?question.assessment_section_id:'',selectedIndex,clientEventId});
+      assessmentEvents.delete(attemptKey);
+      if(!result||typeof result.isCorrect!=='boolean')throw new Error('作答结果格式异常，请稍后重试。');
+      const state={selectedIndex:Number.isInteger(result.selectedIndex)?result.selectedIndex:selectedIndex,isCorrect:result.isCorrect,explanation:typeof result.explanation==='string'?result.explanation:'',attemptCount:Number.isInteger(result.attemptNo)&&result.attemptNo>0?result.attemptNo:1};
+      output.textContent=assessmentFeedbackText(state);fieldset.dataset.lessonAssessmentState=state.isCorrect?'correct':'incorrect';
+    }catch(error){
+      output.textContent='提交失败：'+(error instanceof Error&&error.message?error.message:'请稍后重试。');fieldset.dataset.lessonAssessmentState='failed';
+    }finally{
+      delete button.dataset.assessmentPending;button.disabled=false;button.textContent=label;
+    }
+  },{signal}));
+  root.querySelectorAll('[data-lesson-answer]').forEach(button=>button.addEventListener('click',()=>{if(assessmentMode)return;const [ri,qi]=button.dataset.lessonAnswer.split(':').map(Number),resource=resources[ri],question=(resource?.questions||resource?.config?.questions||[])[qi],fieldset=button.closest('fieldset'),chosen=fieldset.querySelector('input:checked'),output=fieldset.querySelector('.lesson-feedback');if(!chosen){output.textContent='先选择一个答案，再查看反馈。';return;}let correct=question?.correct_index??question?.answer_index??question?.answer;if(typeof correct==='string'){const options=question.options||question.choices||[];const same=options.findIndex(option=>(typeof option==='string'?option:option.text||option.label)===correct);correct=same>=0?same:/^[A-Z]$/.test(correct)?correct.charCodeAt(0)-65:/^\d+$/.test(correct)?Number(correct):undefined;}output.textContent=(Number.isInteger(correct)?(Number(chosen.value)===correct?'回答正确。':'再思考一下。'):'参考解析：')+' '+(question?.explanation||question?.analysis||'本题需要教师补充答案解析。');}));
   const updateExperiment=input=>{const resource=resources[Number(input.dataset.lessonParameter)],config=configOf(resource),values=(config.values||config.data||config.series||[]).map(x=>number(typeof x==='object'?x.value:x)),parameter=Number(input.value),ses=templateOf(resource).endsWith('.ses')||templateOf(resource)==='ses-v1',predicted=[];if(ses){let current=values[0];for(const value of values){predicted.push(current);current=parameter*value+(1-parameter)*current;}predicted.push(current);}else for(let i=0;i<=values.length;i++)predicted.push(i<parameter?null:values.slice(i-parameter,i).reduce((sum,x)=>sum+x,0)/parameter);const box=input.closest('.lesson-experiment'),all=[...values,...predicted.filter(x=>x!==null)],lo=Math.min(...all),hi=Math.max(...all),range=hi-lo||1,points=items=>items.map((y,x)=>y===null?'':`${15+x/values.length*530},${160-(y-lo)/range*140}`).filter(Boolean).join(' ');box.querySelector('output').textContent=String(parameter);box.querySelector('[data-experiment-chart]').innerHTML=`<svg viewBox="0 0 560 185" role="img" aria-label="实际值和预测值折线图"><path d="M15 10V165H550" fill="none" stroke="#d7d9d7"/><polyline points="${points(values)}" fill="none" stroke="#213859" stroke-width="2.5"/><polyline points="${points(predicted)}" fill="none" stroke="#bd8846" stroke-width="2.5"/></svg><small>深蓝：实际值 · 赭石：预测值</small>`;box.querySelector('.lesson-result').textContent='下一期预测值：'+predicted.at(-1).toFixed(3);};
   root.querySelectorAll('[data-lesson-parameter]').forEach(input=>{input.addEventListener('input',()=>updateExperiment(input));updateExperiment(input);});
   root.querySelectorAll('[data-interactive-template="chart"]').forEach(section=>{let payload;try{payload=JSON.parse(section.querySelector('[data-chart-payload]').textContent);}catch{payload={series:[],labels:[]};}const output=section.querySelector('[data-chart-output]'),draw=active=>{output.innerHTML=chartSvg(payload.series||[],payload.labels||[],active,payload.chartType);section.querySelectorAll('[data-chart-series]').forEach(button=>button.classList.toggle('active',button.dataset.chartSeries===String(active)));};section.querySelectorAll('[data-chart-series]').forEach(button=>button.addEventListener('click',()=>draw(button.dataset.chartSeries)));draw(0);});
@@ -715,7 +766,22 @@ export function mountLessonPreview(root,resources=[]){
   layer?.addEventListener('keydown',event=>{if(event.key==='Escape')closeNarration();},{signal});
   const cleanupPython=mountPythonNotebooks(root);
   const cleanupLabs=mountComputedLabs(root);
-  const cleanup=()=>{controller.abort();cancelAnimationFrame(frame);narrationCleanup();cleanupPython();cleanupLabs();previewCleanups.delete(root);};
+  const applyAssessmentState=state=>{
+    if(!assessmentMode||!state||typeof state!=='object')return;
+    root.querySelectorAll('[data-lesson-assessment]').forEach(fieldset=>{
+      const entry=state[fieldset.dataset.lessonAssessment];
+      if(!entry||typeof entry!=='object')return;
+      const radios=[...fieldset.querySelectorAll('input[type="radio"]')];
+      if(!Number.isInteger(entry.selectedIndex)||!radios[entry.selectedIndex])return;
+      radios.forEach((radio,i)=>{radio.checked=i===entry.selectedIndex;});
+      const output=fieldset.querySelector('.lesson-feedback');
+      if(output)output.textContent=assessmentFeedbackText({isCorrect:entry.isCorrect===true,explanation:typeof entry.explanation==='string'?entry.explanation:'',attemptCount:Number.isInteger(entry.attemptCount)?entry.attemptCount:1},{echo:true});
+      fieldset.dataset.lessonAssessmentState=entry.isCorrect===true?'correct':'incorrect';
+    });
+  };
+  applyAssessmentState(initialAssessments);
+  const cleanup=()=>{controller.abort();cancelAnimationFrame(frame);narrationCleanup();cleanupPython();cleanupLabs();previewCleanups.delete(root);assessmentEvents.clear();};
   previewCleanups.set(root,cleanup);
+  cleanup.applyAssessmentState=applyAssessmentState;
   return cleanup;
 }

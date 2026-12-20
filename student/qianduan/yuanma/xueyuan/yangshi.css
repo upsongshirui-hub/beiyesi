@@ -779,15 +779,20 @@
 .xy-atlas-formula { overflow-x: auto; }
 .xy-atlas-reader-close { display: grid; place-items: center; margin-left: auto; margin-bottom: 8px; width: 34px; height: 34px; border-radius: 8px; color: var(--xy-ink); }
 .xy-atlas-reader-close:hover { background: #edf2e8; }
-.xy-atlas-page.is-course { width: min(100% - 36px, 1640px); max-width: none; gap: 9px; }
+.xy-atlas-page.is-course {
+  width: 100%; max-width: 1920px; margin-inline: auto; padding: 12px clamp(16px, 2vw, 36px) 36px;
+  grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start;
+}
 .is-course .xy-atlas-controls { margin-bottom: 0; }
 .is-course .xy-atlas {
   position: relative;
-  --course-index-width: clamp(168px, 15%, 208px);
+  --course-index-width: clamp(176px, 14%, 216px);
+  --course-reader-width: clamp(272px, 22%, 340px);
   grid-template-columns: var(--course-index-width) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  height: calc(100dvh - 294px);
-  min-height: 430px;
+  height: calc(100dvh - 150px);
+  min-height: 552px;
+  border-radius: 15px;
 }
 .is-course .xy-atlas-index, .is-course .xy-atlas-reader { min-width: 0; overflow-wrap: anywhere; }
 .is-course .xy-atlas-reader {
@@ -798,27 +803,12 @@
 .is-course .xy-atlas-index { padding: 12px 10px; }
 .is-course .xy-atlas-item { grid-template-columns: auto minmax(0, 1fr) auto; }
 .is-course .xy-atlas-anchor { grid-template-columns: 18px minmax(0, 1fr) 14px; }
-.is-course .xy-atlas-title > div:first-child { min-width: 0; overflow-wrap: anywhere; }
-.is-course .xy-atlas-progress { flex-shrink: 0; }
 .is-course .xy-atlas-body { white-space: pre-line; }
 .is-course .xy-atlas-formula { max-width: 100%; }
 .is-course .xy-atlas-canvas { min-height: 0; display: flex; flex-direction: column; }
-.xy-course-map { flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; position: relative; }
-.xy-course-map > svg { display: block; max-width: none; }
-.is-course .xy-atlas-canvas .xy-map-toolbar { position: absolute; bottom: 12px; left: 12px; }
+.xy-course-map { display: grid; flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; position: relative; }
+.xy-course-map > svg { display: block; max-width: none; margin: auto; }
 .is-course .xy-atlas-key { pointer-events: none; }
-.xy-course-node { fill: #f8f9f3; stroke: transparent; stroke-width: 1; }
-.is-course .xy-rel:not(.hot):not(.chosen):not(.on-path) .xy-rel-line { stroke-opacity: .64; }
-.xy-node.focus .xy-course-node { fill: var(--bx-brand-soft, #e6f0ea); stroke: var(--xy-line); }
-.xy-node:hover .xy-course-node, .xy-node:focus-visible .xy-course-node { stroke: var(--xy-green); }
-.xy-course-node-label {
-  display: flex; flex-direction: column; justify-content: center; height: 100%;
-  color: var(--xy-ink); text-align: center; font-size: 15px; line-height: 17px;
-}
-.xy-course-node-label small { display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--xy-muted); font-size: 10px; line-height: 14px; }
-.xy-course-node-label small:empty { display: none; }
-.xy-course-node-label span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.xy-node.focus .xy-course-node-label span { color: var(--xy-deep); font: 700 16px/17px var(--xy-serif); }
 @media (min-width: 901px) {
   .xy-atlas[data-index-open="false"] { grid-template-columns: minmax(0, 1fr) 320px; }
   .xy-atlas[data-reader-open="false"] { grid-template-columns: 200px minmax(0, 1fr); }
@@ -838,8 +828,8 @@
     grid-column: 1 / -1; grid-row: 2; min-width: 0; margin: 0; overflow-x: auto;
     scrollbar-width: thin;
   }
-  .xy-atlas-page.is-course { width: calc(100% - 20px); }
-  .is-course .xy-atlas { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: max(405px, calc(100dvh - 310px)); min-height: 0; }
+  .xy-atlas-page.is-course { width: 100%; padding: 10px 12px 24px; gap: 10px; }
+  .is-course .xy-atlas { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: max(490px, calc(100dvh - 172px)); min-height: 0; }
   .is-course .xy-atlas-canvas { height: auto; }
   .is-course .xy-atlas-index { position: absolute; z-index: 2; inset: 0 auto 0 0; width: min(240px, 78%); box-shadow: 0 6px 24px #253e3924; }
   .is-course .xy-atlas-reader {
@@ -902,4 +892,172 @@
 @media (max-width: 780px) {
   .xy-saved-book { grid-template-columns: 24px minmax(0, 1fr); }
   .xy-saved-actions { grid-column: 2; }
+}
+.xy-field-select { width: 100%; padding: 7px 9px; margin-bottom: 8px; border: 1px solid var(--xy-line); border-radius: 8px; background: #fff; color: var(--xy-deep); font-size: 13px; }
+.xy-mark-notice { color: #894120; padding: 8px 12px; margin-bottom: 10px; background: #fdf4e6; font-size: 13px; border-radius: 8px; }
+.xy-mark-notice button, .xy-clear-filter { text-decoration: underline; text-underline-offset: 3px; color: var(--xy-deep); padding: 4px; }
+.xy-review-label { font-size: 12px; color: var(--xy-copper); }
+.is-course .xy-atlas-item i { max-width: 68px; }
+.is-course .xy-atlas-index { max-height: none; }
+.is-course .xy-atlas-reader-close { position: sticky; top: 0; background: var(--zhizhang, white); float: right; z-index: 1; }
+.is-course .xy-atlas-reader .xy-atlas-head h2 { overflow-wrap: anywhere; }
+
+@media (min-width: 901px) {
+  .is-course .xy-atlas[data-reader-open="true"] { grid-template-columns: var(--course-index-width) minmax(0, 1fr) var(--course-reader-width); }
+  .is-course .xy-atlas[data-index-open="false"][data-reader-open="true"] { grid-template-columns: minmax(0, 1fr) var(--course-reader-width); }
+  .is-course .xy-atlas .xy-atlas-reader { position: relative; inset: auto; width: auto; height: 100%; padding: 16px 16px 22px; box-shadow: none; border: 0; border-left: 1px solid var(--xy-line); border-radius: 0; overscroll-behavior: auto; }
+  .is-course .xy-atlas .xy-atlas-reader[data-side] { left: auto; }
+}
+
+/* 课程知识点与随堂练习 */
+.xy-atlas-tags a.xy-wrong-link {color:#9c421d}
+.xy-atlas-tags a.xy-wrong-link {padding:3px 8px;border-radius:6px;background:#fff0e5;font-weight:600;font-size:12px}
+.is-course .xy-atlas-seg.small {grid-template-columns:1fr 1fr;grid-auto-flow:row}
+.xy-atlas-list .xy-atlas-item em[data-state=wrong] {background:#b6542e;box-shadow:0 0 0 2px #fbe3d9}
+.xy-practice {margin:18px 0 10px;border:1px solid #c7e1d5;border-radius:12px;background:#f7fbf8;color:#264639;scroll-margin-block:12px}
+.xy-practice-toggle,.xy-practice-toggle span,.xy-practice-actions {display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.xy-practice-toggle {padding:12px;width:100%;font-size:14px;color:#185844}
+.xy-practice-toggle span {font-size:12px}.xy-practice-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
+.xy-practice-body {padding:0 12px 14px;font-size:14px;line-height:1.65}
+.xy-practice-body p {white-space:pre-wrap;margin:0 0 10px;color:inherit}
+.xy-practice-body fieldset {border:none;min-width:0;margin:0 0 12px;padding:0}
+.xy-practice-body legend {font-size:12px;color:#51695e}
+.xy-practice-body label {display:flex;align-items:baseline;gap:8px;padding:8px 10px;background:white;border:1px solid #dee7df;border-radius:8px;cursor:pointer;margin:6px 0 0;white-space:pre-wrap}
+.xy-practice-body input {accent-color:#206344;flex-shrink:0}
+.xy-practice-body [data-picked=true],.xy-practice-body [data-result=right] {border-color:#478065;background:#eaf6ef}
+.xy-practice-body [data-result=wrong],.xy-practice-result[data-right=false] {border-color:#cf8053;background:#fff1e7;color:#8f401d}
+.xy-practice-body [role=alert] {color:#8f401d}
+.xy-practice-result {font-size:13px;line-height:1.7;background:#eaf6ef;padding:12px;border-radius:8px;margin-bottom:12px}
+.xy-practice-result p {margin:7px 0}.xy-practice-result a {font-weight:650;text-decoration:underline;text-underline-offset:3px}
+
+/* 课程图谱：标题、课程统计和常用操作统一到一条工具栏。 */
+.xy-course-bar, .xy-course-heading, .xy-course-stats, .xy-course-bar .xy-atlas-controls {
+  display: flex; align-items: center; flex-wrap: nowrap; white-space: nowrap;
+}
+.xy-course-bar { gap: clamp(14px, 2vw, 36px); min-width: 0; min-height: 38px; }
+.xy-course-heading { flex: 1; min-width: 0; gap: 12px; }
+.xy-course-heading > a, .xy-course-stats > button {
+  display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px;
+  color: var(--xy-deep); border-radius: 7px;
+}
+.xy-course-heading > a:hover, .xy-course-stats > button:hover, .xy-course-stats > button[aria-expanded=true] { background: #e7efe8; }
+.xy-course-heading h1 { font: 600 21px/1.3 var(--xy-serif); letter-spacing: .02em; color: var(--xy-deep); margin: 0; }
+.xy-course-chapter {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #586e62; font-size: 13px;
+  padding-left: 14px; border-left: 1px solid #ccd8ce; line-height: 18px;
+}
+.xy-course-stats { color: #53685d; gap: 14px; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.xy-course-stats b { font-weight: 600; color: var(--xy-deep); }
+.xy-course-mastery { border-left: 1px solid #ccd8ce; padding-left: 14px; }
+.xy-course-stats > button { margin-inline: -10px -6px; color: #557568; }
+.xy-course-bar .xy-atlas-controls { gap: 8px; margin: 0; }
+.xy-course-bar .xy-atlas-controls > :is(button, a) {
+  display: inline-flex; justify-content: center; align-items: center; height: 34px; gap: 6px;
+  border: 1px solid #d5e0d6; border-radius: 8px; background: #fff; color: var(--xy-deep);
+  font-size: 13px; font-weight: 500; line-height: 1; text-decoration: none; padding: 0 12px;
+}
+.xy-course-bar .xy-atlas-controls > :is(button, a):hover { background: #ebf2ec; border-color: #c1d2c4; }
+.xy-course-bar .xy-atlas-controls > button.xy-add-point { background: var(--xy-deep); color: #fff; border-color: var(--xy-deep); }
+.xy-course-bar .xy-atlas-controls > button.xy-add-point:hover { background: #224b3d; }
+.xy-course-audit { padding: 10px 15px; background: #eef3ed; border-radius: 10px; color: #486455; font-size: 13px; line-height: 1.7; }
+.xy-course-audit p { margin: 2px 0 0; }
+.is-course .xy-atlas-canvas { container-type: inline-size; }
+@media (max-width: 1140px) {
+  .xy-course-bar { gap: 14px; }
+  .xy-course-heading { gap: 8px; }
+  .xy-course-heading h1 { font-size: 19px; }
+  .xy-course-chapter { padding-left: 10px; }
+  .xy-course-stats { gap: 10px; font-size: 12px; }
+  .xy-course-mastery { padding-left: 10px; }
+  .xy-course-bar .xy-atlas-controls > :is(button, a) { padding-inline: 9px; }
+}
+@media (max-width: 960px) { .xy-course-chapter { display: none; } }
+@media (max-width: 780px) {
+  .is-course .xy-atlas { height: max(490px, calc(100dvh - 210px)); }
+  .xy-course-bar { flex-wrap: wrap; gap: 8px 4px; justify-content: space-between; }
+  .xy-course-heading { gap: 4px; flex: 0 0 auto; }
+  .xy-course-heading h1 { font-size: 17px; }
+  .xy-course-bar .xy-atlas-controls { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .xy-course-bar .xy-atlas-controls > :is(button, a) { padding: 0 4px; font-size: 12px; gap: 4px; }
+  .xy-course-stats { gap: 8px; }
+  .xy-course-stats > button { margin-inline: -6px 0; }
+  .xy-course-mastery { padding-left: 8px; }
+}
+@media (max-width: 427px) {
+  .xy-course-bar .xy-course-heading h1 { font-size: 15px; letter-spacing: 0; }
+  .xy-course-heading > a { width: 24px; }
+  .xy-course-stats { font-size: 11px; gap: 6px; }
+  .xy-course-stats > button { width: 26px; }
+  .xy-course-mastery { padding-left: 6px; }
+}
+@media (max-width: 365px) {
+  .xy-course-stats > span:nth-child(2) { display: none; }
+  .is-course .xy-map-toolbar button { padding: 6px 4px; }
+}
+
+/* 课程导图与关系网共用独立的可滚动画布，工具始终在可点击范围外。 */
+.is-course .xy-atlas-canvas { background: #fafbf8; }
+.is-course .xy-atlas-canvas::before { background-image: radial-gradient(#b7c9be .9px, transparent .9px); background-size: 20px 20px; mask-image: none; opacity: .42; }
+.xy-map-head,.xy-map-foot { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 2px; }
+.xy-map-foot { padding: 2px 14px 12px; min-height: 52px; }
+.xy-map-switch, .xy-map-action { display: inline-flex; align-items: center; border-radius: 10px; border: 1px solid #dbe4da; background: #fff; padding: 3px; }
+.xy-map-switch button,.xy-map-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #53675c; font-size: 13px; line-height: 20px; padding: 6px 13px; border-radius: 7px; white-space: nowrap; }
+.xy-map-action { font-size: 12px; padding: 5px 10px; }
+.xy-map-switch button[aria-pressed=true] { color: white; background: #285f4d; font-weight: 600; }
+.xy-map-switch button[aria-pressed=false]:hover, .xy-map-action:hover { color: var(--xy-deep); background: #edf3ef; }
+.is-course .xy-atlas-canvas .xy-map-foot .xy-map-toolbar { position: static; flex: none; transform: none; padding: 3px; }
+.is-course .xy-map-toolbar button { color: #4b6859; font-size: 12px; }
+.is-course .xy-course-map { grid-template-columns: max-content; grid-template-rows: max-content; justify-content: safe center; align-content: safe center; }
+.xy-orbit-key, .xy-mind-key { display: flex; gap: 6px 13px; font-size: 12px; color: #60796a; flex-wrap: wrap; justify-content: end; }
+.xy-orbit-key span { display: inline-flex; align-items: center; gap: 5px; }
+.xy-orbit-key span::before { content: ""; height: 8px; width: 8px; background: var(--branch); border-radius: 50%; }
+.is-course .xy-mind .xy-node, .is-course .xy-connections :is(.xy-node,.xy-rel) { animation: none; }
+.xy-mind-root,.xy-mind-section,.xy-mind-leaf { display: flex; align-items: center; position: relative; justify-content: center; text-align: center; line-height: 1.4; }
+.xy-mind-root { flex-direction: column; height: 100%; background: #255846; color: #fff; font: 600 15px/19px "Academy Sans", sans-serif; border-radius: 18px; padding: 5px 9px; gap: 2px; }
+.xy-mind-root small { font-size: 11px; line-height: 15px; letter-spacing: .08em; color: #d9eee0; }
+.xy-mind-root strong,.xy-mind-section span,.xy-mind-leaf span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.xy-mind-root strong { -webkit-line-clamp: 3; text-wrap: balance; }
+.xy-mind-stem,.xy-mind-twig { stroke: var(--branch); stroke-width: 2.4; stroke-linecap: round; fill: none; opacity: .82; }
+.xy-mind-twig { stroke-width: 1.4; opacity: .66; }
+.xy-mind-section { top: 50%; transform: translateY(-50%); width: calc(100% - 26px); margin-inline: 13px; min-height: 42px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--branch) 36%, white); background: color-mix(in srgb, var(--branch) 11%, white); color: color-mix(in srgb, var(--branch) 72%, #0a2319); font-weight: 600; font-size: 13px; padding: 7px 13px; }
+.xy-mind-section span { -webkit-line-clamp: 3; line-height: 17px; text-wrap: balance; }
+.xy-mind-section b { position: absolute; right: -14px; font-size: 10px; line-height: 21px; width: 25px; height: 23px; border: 1px solid var(--branch); border-radius: 13px; background: #fff; color: inherit; font-weight: 600; }
+.xy-mind-section[data-left=true] b { left: -14px; right: auto; }
+.xy-mind-section:is(:hover,:focus-visible):enabled { border-color: var(--branch); }
+.xy-mind-section:is(:hover,:focus-visible):enabled b { background: var(--branch); color: white; }
+.xy-mind-leaf { width: 100%; height: 100%; justify-content: flex-start; gap: 6px; color: #273d34; text-align: left; font-size: 13px; border-radius: 9px; padding-inline: 2px 3px; }
+.xy-mind-leaf[data-left=true] { flex-direction: row-reverse; text-align: right; }
+.xy-mind-leaf i:first-child { background: var(--branch); width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.xy-mind-leaf span { line-height: 16px; }
+.xy-mind-leaf:is(:hover,:focus-visible,[aria-pressed=true]) { background: color-mix(in srgb, var(--branch) 12%, white); color: #173b31; }
+.xy-mind-leaf[aria-pressed=true] { font-weight: 700; }
+.xy-map-wrong, .xy-map-review { display: inline-flex; flex: none; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 10px; font: 600 10px/16px sans-serif; align-items: center; justify-content: center; color: #fff; background: #ba562b; }
+.xy-map-review { min-width: 9px; height: 9px; background: #be772c; }
+.xy-graph-badge { display: flex; color: #296846; pointer-events: none; }
+.xy-graph-badge svg { border-radius: 50%; background: white; }
+.is-course .xy-connections .xy-node .xy-course-node { fill: var(--branch); stroke: white; stroke-width: 2; }
+.xy-connections .xy-orbit { fill: var(--branch); fill-opacity: .1; stroke: transparent; transition: fill-opacity .2s; }
+.xy-connections .xy-node:is(.focus,:hover,:focus-visible) .xy-orbit { stroke: var(--branch); stroke-width: 1.4; fill-opacity: .22; }
+.xy-connections .xy-node .xy-step { font: 600 12px sans-serif; fill: white; stroke: none; }
+.xy-orbit-name { width: 100%; font: 500 13px/21px "Academy Sans", "Microsoft YaHei UI", sans-serif; text-align: center; color: #21372c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 3px #fff, 0 0 5px #fafbf8; background: #fafbf8e6; border-radius: 6px; }
+.xy-connections .xy-node:is(.focus,:hover,:focus-visible) .xy-orbit-name { font-weight: 700; color: #184f3c; }
+.is-course .xy-connections .xy-rel.related .xy-rel-line { stroke: #8ea99c; stroke-width: 1.35; }
+.is-course .xy-connections .xy-rel.related:not(.hot,.chosen,:hover,.on-path) .xy-rel-line { stroke-opacity: .58; }
+.is-course .xy-connections .xy-rel.related.hot .xy-rel-line { stroke: #5c8a78; stroke-width: 1.7; }
+.is-course .xy-connections .xy-rel:is(.chosen,:hover,.on-path) .xy-rel-line { stroke: #27634b; stroke-width: 2.6; stroke-opacity: 1; }
+@container (max-width: 630px) {
+  .xy-map-head { padding: 10px 8px 0; gap: 4px; }
+  .xy-map-foot { padding: 2px 8px 8px; }
+  .xy-map-switch button, .xy-map-action { padding-inline: 8px; font-size: 12px; gap: 4px; }
+  .xy-mind-key { display: none; }
+  .xy-orbit-key { font-size: 10px; gap: 2px 6px; }
+  .xy-orbit-key span::before { width: 6px; height: 6px; }
+  .xy-mind-leaf { font-size: 12px; }
+  .xy-mind-section { font-size: 13px; }
+}
+@container (max-width: 455px) {
+  .xy-map-switch button { padding-inline: 6px; }
+  .xy-map-foot { flex-direction: column-reverse; gap: 7px; }
+  .xy-orbit-key { justify-content: center; }
+  .xy-orbit-name { font-size: 12px; }
 }

@@ -178,3 +178,31 @@
 }
 :root[data-reduce-motion="true"] :is(.aiz-shenti, .aiz-sikao i, .aiz-caidai i, .aiz-qipao) { animation: none !important; }
 
+/* 课堂浮动入口。只让可见按钮接收指针，课件可从透明边缘操作。 */
+.aiz-dock { position: fixed; z-index: 24; width: 84px; display: grid; justify-items: center; gap: 3px; user-select: none; pointer-events: none; }
+.aiz-dock button { pointer-events: auto; }
+.aiz-dock .aiz-huanqi { position: relative; inset: auto; padding: 0; touch-action: none; cursor: grab; }
+.aiz-dock .aiz-huanqi > * { pointer-events: none; }
+.aiz-dock .aiz-huanqi .zhujiao-touxiang { width: 72px; height: 87px; transition: none; }
+.aiz-dock[data-locked=true] .aiz-huanqi { cursor: pointer; }
+.aiz-dock[data-drag=true] .aiz-huanqi { cursor: grabbing; }
+.aiz-dock[data-left=true] .aiz-qipao { right: auto; left: 0; }
+.aiz-dock[data-high=true] .aiz-qipao { bottom: auto; top: calc(100% + 44px); }
+.aiz-dock .aiz-qipao { max-width: min(210px, 42vw); overflow-wrap: anywhere; max-height: 112px; overflow: hidden; }
+.aiz-drag-sign { position: absolute; right: -3px; top: 8px; background: #fff; color: #35614d; border-radius: 50%; padding: 3px; width: 20px; height: 20px; box-shadow: 0 1px 5px #253e3924; }
+.aiz-dock-tools { display: flex; border: 1px solid #d6e0da; border-radius: 24px; padding: 2px; background: #fffffff7; box-shadow: 0 2px 8px #253e391a; }
+.aiz-dock-tools button { display: grid; place-items: center; width: 34px; height: 32px; border-radius: 50%; color: #305945; }
+.aiz-dock-tools button:hover { background: #e9f2ec; }
+.aiz-dock-tools button[aria-pressed=true] { color: #fff; background: #2e6653; }
+.aiz-dock[data-mini=true] .aiz-huanqi .zhujiao-touxiang { width: 44px; height: 51px; }
+.aiz-dock[data-mini=true] .aiz-huanqi { width: 46px; height: 46px; background: #edf4eb; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 2px 10px #253e3926; }
+.aiz-dock[data-mini=true] .aiz-shenti { border-radius: 50%; overflow: hidden; height: 42px; }
+@media (pointer: coarse) { .aiz-dock-tools button { width: 38px; height: 38px; } }
+
+/* Retain a stable avatar position. The hidden controls let clicks reach the lesson. */
+.aiz-dock :is(.aiz-dock-tools,.aiz-drag-sign) { visibility:hidden; opacity:0; transition:opacity .14s, visibility 0s .16s; }
+.aiz-dock:is([data-tools=true],[data-drag=true],:has(:focus-visible)) :is(.aiz-dock-tools,.aiz-drag-sign) { visibility:visible; opacity:1; transition-delay:0s; }
+@media (any-hover:hover) {
+  .aiz-dock:hover { pointer-events:auto; }
+  .aiz-dock:hover :is(.aiz-dock-tools,.aiz-drag-sign) { visibility:visible; opacity:1; transition-delay:0s; }
+}

@@ -76,9 +76,11 @@ function previewHarness(t,extra={}){
 test('Only section anchor and title reach the opaque generated page, including load/ready retries',t=>{
   const h=previewHarness(t,{narrationAudioBase:'/api/private/audio/',mediaQuery:'?version=secret'});
   assert.deepEqual(h.messages[0],{data:{type:'jinke-word-course-explanations',sections:[{anchor:'generated-section',title:'8.1.2 风险'}]},origin:'*'});
+  assert.deepEqual(h.messages[1],{data:{type:'jinke-word-course-reading-sections',sections:['generated-section']},origin:'*'});
   assert.doesNotMatch(JSON.stringify(h.messages),/private|secret|media|source-one|bbbbbbbb/);
   h.receive({type:'ready'});h.frame.emit('load');
   assert.equal(h.messages.filter(message=>message.data.type==='jinke-word-course-explanations').length,3);
+  assert.equal(h.messages.filter(message=>message.data.type==='jinke-word-course-reading-sections').length,3);
   h.cleanup.jump('section');assert.deepEqual(h.messages.at(-1).data,{type:'jinke-word-course-jump',anchor:'generated-section'});
 });
 

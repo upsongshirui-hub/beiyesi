@@ -1,6 +1,7 @@
 import {initPasswordVisibility} from './password-visibility.js';
 import {BRAND} from './brand.js?v=20261031-bayes-phase1';
 import {initAdminFeedback} from './admin-feedback.js?v=20261118-site-feedback';
+import {wordReadinessMessage} from './word-authoring.js?v=20261208-word-readiness';
 
 document.title = `${BRAND.name} ${BRAND.english} · 管理控制台`;
 const portalLogin = '/admin/login';
@@ -196,6 +197,10 @@ function switchSection(section, {fromHash = false} = {}) {
   document.querySelectorAll('.admin-section').forEach(sec => {
     sec.hidden = sec.dataset.section !== section;
   });
+  if (section === 'apis') {
+    const panel = document.querySelector('#word-readiness-status');
+    if (panel) void refreshWordReadiness(panel);
+  }
   if (section === 'feedback') {
     const details = document.querySelector('#admin-feedback-details');
     if (details) details.open = true;
@@ -211,7 +216,7 @@ function buildWorkspaceSkeleton() {
       <div class="kpi-grid" id="overview-kpis">
         <article class="kpi-card"><span class="kpi-label">平台账号总数</span><strong class="kpi-value" id="kpi-members">—</strong><span class="kpi-meta" id="kpi-members-meta">加载中…</span></article>
         <article class="kpi-card"><span class="kpi-label">待激活账号</span><strong class="kpi-value" id="kpi-pending">—</strong><span class="kpi-meta">需签发一次性激活码</span></article>
-        <article class="kpi-card"><span class="kpi-label">API 模块就绪</span><strong class="kpi-value" id="kpi-apis">—</strong><span class="kpi-meta" id="kpi-apis-meta">核心模型 / 助教 / 语音 / 媒体</span></article>
+        <article class="kpi-card"><span class="kpi-label">API 配置状态</span><strong class="kpi-value" id="kpi-apis">—</strong><span class="kpi-meta" id="kpi-apis-meta">核心模型 / 助教 / 语音 / 媒体</span></article>
         <article class="kpi-card"><span class="kpi-label">未处理官网反馈</span><strong class="kpi-value" id="kpi-feedback">—</strong><span class="kpi-meta">来自官网意见与一分钟问卷</span></article>
       </div>
       <div class="quick-grid">
@@ -514,6 +519,30 @@ function renderStatusPill(ok, warnText = '待配置') {
     : `<span class="status-pill is-warn">${esc(warnText)}</span>`;
 }
 
+async function refreshWordReadiness(panel) {
+  const button = panel.querySelector('[data-check-word-readiness]');
+  const message = panel.querySelector('[data-word-readiness-message]');
+  const title = panel.querySelector('[data-word-readiness-title]');
+  if (button.disabled) return;
+  button.disabled = true;
+  panel.classList.remove('is-ok', 'is-warn');
+  title.textContent = 'Word 教案制作 · 正在检查';
+  message.textContent = '正在检查教师端所需的完整制作环境。';
+  try {
+    const capability = await api('/word-authoring/capabilities');
+    const ready = capability?.ready === true;
+    panel.classList.add(ready ? 'is-ok' : 'is-warn');
+    title.textContent = ready ? 'Word 教案制作 · 本地依赖已就绪' : 'Word 教案制作 · 待修复';
+    message.textContent = wordReadinessMessage(capability);
+  } catch (error) {
+    panel.classList.add('is-warn');
+    title.textContent = 'Word 教案制作 · 检查失败';
+    message.textContent = '暂时无法检查制作环境：' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function renderCoreTab(data) {
   const c = data.core_llm;
   const options = c.transports.map(item => `<option value="${esc(item.value)}"${item.value === c.transport ? ' selected' : ''}>${esc(item.label)}</option>`).join('');
@@ -521,6 +550,13 @@ function renderCoreTab(data) {
   return `
     <div class="card">
       <div class="api-banner ${c.status_level === 'ok' ? 'is-ok' : 'is-warn'}" role="status">${esc(c.status_message)}</div>
+      <div id="word-readiness-status" class="api-banner" role="status">
+        <div class="row" style="justify-content:space-between">
+          <strong data-word-readiness-title>Word 教案制作 · 尚未检查</strong>
+          <button type="button" class="secondary" data-check-word-readiness>刷新制作状态</button>
+        </div>
+        <p data-word-readiness-message style="margin:8px 0 0">检查教师端制作所需的模型配置和工具依赖。</p>
+      </div>
       <form id="api-form-core_llm" class="stack" autocomplete="off">
         <div class="api-field-row">
           <label>核心运行通道
@@ -792,7 +828,7 @@ function renderApiHub(data) {
   document.querySelector('#nav-pill-apis').textContent = `${readyCount}/${totalCount}`;
 
   const chips = [
-    {id: 'core_llm', title: '核心课程模型', ok: data.core_llm.ready, sub: data.core_llm.transport_label},
+    {id: 'core_llm', title: '核心课程模型', ok: data.core_llm.ready, sub: data.core_llm.transport_label + ' · 模型配置'},
     {id: 'tutor_llm', title: 'AI 助教与学苑', ok: data.tutor_llm.ready, sub: data.tutor_llm.active_providers.join(' / ') || '尚未配置'},
     {id: 'tts', title: '语音合成 TTS', ok: data.tts.ready, sub: data.tts.tts_model || 'Edge / CosyVoice'},
     {id: 'vision_media', title: '视觉 OCR 与视频', ok: data.vision_media.ready, sub: data.vision_media.ocr_model},
@@ -829,6 +865,11 @@ function renderApiHub(data) {
   });
 
   attachAntiAutofill(host);
+  const wordPanel = host.querySelector('#word-readiness-status');
+  if (wordPanel) {
+    wordPanel.querySelector('[data-check-word-readiness]').onclick = () => void refreshWordReadiness(wordPanel);
+    if (activeSection === 'apis') void refreshWordReadiness(wordPanel);
+  }
 
   const form = host.querySelector(`#api-form-${activeApiTab}`);
   if (form) {

@@ -585,3 +585,59 @@ class StudentWorkComment(Base, Identity):
         CheckConstraint("status IN ('visible','hidden')"),
         Index("ix_work_comment_work", "tenant_id", "work_id", "status", "created_at"),
     )
+
+
+class PublishedAssessmentItem(Base, Identity):
+    """Server-private, versioned single-choice question bank extracted at publication."""
+
+    __tablename__ = "published_assessment_item"
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenant.id"))
+    course_id: Mapped[str] = mapped_column(String(160))
+    version: Mapped[str] = mapped_column(String(160))
+    question_id: Mapped[str] = mapped_column(String(160))
+    section_id: Mapped[str] = mapped_column(String(160))
+    resource_index: Mapped[int] = mapped_column(Integer)
+    question_index: Mapped[int] = mapped_column(Integer)
+    knowledge_point: Mapped[str] = mapped_column(String(200))
+    knowledge_point_source: Mapped[str] = mapped_column(String(24))
+    question_type: Mapped[str] = mapped_column(String(32), default="single_choice")
+    stem_summary: Mapped[str] = mapped_column(String(400), default="")
+    options_json: Mapped[list] = mapped_column(JSON, default=list)
+    correct_index: Mapped[int] = mapped_column(Integer)
+    explanation: Mapped[str] = mapped_column(Text, default="")
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "course_id", "version", "question_id"),
+        ForeignKeyConstraint(["tenant_id", "course_id"],
+                             ["published_course.tenant_id", "published_course.course_id"]),
+        Index("ix_assessment_item_scope", "tenant_id", "course_id", "version", "section_id"),
+    )
+
+
+class AssessmentSubmission(Base, Identity):
+    """One immutable server-graded answer attempt, isolated by release scene and version."""
+
+    __tablename__ = "assessment_submission"
+    tenant_id: Mapped[str] = mapped_column(String(36))
+    member_id: Mapped[str] = mapped_column(String(36))
+    course_id: Mapped[str] = mapped_column(String(160))
+    scene: Mapped[str] = mapped_column(String(180))
+    version: Mapped[str] = mapped_column(String(160))
+    section_id: Mapped[str] = mapped_column(String(160))
+    question_id: Mapped[str] = mapped_column(String(160))
+    knowledge_point: Mapped[str] = mapped_column(String(200))
+    attempt_no: Mapped[int] = mapped_column(Integer)
+    selected_index: Mapped[int] = mapped_column(Integer)
+    is_correct: Mapped[bool] = mapped_column(Boolean)
+    graded_by: Mapped[str] = mapped_column(String(32), default="server")
+    client_event_id: Mapped[str] = mapped_column(String(128))
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "member_id"],
+                             ["tenant_member.tenant_id", "tenant_member.id"]),
+        ForeignKeyConstraint(["tenant_id", "course_id"],
+                             ["published_course.tenant_id", "published_course.course_id"]),
+        UniqueConstraint("tenant_id", "member_id", "course_id", "scene", "version", "client_event_id"),
+        UniqueConstraint("tenant_id", "member_id", "course_id", "scene", "version", "question_id", "attempt_no"),
+        CheckConstraint("attempt_no >= 1"),
+        Index("ix_assessment_sub_scope", "tenant_id", "course_id", "scene", "version",
+              "section_id", "question_id"),
+    )

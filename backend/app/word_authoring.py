@@ -115,12 +115,20 @@ def _output_files(root: Path, source_hash: str = "", *, include_metadata: bool =
     return sorted(rows)
 
 
+def _fs_path(path: Path) -> str:
+    """Use extended-length path prefix on Windows when approaching MAX_PATH."""
+    text = str(path.resolve())
+    if os.name == "nt" and len(text) >= 240 and not text.startswith("\\\\?\\"):
+        return ("\\\\?\\UNC\\" + text[2:]) if text.startswith("\\\\") else ("\\\\?\\" + text)
+    return text
+
+
 def _copy_output(source: Path, target: Path) -> None:
     target.mkdir(parents=True, exist_ok=True)
     for path in _output_files(source, include_metadata=True):
         destination = target / path.relative_to(source)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, destination)
+        os.makedirs(_fs_path(destination.parent), exist_ok=True)
+        shutil.copy2(_fs_path(path), _fs_path(destination))
 
 
 def _internal_files(root: Path) -> list[Path]:
@@ -130,7 +138,7 @@ def _internal_files(root: Path) -> list[Path]:
         return []
     rows = []
     for directory, children, names in os.walk(root, followlinks=False):
-        children[:] = [name for name in children if name not in {".work", "__pycache__", ".cache"}
+        children[:] = [name for name in children if name not in {".work", ".python-packages", "__pycache__", ".cache"}
                        and not (Path(directory) / name).is_symlink()
                        and not getattr(Path(directory) / name, "is_junction", lambda: False)()]
         for name in names:
@@ -148,8 +156,8 @@ def _copy_internal_tree(source: Path, target: Path) -> None:
     target.mkdir(parents=True, exist_ok=True)
     for path in _internal_files(source):
         destination = _relative_file(target, path.relative_to(source).as_posix(), output=False)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, destination)
+        os.makedirs(_fs_path(destination.parent), exist_ok=True)
+        shutil.copy2(_fs_path(path), _fs_path(destination))
 
 
 def _reset_output(target: Path) -> None:
@@ -229,10 +237,17 @@ def _store(request: Request) -> WordAuthoringStore:
 
 def _public(store: WordAuthoringStore, job: dict[str, Any]) -> dict[str, Any]:
     keys = ("job_id", "source_document_id", "status", "stage", "stage_label", "detail", "revision_round",
-            "revision_performed", "progress", "completed_stages", "total_stages", "pause_requested", "usage", "review", "error_message", "artifacts", "preview_url",
+            "revision_performed", "progress", "completed_stages", "total_stages", "pause_requested",
+            "execution_unconfirmed", "usage", "review", "error_message", "artifacts", "preview_url",
             "bundle_url", "created_at", "updated_at", "authoring_requirements", "revision_request", "limitations",
             "generation_scope")
     result = {key: deepcopy(job.get(key)) for key in keys}
+    if isinstance(job.get("_task_version"), int):
+        result["status_version"] = job["_task_version"]
+    review = job.get("review")
+    if isinstance(review, dict):
+        issues = review.get("issues")
+        result["pending_review_items"] = len(issues) if isinstance(issues, list) else 0
     if job.get("status") in ACTIVE:
         try:
             progress = json.loads((store.workspace(job) / "progress.json").read_text(encoding="utf-8"))
@@ -447,22 +462,23 @@ def _verified_evidence(workspace: Path, check: dict[str, Any], job: dict[str, An
     if check_id == "labs_runtime":
         # Every delivered Python experiment must have a successful execution of
         # its current bytes. A generator/validator script is not the experiment.
+        # Unchanged scripts verified in an earlier stage run remain valid as long
+        # as their current file SHA-256 matches the registered run_python record.
         labs = {"output/" + row["path"] for row in job.get("artifacts", [])
                 if row["kind"] == "labs" and row["path"].lower().endswith(".py")}
         if not labs:
             return False
-        ledgers = {str(PurePosixPath(str(reference)).parent / "tools.jsonl") for reference in references}
-        for relative in ledgers:
+        for ledger in (workspace / "evidence").glob("*/tools.jsonl"):
             try:
-                ledger = _relative_file(workspace, relative, output=False)
-                for line in ledger.read_text(encoding="utf-8").splitlines():
+                safe_ledger = _relative_file(workspace, ledger.relative_to(workspace).as_posix(), output=False)
+                for line in safe_ledger.read_text(encoding="utf-8").splitlines():
                     row = json.loads(line)
                     if row.get("tool") == "run_python" and row.get("ok") is True and row.get("evidence_path"):
                         value = _tool_record(workspace, row["evidence_path"], "run_python")
                         if value and _record_matches_check(workspace, check_id, value, job):
                             verified.append(value)
             except (AppError, OSError, ValueError, TypeError):
-                return False
+                continue
         return labs.issubset({row["script"] for row in verified})
     return bool(verified)
 
@@ -636,7 +652,11 @@ async def _execute(store: WordAuthoringStore, job: dict[str, Any]) -> None:
         async def stage(name: str, key: str, previous=None):
             if job.get("cancel_requested") or job.get("pause_requested"):
                 raise asyncio.CancelledError
-            store.update(job, stage=name, stage_label=LABELS[name], detail=LABELS[name])
+            rev_round = int(job.get("revision_round") or 0)
+            stage_label = (f"第 {rev_round} 轮修订" if name == "revising" and rev_round > 0
+                           else f"第 {rev_round} 轮复核" if name == "rechecking" and rev_round > 0
+                           else LABELS[name])
+            store.update(job, stage=name, stage_label=stage_label, detail=stage_label)
             (workspace / "progress.json").unlink(missing_ok=True)
             # Retry already forked the latest partial output. Earlier checkpoints
             # validate completed stages without replacing these newer files.

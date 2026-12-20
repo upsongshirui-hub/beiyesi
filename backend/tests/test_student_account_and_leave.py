@@ -1,5 +1,7 @@
 """Student self-service password change and leaving a classroom."""
-from test_m1 import PASSWORD, error, ok, setup, student, teacher  # noqa: F401  (pytest fixture)
+from uuid import uuid4
+
+from test_m1 import ORIGIN, PASSWORD, PREFIX, error, ok, setup, student, teacher  # noqa: F401  (pytest fixture)
 
 
 def test_student_change_password_and_relogin(setup):
@@ -72,3 +74,38 @@ def test_student_leave_classroom_and_rejoin(setup):
     assert rejoined["status"] == "approved" and rejoined["already_member"] is False
     assert len(ok(pupil.get("/student/dashboard"))["classes"]) == 1
     assert len(ok(instructor.get(f"/classrooms/{room['id']}/members"))["items"]) == 1
+
+
+def _delete(client, path, *, key=None):
+    headers = {"Origin": ORIGIN, "Idempotency-Key": key or str(uuid4())}
+    if client.csrf:
+        headers["X-CSRF-Token"] = client.csrf
+    return client.http.delete(PREFIX + path, headers=headers)
+
+
+def test_teacher_delete_classroom(setup):
+    _, _, admin, factory = setup
+    owner, _ = teacher(admin, factory, "t_del_owner")
+    other, _ = teacher(admin, factory, "t_del_other")
+    pupil, _ = student(admin, factory, "000203", "王芳")
+
+    room = ok(owner.write("/classrooms", {"name": "计量经济学实验班", "term": "2026 秋"}))
+    ok(pupil.write("/classroom-join-requests", {"join_code": room["join_code"]}))
+    assert len(ok(owner.get("/classrooms"))["items"]) == 1
+    assert len(ok(pupil.get("/student/dashboard"))["classes"]) == 1
+
+    # Student cannot delete a classroom; another teacher cannot delete someone else's classroom
+    error(_delete(pupil, f"/classrooms/{room['id']}"), 403, "ROLE_FORBIDDEN")
+    error(_delete(other, f"/classrooms/{room['id']}"), 404, "CLASSROOM_NOT_FOUND")
+
+    # Owner deletes classroom (idempotent repeat with same key returns same payload)
+    deleted = ok(_delete(owner, f"/classrooms/{room['id']}", key="delete-room-1"))
+    assert deleted == {"classroom_id": room["id"], "classroom_name": "计量经济学实验班", "status": "deleted"}
+    assert ok(_delete(owner, f"/classrooms/{room['id']}", key="delete-room-1")) == deleted
+
+    # Disappears from teacher list and student dashboard; join code and further management are rejected
+    assert ok(owner.get("/classrooms"))["items"] == []
+    assert ok(pupil.get("/student/dashboard"))["classes"] == []
+    error(pupil.write("/classroom-join-requests", {"join_code": room["join_code"]}), 422, "INVALID_JOIN_CODE")
+    error(owner.get(f"/classrooms/{room['id']}/members"), 404, "CLASSROOM_NOT_FOUND")
+    error(_delete(owner, f"/classrooms/{room['id']}"), 404, "CLASSROOM_NOT_FOUND")

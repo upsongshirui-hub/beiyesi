@@ -9,3 +9,4 @@ export function AcademyNav() {
     <NavLink to="/shijian" state={{ fromStudentPage: createPath(location) }}>经管实验</NavLink>
   </nav>;
 }
+

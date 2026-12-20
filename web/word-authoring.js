@@ -6,7 +6,39 @@ const STATUS_LABELS={submitting:'正在提交任务',queued:'任务已排队',ru
 const RUNNING_LABELS={making:'制作进行中',reviewing:'正在质量审核',revising:'正在修订',rechecking:'正在复核'};
 const CHECK_LABELS={source_coverage:'教材内容覆盖',formulas:'公式保真与一致性',word_render:'Word 排版与可编辑性',web_runtime:'网页交互与运行',labs_runtime:'Python 实验运行'};
 const encode=encodeURIComponent;
-const jobStatusLabel=job=>job.pause_requested&&ACTIVE_STATUSES.has(job.status)?'正在暂停…':job.status==='running'?(RUNNING_LABELS[job.stage]||STATUS_LABELS.running):(STATUS_LABELS[job.status]||'正在获取任务状态');
+function pendingReviewCount(job={}){
+  if(Number.isFinite(job.pending_review_items)&&job.pending_review_items>=0)return Math.floor(job.pending_review_items);
+  const review=job.review;
+  if(!review)return 0;
+  const items=Array.isArray(review)?review:review.issues||review.findings||review.blockers||[];
+  return Array.isArray(items)?items.length:0;
+}
+function jobStatusLabel(job){
+  if(job.pause_requested&&ACTIVE_STATUSES.has(job.status))return '正在暂停…';
+  if(job.status==='running'){
+    const round=Number(job.revision_round);
+    if(Number.isFinite(round)&&round>0&&(job.stage==='revising'||job.stage==='rechecking')){
+      const pending=pendingReviewCount(job);
+      const base=job.stage==='rechecking'?`第 ${Math.floor(round)} 轮复核`:`第 ${Math.floor(round)} 轮修订`;
+      return pending>0?`${base} · ${pending} 项待处理`:base;
+    }
+    return RUNNING_LABELS[job.stage]||STATUS_LABELS.running;
+  }
+  return STATUS_LABELS[job.status]||'正在获取任务状态';
+}
+export function isStaleJobUpdate(current,incoming){
+  if(!current||!incoming||current.job_id!==incoming.job_id)return false;
+  const curVer=Number(current.status_version),incVer=Number(incoming.status_version);
+  if(Number.isFinite(curVer)&&curVer>0&&Number.isFinite(incVer)&&incVer>0){
+    if(incVer<curVer)return true;
+    if(incVer>curVer)return false;
+  }
+  const curTime=current.updated_at?Date.parse(current.updated_at):NaN;
+  const incTime=incoming.updated_at?Date.parse(incoming.updated_at):NaN;
+  if(Number.isFinite(curTime)&&Number.isFinite(incTime)&&incTime<curTime)return true;
+  if(!ACTIVE_STATUSES.has(current.status)&&ACTIVE_STATUSES.has(incoming.status)&&!(Number.isFinite(incTime)&&Number.isFinite(curTime)&&incTime>curTime))return true;
+  return false;
+}
 function formatMinuteTime(value){
   if(!value)return '';
   const raw=String(value).trim();
@@ -27,7 +59,12 @@ export function wordAuthoringProgress(job={}){
 
 function progressPanel(job,esc){
   const {completed,total,percent}=wordAuthoringProgress(job),decimal=percent.toFixed(1),text=`计划完成度 ${decimal}% · 已完成 ${completed} / ${total} 阶段`;
-  return `<div class="generation-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${decimal}" aria-valuetext="${esc(text)}" style="display:block;width:min(550px,100%);height:12px;margin:22px auto;background:#eef1ea;border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${decimal}%;border-radius:99px;background:linear-gradient(90deg,var(--green),#73b39c);transition:width .3s ease"></i></div><p class="word-authoring-progress-text" role="status">${esc(text)}</p>`;
+  let reverifyHint='';
+  if((job.stage==='revising'||job.stage==='rechecking')&&Array.isArray(job.work_progress?.groups)){
+    const pendingGroups=job.work_progress.groups.filter(g=>g&&g.id!=='source'&&Number(g.percent)<100).map(g=>g.label).filter(Boolean);
+    if(pendingGroups.length)reverifyHint=`<p class="muted word-authoring-reverify-hint" style="margin:4px 0 0;font-size:12.5px">本轮修改后需重新核验受影响检查点（${esc(pendingGroups.join('、'))}），完成后进度会自动回升；前序阶段成果已保留。</p>`;
+  }
+  return `<div class="generation-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${decimal}" aria-valuetext="${esc(text)}" style="display:block;width:min(550px,100%);height:12px;margin:22px auto;background:#eef1ea;border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${decimal}%;border-radius:99px;background:linear-gradient(90deg,var(--green),#73b39c);transition:width .3s ease"></i></div><p class="word-authoring-progress-text" role="status">${esc(text)}</p>${reverifyHint}`;
 }
 
 function activityPanel(job,esc){
@@ -129,18 +166,35 @@ export function renderWordAuthoring(job,{esc,title='',revisionRequest='',pollErr
   const titleText=job.status==='succeeded'?'教案与配套资源已就绪':`阶段 ${stageIndex} / 3 · ${job.stage_label||STAGE_LABELS[stageIndex-1]}`;
   const createdAtText=formatMinuteTime(job.created_at),finishedAtText=job.status==='succeeded'?formatMinuteTime(job.updated_at):'';
   const timeSummary=createdAtText?`<p class="muted word-authoring-time">制作时间：${esc(createdAtText)}${finishedAtText&&finishedAtText!==createdAtText?` · 完成于 ${esc(finishedAtText)}`:''}</p>`:'';
-  return `<section class="panel word-authoring" aria-label="Word 教案制作"><div class="word-authoring-inner"><div class="word-authoring-mark${active?' is-working':''}" aria-hidden="true">${job.status==='succeeded'?'✓':'↻'}</div><h2>${esc(titleText)}</h2>${title?`<p class="muted word-authoring-title">${esc(title)}</p>`:''}${timeSummary}<ol class="word-authoring-stages" aria-label="制作阶段">${stages.map((stage,index)=>`<li class="is-${stage.status}"${stage.status==='active'?' aria-current="step"':''}><span class="word-stage-number">${stage.status==='done'?'✓':index+1}</span><strong>${stage.label}</strong><small>${esc(stage.detail)}</small></li>`).join('')}</ol><div class="word-authoring-status" role="status"><strong>${esc(jobStatusLabel(job))}</strong><p>${esc(job.detail||'DSH 将依据已确认的 Word 范围和 v12 规则制作、审核并按需修订。')}</p>${activityPanel(job,esc)}${job.status==='succeeded'?'<p class="muted">可以预览、下载成果；如有新的教学要求，可在下方提出修改并重新复核。</p>':''}</div>${job.error_message?`<div class="word-authoring-error" role="alert">${esc(job.error_message)}</div>`:''}${pollError?`<p class="word-authoring-error" role="alert">${esc(pollError)}</p>`:''}${progressPanel(job,esc)}${usagePanel(job,esc)}${actionsPanel(job,{active,busy,lastCheckedAt,hasPreview,bundle,esc})}${reviewPanel(job,esc)}${artifacts.length&&job.status!=='succeeded'?`<section class="word-authoring-results" aria-label="制作成果"><div class="between"><div><h3>${job.status==='succeeded'?'制作成果':'已保留的成果'}</h3>${job.status!=='succeeded'?'<p class="muted">当前成果尚未通过本轮审核。</p>':''}</div>${hasPreview?'<button type="button" class="btn primary" data-word-action="preview">预览配套网页</button>':''}</div><ul class="word-authoring-files">${downloads.map(item=>`<li><span><strong>${esc(item.name||item.path||'成果文件')}</strong><small>${esc(({lesson:'可编辑 Word 教案',site:'交互网页',labs:'Python 实验',readme:'使用说明',report:'验收报告'})[item.kind]||'成果文件')}</small></span><a class="btn small" href="${esc(jobFileUrl(job,item,true))}" download>下载</a></li>`).join('')}</ul>${extraFiles?`<p class="muted">另有 ${extraFiles} 个配套文件，请下载完整资源包。</p>`:''}<a class="btn" href="${esc(bundle)}" download>下载完整资源包</a></section>`:''}${job.status==='succeeded'?'<div class="editor-next-paths"><div class="editor-next-path primary-path"><div><strong>继续讲解演示与发布</strong><p>可为需要的小节制作讲解和教学视频，也可进入后直接预览并发布。</p></div><button type="button" class="btn primary" data-course-action="go-narration">下一步：讲解演示</button></div></div>':''}${!active&&job.status!=='paused'&&job.job_id?`<section class="word-authoring-revision"><h3>按需修订与复核</h3><label for="word-revision-request">告诉 DSH 需要怎样修改</label><textarea id="word-revision-request" rows="4" maxlength="5000" placeholder="例如：把案例换为本地企业，并为移动平均法补充一个可操作的对照实验。">${esc(revisionRequest)}</textarea><p class="muted">将基于当前成果修改，并重新进行质量审核。</p><button type="button" class="btn primary" data-word-action="revise"${busy?' disabled':''}>提交修改并复核</button></section>`:''}</div></section>`;
+  const unconfirmedNotice=job.execution_unconfirmed&&STOPPED_STATUSES.has(job.status)?'<div class="word-authoring-error" role="alert">执行器租约已超时且旧进程状态未确认；已生成成果与检查点已保留，平台不会自动重放付费请求。请确认旧执行器已停止并解锁后再手动继续。</div>':'';
+  return `<section class="panel word-authoring" aria-label="Word 教案制作"><div class="word-authoring-inner"><div class="word-authoring-mark${active?' is-working':''}" aria-hidden="true">${job.status==='succeeded'?'✓':'↻'}</div><h2>${esc(titleText)}</h2>${title?`<p class="muted word-authoring-title">${esc(title)}</p>`:''}${timeSummary}<ol class="word-authoring-stages" aria-label="制作阶段">${stages.map((stage,index)=>`<li class="is-${stage.status}"${stage.status==='active'?' aria-current="step"':''}><span class="word-stage-number">${stage.status==='done'?'✓':index+1}</span><strong>${stage.label}</strong><small>${esc(stage.detail)}</small></li>`).join('')}</ol><div class="word-authoring-status" role="status"><strong>${esc(jobStatusLabel(job))}</strong><p>${esc(job.detail||'DSH 将依据已确认的 Word 范围和 v12 规则制作、审核并按需修订。')}</p>${activityPanel(job,esc)}${job.status==='succeeded'?'<p class="muted">可以预览、下载成果；如有新的教学要求，可在下方提出修改并重新复核。</p>':''}</div>${job.error_message?`<div class="word-authoring-error" role="alert">${esc(job.error_message)}</div>`:''}${unconfirmedNotice}${pollError?`<div class="word-authoring-poll-notice" role="status" aria-live="polite" style="margin:10px 0;padding:10px 14px;border:1px solid #e2c08d;border-radius:10px;background:#fdf6ea;color:#7a4b12;font-size:13.5px">${esc(pollError)}</div>`:''}${progressPanel(job,esc)}${usagePanel(job,esc)}${actionsPanel(job,{active,busy,lastCheckedAt,hasPreview,bundle,esc})}${reviewPanel(job,esc)}${artifacts.length&&job.status!=='succeeded'?`<section class="word-authoring-results" aria-label="制作成果"><div class="between"><div><h3>${job.status==='succeeded'?'制作成果':'已保留的成果'}</h3>${job.status!=='succeeded'?'<p class="muted">当前成果尚未通过本轮审核。</p>':''}</div>${hasPreview?'<button type="button" class="btn primary" data-word-action="preview">预览配套网页</button>':''}</div><ul class="word-authoring-files">${downloads.map(item=>`<li><span><strong>${esc(item.name||item.path||'成果文件')}</strong><small>${esc(({lesson:'可编辑 Word 教案',site:'交互网页',labs:'Python 实验',readme:'使用说明',report:'验收报告'})[item.kind]||'成果文件')}</small></span><a class="btn small" href="${esc(jobFileUrl(job,item,true))}" download>下载</a></li>`).join('')}</ul>${extraFiles?`<p class="muted">另有 ${extraFiles} 个配套文件，请下载完整资源包。</p>`:''}<a class="btn" href="${esc(bundle)}" download>下载完整资源包</a></section>`:''}${job.status==='succeeded'?'<div class="editor-next-paths"><div class="editor-next-path primary-path"><div><strong>继续讲解演示与发布</strong><p>可为需要的小节制作讲解和教学视频，也可进入后直接预览并发布。</p></div><button type="button" class="btn primary" data-course-action="go-narration">下一步：讲解演示</button></div></div>':''}${!active&&job.status!=='paused'&&job.job_id?`<section class="word-authoring-revision"><h3>按需修订与复核</h3><label for="word-revision-request">告诉 DSH 需要怎样修改</label><textarea id="word-revision-request" rows="4" maxlength="5000" placeholder="例如：把案例换为本地企业，并为移动平均法补充一个可操作的对照实验。">${esc(revisionRequest)}</textarea><p class="muted">将基于当前成果修改，并重新进行质量审核。</p><button type="button" class="btn primary" data-word-action="revise"${busy?' disabled':''}>提交修改并复核</button></section>`:''}</div></section>`;
+}
+
+export function wordReadinessMessage(capability) {
+  if (capability?.ready === true) return 'Word 制作所需的本地依赖检查通过。实际生成时仍需验证模型连接和权限。';
+  if (!capability) return '正在检查 Word 教案制作服务。';
+  const missing = Array.isArray(capability.missing_configuration)
+    ? capability.missing_configuration.filter(item => typeof item === 'string' && item.trim()) : [];
+  const nodePackages = capability.checks?.dsh_packages;
+  if (nodePackages?.missing?.includes('package.json dependencies')) {
+    const labelIndex = missing.indexOf(nodePackages.label);
+    const detail = '服务器项目依赖清单 package.json 缺失或无效';
+    if (labelIndex >= 0) missing[labelIndex] = detail;
+    else missing.unshift(detail);
+  }
+  if (missing.length) return 'Word 教案制作服务尚未就绪，请管理员处理：' + [...new Set(missing)].join('；') + '。';
+  return capability.message || capability.detail || 'Word 教案制作服务尚未就绪，请管理员检查制作运行环境。';
 }
 
 export function createWordAuthoring({api,content,esc,notify,openDialog,dialog,getContext,update,onScope,onPreview}){
-  let capability=null,capabilityError='',capabilityRequest=null,timer=null,pollRequest=null,epoch=0,pollError='',busy=false,lastCheckedAt='';
+  let capability=null,capabilityError='',capabilityRequest=null,timer=null,pollRequest=null,epoch=0,pollSeq=0,appliedSeq=0,pollFailures=0,pollError='',busy=false,lastCheckedAt='';
   const snapshot=()=>getContext();
   const same=(sourceId,token)=>token===epoch&&snapshot().sourceDocumentId===sourceId;
   const checkedNow=()=>new Date().toLocaleTimeString('zh-CN',{hour12:false});
-  function stop(){epoch++;clearTimeout(timer);timer=null;pollRequest=null;pollError='';lastCheckedAt='';}
+  function stop(){epoch++;clearTimeout(timer);timer=null;pollRequest=null;pollFailures=0;pollError='';lastCheckedAt='';}
   function capabilityPanel(){
     const ready=capability?.ready===true;
-    return `<section class="panel generation-readiness word-authoring-readiness"><div class="panel-body"><div class="between"><strong>${ready?'Word 教案制作已就绪':'Word 教案制作服务'}</strong><button type="button" class="btn" data-word-action="capabilities">刷新服务状态</button></div><p class="muted">${esc(capabilityError||(!capability?'正在检查 DSH 制作服务。':ready?'DSH 按 v12 制作教案、配套网页和实验，再进行质量审核。':capability.message||capability.detail||'服务尚未就绪，请检查 DSH 配置。'))}</p></div></section>`;
+    return `<section class="panel generation-readiness word-authoring-readiness"><div class="panel-body"><div class="between"><strong>${ready?'Word 教案制作已就绪':'Word 教案制作服务'}</strong><button type="button" class="btn" data-word-action="capabilities">刷新服务状态</button></div><p class="muted">${esc(capabilityError||wordReadinessMessage(capability))}</p></div></section>`;
   }
   async function checkCapabilities(){
     if(capabilityRequest)return capabilityRequest;
@@ -148,21 +202,38 @@ export function createWordAuthoring({api,content,esc,notify,openDialog,dialog,ge
     return capabilityRequest;
   }
   function ensureCapabilities(){if(!capability&&!capabilityError&&!capabilityRequest)checkCapabilities();}
-  async function requireReady(){await checkCapabilities();if(!capability?.ready)throw new Error(capabilityError||capability?.message||'Word 教案制作服务尚未就绪。');}
+  async function requireReady(){await checkCapabilities();if(capability?.ready!==true)throw new Error(capabilityError||wordReadinessMessage(capability));}
   function schedule(){
     clearTimeout(timer);timer=null;
     if(!wordAuthoringIsActive(snapshot().wordAuthoringJob)||document.hidden)return;
-    timer=setTimeout(()=>refresh().catch(()=>{}),2000);
+    const delay=pollFailures>0?Math.min(10000,2000*Math.pow(2,pollFailures-1)):2000;
+    timer=setTimeout(()=>refresh().catch(()=>{}),delay);
   }
-  async function refresh(){
+  async function refresh({manual=false}={}){
     const context=snapshot(),job=context.wordAuthoringJob;if(!job?.job_id)return;
-    if(pollRequest)return pollRequest;
-    const sourceId=context.sourceDocumentId,jobId=job.job_id,token=epoch;
-    pollRequest=(async()=>{
-      try{const output=await api('/word-authoring/jobs/'+encode(jobId));if(!same(sourceId,token)||snapshot().wordAuthoringJob?.job_id!==jobId)return;pollError='';lastCheckedAt=checkedNow();update({wordAuthoringJob:output.job||output});}
-      catch(error){if(!same(sourceId,token))return;pollError='任务状态暂时无法刷新，后台任务不会因此停止：'+error.message;update({});}
-      finally{if(same(sourceId,token)){pollRequest=null;schedule();}}
-    })();return pollRequest;
+    if(pollRequest&&!manual)return pollRequest;
+    const sourceId=context.sourceDocumentId,jobId=job.job_id,token=epoch,seq=++pollSeq;
+    const current=(async()=>{
+      try{
+        const output=await api('/word-authoring/jobs/'+encode(jobId));
+        if(!same(sourceId,token)||snapshot().wordAuthoringJob?.job_id!==jobId)return;
+        if(seq<appliedSeq)return;
+        const incoming=output.job||output;
+        if(isStaleJobUpdate(snapshot().wordAuthoringJob,incoming))return;
+        appliedSeq=seq;pollFailures=0;pollError='';lastCheckedAt=checkedNow();
+        update({wordAuthoringJob:incoming});
+      }catch(error){
+        if(!same(sourceId,token)||seq<appliedSeq)return;
+        pollFailures++;
+        const hint=lastCheckedAt?`（已保留上次有效进度，最近检查 ${lastCheckedAt}）`:'（已保留当前已显示的进度）';
+        pollError=`连接暂时中断或状态轮询超时，后台任务不会因此停止${hint}；系统将自动重连，也可点击「刷新任务」手动重查：${error.message}`;
+        update({});
+      }finally{
+        if(same(sourceId,token)&&pollRequest===current){pollRequest=null;schedule();}
+      }
+    })();
+    pollRequest=current;
+    return current;
   }
   async function start({previousJobId=null,retryJobId=null,revisionRequest=''}={}){
     if(busy)return;
@@ -171,10 +242,27 @@ export function createWordAuthoring({api,content,esc,notify,openDialog,dialog,ge
     try{
       await requireReady();if(snapshot().sourceDocumentId!==sourceId)return;
       stop();const token=epoch;
-      const output=await api('/word-authoring/jobs',{method:'POST',body:{source_document_id:sourceId,authoring_requirements:context.authoringRequirements||'',revision_request:revisionRequest,previous_job_id:previousJobId,retry_job_id:retryJobId}});
+      let output;
+      try{
+        output=await api('/word-authoring/jobs',{method:'POST',body:{source_document_id:sourceId,authoring_requirements:context.authoringRequirements||'',revision_request:revisionRequest,previous_job_id:previousJobId,retry_job_id:retryJobId}});
+      }catch(error){
+        // Reconnect seamlessly if the backend already has an active job for this source (prevents duplicate confusion).
+        if(error?.status===409&&(error?.code==='WORD_JOB_ACTIVE'||error?.code==='GENERATION_JOB_ACTIVE')){
+          const existing=await api('/source-documents/'+encode(sourceId)+'/word-authoring');
+          if(!same(sourceId,token))return;
+          if(existing?.job){
+            lastCheckedAt=checkedNow();pollFailures=0;pollError='';
+            update({stage:'word-authoring',wordAuthoringActive:true,wordAuthoringJob:existing.job});
+            schedule();
+            return;
+          }
+        }
+        throw error;
+      }
       if(!same(sourceId,token))return;
       const job=output.job||output;if(!job.job_id)throw new Error('制作响应缺少任务编号。');
-      lastCheckedAt=checkedNow();update({stage:'word-authoring',wordAuthoringActive:true,wordAuthoringJob:job,wordRevisionRequest:''});schedule();
+      lastCheckedAt=checkedNow();pollFailures=0;pollError='';
+      update({stage:'word-authoring',wordAuthoringActive:true,wordAuthoringJob:job,wordRevisionRequest:''});schedule();
     }finally{busy=false;update({});}
   }
   async function resume(job){stop();lastCheckedAt=checkedNow();update({stage:'word-authoring',wordAuthoringActive:true,wordAuthoringJob:job});schedule();}
@@ -206,7 +294,7 @@ export function createWordAuthoring({api,content,esc,notify,openDialog,dialog,ge
       try{
         const action=button.dataset.wordAction,job=snapshot().wordAuthoringJob;
         if(action==='capabilities')await checkCapabilities();
-        else if(action==='refresh')await refresh();
+        else if(action==='refresh')await refresh({manual:true});
         else if(action==='cancel')await cancel();
         else if(action==='pause')await pause();
         else if(action==='retry'||action==='continue'){if(!wordAuthoringIsActive(job)&&job?.status!=='succeeded')await start({retryJobId:job?.job_id||null});}

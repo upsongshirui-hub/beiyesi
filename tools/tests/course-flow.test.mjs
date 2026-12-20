@@ -661,16 +661,33 @@ test('restored server confirmation retains partial scope instead of selecting al
   await h.click('confirm');assert.deepEqual(h.requests.find(request=>request.path.endsWith('/confirm-outline')).body.chapter_ids,['s2']);
 });
 
-test('live generation waits for configured providers and readiness refresh alone does not start work',async t=>{
+test('upload keeps only its core entry: no library shortcuts or model banner before or after outline restore',async t=>{
+  const removed=['使用已有素材','教学网页库','模型服务待配置','generation-readiness','配置检查不代表模型网络连通性验证'];
+  const initial=harness(t,{});
+  initial.flow.mount('upload');
+  assert(initial.content.innerHTML.includes('从一份教材，开始一堂新的课。'));
+  for(const text of removed)assert(!initial.content.innerHTML.includes(text),`upload first screen should not include ${text}`);
+  const h=harness(t,{source:parsedSource,capabilities:{...readyCapabilities,resource_generation_ready:false},job:{status:'failed',operation:'word_to_qmd'}});
+  h.flow.mount('upload');await h.flow.restore();
+  assert(h.content.innerHTML.includes('确认章节与教学结构'));
+  for(const text of removed)assert(!h.content.innerHTML.includes(text),`outline confirmation should not include ${text}`);
+});
+
+test('live generation waits for configured providers and readiness refresh lives in editor settings without starting work',async t=>{
   const missing={...readyCapabilities,resource_generation_ready:false,providers:{...readyCapabilities.providers,deepseek:{configured:false,model:'<img src=x>'}}};
   const h=harness(t,{source:parsedSource,capabilities:missing,job:{status:'failed',operation:'word_to_qmd'}});
   h.flow.mount('upload');await h.flow.restore();await h.click('confirm');
-  assert(!h.requests.some(request=>request.method==='POST'));assert(h.content.innerHTML.includes('待配置'));
+  assert(!h.requests.some(request=>request.method==='POST'));assert(!h.content.innerHTML.includes('模型服务待配置'));
   assert(!h.content.innerHTML.includes('<img src=x>'));
   assert(h.notices.some(notice=>notice.error&&notice.message.includes('模型服务尚未就绪')));
+  h.flow.mount('editor');
+  assert(h.content.innerHTML.includes('generation-settings')&&h.content.innerHTML.includes('制作设置'));
+  assert(h.content.innerHTML.includes('模型服务待配置')&&h.content.innerHTML.includes('capabilities-refresh'));
+  assert(!h.content.innerHTML.includes('<img src=x>'));
   h.setCapabilities(readyCapabilities);await h.click('capabilities-refresh');
   assert(h.content.innerHTML.includes('配置检查不代表模型网络连通性验证'));
   assert(!h.requests.some(request=>request.method==='POST'));
+  h.flow.mount('upload');
   await h.click('confirm');assert(h.requests.some(request=>request.path==='/generation-jobs'));
 });
 

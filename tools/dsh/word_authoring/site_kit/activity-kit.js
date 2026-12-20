@@ -240,5 +240,28 @@
     return { step: step, init: init };
   };
 
+  /* ---------- 实时参数探索/权衡：输入变化立即重算、重置精准回基准 ---------- */
+  K.explore = function (root, opt) {
+    var reset = q(root, 'reset');
+    var base = K.snapshot(root);
+    function render(isReset) {
+      var values = K.values(root);
+      var r = opt.render ? (opt.render(values, { isReset: !!isReset }) || {}) : {};
+      if (r.feedback !== undefined) K.feedback(root, r.feedback, r.tone || (isReset ? 'idle' : 'good'));
+      if (r.status !== undefined) K.status(root, r.status);
+      return r;
+    }
+    K.onControls(root, function () { render(false); });
+    if (reset) reset.addEventListener('click', function () {
+      K.restore(root, base);
+      var r = render(true);
+      if (opt.onReset) opt.onReset(K.values(root));
+      if (!r || r.status === undefined) K.status(root, '已回到初始基准设置');
+    });
+    render(true);
+    root.__activity = { get values() { return K.values(root); }, render: render };
+    return { render: render };
+  };
+
   global.ActivityKit = K;
 })(window);

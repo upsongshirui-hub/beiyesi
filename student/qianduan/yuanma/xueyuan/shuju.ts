@@ -39,7 +39,12 @@ export function academyAssetUrl(id: string) {
 }
 export type Source = "book" | "extension" | "dialogue" | "course";
 export type RelationType = "prerequisite" | "derives" | "contrast" | "applies" | "extends" | "related";
+export type Practice = {
+  qid:string; question:string; choices:string[]; multiple:boolean; kind:string; pending:boolean;
+  groups?:{label:string;start:number}[];
+};
 export type Concept = {
+  origin?:string; review?:string; wrongCount?:number; practices?:Practice[];
   id: string; name: string; x: number; y: number; explanation: string;
   question: string; hint: string; source: Source;
   anchor: string | null; shared: string | null; extension: string | null;
@@ -47,10 +52,12 @@ export type Concept = {
   evidence?: { title: string; location: string; anchor?: string | null }[];
   summary?: string; importance?: number; levels?: { intro?: string; advanced?: string }; formula?: string;
   choices?: string[]; answer?: number | null; feedback?: string;
-  perspectives?: { scholar: string; name: string; view: string }[]; section?: string; personal?: boolean;
+  perspectives?: { scholar: string; name: string; view: string }[]; section?: string; personal?: boolean; embedded?: boolean;
 };
 export type Edge = { start: string; end: string; label: string; source: Source; explanation?: string; type?: RelationType };
 export type Graph = {
+  reviewStatus?:string;
+  coverage?: { covered:number; sections:number; approved:number; edges:number; linked:number };
   nodes: Concept[];
   edges: Edge[];
   version?: string; title?: string;

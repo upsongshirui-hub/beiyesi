@@ -77,6 +77,30 @@ def test_owner_preview_has_scoped_runnable_assets_and_retains_opaque_sandbox(rea
     assert 'url' not in state.item['word_authoring_delivery']['word_site']
 
 
+def test_owner_can_preview_only_the_current_immutable_release(published_word):
+    state = published_word
+    course_id, version = state.published["course_id"], state.published["version"]
+    path = f"/teacher/published-courses/{course_id}/preview?version={version}"
+    preview = ok(state.teacher.get(path))
+    assert preview["version"] == version
+    assert preview["wordSite"]["url"].startswith("/api/v1/word-course-assets/")
+    assert "scene=teacher-preview" in preview["mediaQuery"]
+    assert raw_get(state.teacher, preview["wordSite"]["url"]).status_code == 200
+    stale = state.teacher.get(f"/teacher/published-courses/{course_id}/preview?version=old-version")
+    assert stale.status_code == 409 and stale.json()["code"] == "COURSE_VERSION_CHANGED"
+    # Reuse the running application's lifespan for the second authenticated user.
+    other = Client(state.app)
+    try:
+        other.login('teacher_b', 'teacher', password=PASSWORD)
+        assert other.get(path).status_code == 404
+    finally:
+        other.http.close()
+    assert state.pupil.get(path).status_code == 403
+    ok(state.teacher.post(f"/teacher/published-courses/{course_id}/withdraw"))
+    assert state.teacher.get(path).status_code == 404
+    assert raw_get(state.teacher, preview['wordSite']['url']).status_code == 404
+
+
 def test_other_teacher_cannot_issue_preview_and_unsigned_assets_are_unavailable(ready_teacher):
     state = ready_teacher
     intruder = state.factory('teacher_b')

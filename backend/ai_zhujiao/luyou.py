@@ -21,6 +21,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from app.core import AppError, current_member, get_db, require_roles
 from app.courses import authorized_course
 from app.models import AuthThrottle, utcnow
+from xueyuan import dsh
 from app.security import digest
 
 from . import yuyin
@@ -146,14 +147,20 @@ def tutor_for(request: Request) -> BoundedTutor:
     if getattr(state, 'ai_zhujiao', None) is not None:
         return state.ai_zhujiao
     settings: ZhujiaoSettings = state.ai_zhujiao_settings
-    completion = CompatibleCompletion(settings.llm_providers(state.settings), settings.llm_timeout, settings.json_mode)
+    if dsh.enabled():
+        completion = dsh.Completion(dsh.current(), timeout=settings.llm_timeout)
+    else:
+        completion = CompatibleCompletion(settings.llm_providers(state.settings), settings.llm_timeout, settings.json_mode)
     return BoundedTutor(completion, review=settings.review, timeout=settings.answer_timeout)
 
 
 @router.get('/ai-zhujiao/status')
 def status(request: Request, actor=Depends(require_roles('student'))):
     settings: ZhujiaoSettings = request.app.state.ai_zhujiao_settings
-    providers = settings.llm_providers(request.app.state.settings)
+    if dsh.enabled():
+        providers = [dsh.Completion(config)] if (config := dsh.current()) else []
+    else:
+        providers = settings.llm_providers(request.app.state.settings)
     return {
         'llm': {'ready': bool(providers) or getattr(request.app.state, 'ai_zhujiao', None) is not None,
                 'providers': [provider.label for provider in providers]},
@@ -174,7 +181,7 @@ async def ask(course_id: str, scene: str, request: Request, db=Depends(get_db),
     course = authorized_course(db, actor, course_id, scene, payload.get('version'))
     lesson = course.lesson_json
     throttle(db, actor, 'ask', request.app.state.ai_zhujiao_settings.ask_per_minute)
-    tutor = tutor_for(request)
+    tutor = await asyncio.to_thread(tutor_for,request)
 
     def reauthorize():
         db.expire_all()

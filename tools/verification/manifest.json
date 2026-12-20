@@ -10,7 +10,10 @@
         "backend/app/qmd*",
         "backend/tests/test_source_parser.py",
         "backend/tests/test_directory_edit.py",
-        "backend/tests/test_qmd_outline_scope.py"
+        "backend/tests/test_qmd_outline_scope.py",
+        "web/teacher.js",
+        "web/teacher.html",
+        "tools/verification/auth_browser_smoke.py"
       ],
       "unit": [
         "tools/tests/course-flow.test.mjs"
@@ -27,9 +30,12 @@
       "title": "DSH 制作、审核、暂停与重试",
       "map": "docs/jinke-engineering/features/word-authoring.md",
       "paths": [
-        "docs/jinke-engineering/features/word-authoring.md",
         "web/word-authoring*",
         "web/course-flow.js",
+        "web/teacher.js",
+        "web/teacher.html",
+        "web/workspace.js",
+        "web/workspace.html",
         "backend/app/word_authoring.py",
         "backend/app/word_progress.py",
         "tools/dsh/word_authoring/*",
@@ -79,12 +85,23 @@
         "backend/tests/test_word_course*",
         "backend/tests/test_word_preview_runtime.py",
         "tools/tests/word-course-preview.test.mjs",
-        "tools/tests/word-site-student-contract.test.mjs"
+        "tools/tests/word-site-student-contract.test.mjs",
+        "backend/app/courses.py",
+        "backend/app/narration.py",
+        "web/course-flow.js",
+        "tools/verification/browser_smoke.py",
+        "web/teacher.js",
+        "web/teacher.html",
+        "web/theme-jinke.css",
+        "web/published-lesson*",
+        "web/narration-studio.js",
+        "tools/tests/brand-account.test.mjs"
       ],
       "unit": [
         "tools/tests/word-course-preview.test.mjs",
         "tools/tests/word-site-student-contract.test.mjs",
-        "tools/tests/lesson-python.test.mjs"
+        "tools/tests/lesson-python.test.mjs",
+        "tools/tests/brand-account.test.mjs"
       ],
       "api": [
         "backend/tests/test_word_course_access.py",
@@ -106,7 +123,8 @@
         "backend/app/course_publication.py",
         "backend/app/teaching_video*",
         "backend/tests/test_narration*",
-        "backend/tests/test_course_publication.py"
+        "backend/tests/test_course_publication.py",
+        "tools/verification/auth_browser_smoke.py"
       ],
       "unit": [
         "tools/tests/course-flow.test.mjs",
@@ -128,29 +146,60 @@
       "paths": [
         "web/learning-analytics.js",
         "web/published-lesson*",
+        "web/student-word-*",
         "web/word-course-reader.js",
         "web/word-preview-runtime.js",
         "web/ai-speech*",
         "student/qianduan/yuanma/*",
+        "backend/xueyuan/*",
+        "backend/xueyuan/skills/*",
         "backend/app/learning_analytics.py",
+        "backend/app/models.py",
+        "backend/app/course_schema.py",
+        "backend/app/courses.py",
+        "backend/app/course_publication.py",
+        "backend/app/classes.py",
+        "backend/app/assessments.py",
+        "backend/app/word_preview_runtime.py",
+        "backend/alembic/versions/20261218_assessment_evidence.py",
         "backend/ai_zhujiao/luyou.py",
         "backend/tests/test_ai_zhujiao.py",
         "backend/tests/test_ai_zhujiao_throttle.py",
         "backend/tests/test_learning_analytics.py",
+        "backend/tests/test_assessment_analytics.py",
         "backend/tests/test_student_course_access.py",
+        "backend/tests/test_embedded_atlas.py",
+        "backend/tests/test_knowledge_flow.py",
+        "backend/tests/test_student_review.py",
+        "backend/tests/test_student_account_and_leave.py",
         "tools/tests/learning-analytics.test.mjs",
-        "tools/tests/word-course-reader.test.mjs"
+        "tools/tests/word-course-reader.test.mjs",
+        "tools/tests/student-atlas.test.mjs",
+        "tools/tests/student-progress.test.mjs",
+        "web/teacher.js",
+        "web/teacher.html",
+        "web/theme-jinke.css",
+        "web/lesson-preview.js",
+        "web/word-course-preview.js",
+        "tools/verification/browser_smoke.py"
       ],
       "unit": [
         "tools/tests/learning-analytics.test.mjs",
         "tools/tests/word-course-reader.test.mjs",
-        "tools/tests/ai-speech.test.mjs"
+        "tools/tests/ai-speech.test.mjs",
+        "tools/tests/student-atlas.test.mjs",
+        "tools/tests/student-progress.test.mjs"
       ],
       "api": [
         "backend/tests/test_learning_analytics.py",
+        "backend/tests/test_assessment_analytics.py",
         "backend/tests/test_student_course_access.py",
+        "backend/tests/test_embedded_atlas.py",
+        "backend/tests/test_knowledge_flow.py",
+        "backend/tests/test_student_review.py",
         "backend/tests/test_ai_zhujiao.py",
-        "backend/tests/test_ai_zhujiao_throttle.py"
+        "backend/tests/test_ai_zhujiao_throttle.py",
+        "backend/tests/test_student_account_and_leave.py"
       ],
       "browser": true,
       "browser_harness": "component"
@@ -195,14 +244,10 @@
       "title": "本地制作依赖、启动与私有/公开交付边界",
       "map": "docs/jinke-engineering/features/deployment-readiness.md",
       "paths": [
-        "backend/requirements-xiaozhen.txt",
-        "backend/xiaozhen_app/app.py",
-        "xiaozhen/frontend/experiments.html",
-        "web/homepage/team.html",
-        "web/homepage/team.js",
-        "student/qianduan/yuanma/xueyuan/tupian.ts",
         "Dockerfile",
         "compose.yaml",
+        "package.json",
+        "package-lock.json",
         ".gitignore",
         ".dockerignore",
         "backend/pyproject.toml",
@@ -402,18 +447,30 @@
       "browser": false
     },
     "homepage-motion": {
-      "title": "官网首页功能示意隧道和介绍视频",
+      "title": "官网首页校园照片隧道和介绍视频",
       "map": "docs/jinke-engineering/features/homepage-motion.md",
       "paths": [
         "web/homepage/index.html",
         "web/homepage/tunnel-home.*",
-        "web/homepage/data/feature-cards.js",
-        "web/homepage/assets/tunnel/card-*.svg",
+        "web/homepage/data/campus-photos.js",
+        "web/homepage/assets/tunnel/campus/*",
         "web/homepage/preview.js",
         "web/homepage/site-i18n.js",
         "web/homepage/assets/demo-media.js",
-        "web/homepage/assets/media/*",
-        "web/homepage/showcase.js"
+        "web/homepage/assets/media/*"
+      ],
+      "unit": [],
+      "api": [],
+      "browser": false
+    },
+    "site-feedback": {
+      "title": "官网问卷与反馈",
+      "map": "docs/jinke-engineering/features/site-feedback.md",
+      "paths": [
+        "backend/app/site_feedback.py",
+        "backend/alembic/versions/20261118_site_feedback.py",
+        "web/homepage/site-ui.*",
+        "web/admin-feedback.*"
       ],
       "unit": [],
       "api": [],
@@ -429,7 +486,6 @@
         "student/qianduan/yuanma/yingyong/shipei.css",
         "student/qianduan/yuanma/yingyong/tigongqi.tsx",
         "xiaozhen/frontend/index.html",
-        "xiaozhen/frontend/experiments.html",
         "xiaozhen/frontend/shiyan/kafei.html",
         "xiaozhen/frontend/shiyan/yinhang.html",
         "xiaozhen/frontend/static/js/xiaozhen.js"
@@ -474,11 +530,14 @@
   },
   "shared_paths": [
     "web/theme-jinke.css",
+    "web/teacher-glass.css",
     "web/teacher.css",
     "web/teacher.js",
     "web/teacher.html",
     "backend/app/main.py",
-    "backend/app/config.py"
+    "backend/app/config.py",
+    "tools/verification/manifest.json",
+    "tools/verification/teacher_glass_ui_check.py"
   ],
   "limitations": {
     "unit": "本地模块与控制器测试；不能代替真实浏览器或模型质量验收。",
