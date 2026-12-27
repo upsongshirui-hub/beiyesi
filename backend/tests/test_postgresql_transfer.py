@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import JSON, create_engine, inspect, select
 from sqlalchemy.engine import make_url
 
-from app.database_transfer import TransferError, _schema, readonly_source, transfer
+from app.database_transfer import TransferError, _schema, expected_metadata, readonly_source, transfer
 from test_database_transfer import PASSWORD, snapshot
 
 pytestmark = pytest.mark.skipif(not os.getenv('BAYES_TEST_POSTGRES_URL'),reason='Explicit local disposable PostgreSQL required')
@@ -39,7 +39,7 @@ def test_real_postgresql_full_snapshot_roundtrip_and_repeated_transfer_refusal(t
     path,data,_=snapshot(tmp_path)
     with readonly_source(path) as db:
         report=transfer(db,postgres,data)
-        assert report['all_table_signatures_match'] and len(report['tables'])==28
+        assert report['all_table_signatures_match'] and len(report['tables'])==len(expected_metadata(True).tables)
     with readonly_source(path) as db,pytest.raises(TransferError,match='空'):
         transfer(db,postgres,data)
 

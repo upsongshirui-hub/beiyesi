@@ -101,24 +101,31 @@ def create_app(settings: Settings | None = None):
     async def recover_generation_workers():
         import asyncio
         await resume_interrupted(app)
+        loop_tasks = getattr(app.state, "_loop_tasks", None)
+        if loop_tasks is None:
+            loop_tasks = []
+            app.state._loop_tasks = loop_tasks
         if enabled(settings):
             from .generation_worker import reap_loop
             app.state.generation_reaper = asyncio.create_task(reap_loop(app.state.generation_repository))
+            loop_tasks.append(app.state.generation_reaper)
         app.state.town_task = asyncio.create_task(town_engine.run())
+        loop_tasks.append(app.state.town_task)
 
     @app.on_event("shutdown")
     async def stop_recovery_workers():
         import asyncio
         town_engine.running = False
+        current_loop = asyncio.get_running_loop()
         workers = list(getattr(app.state, "recovery_workers", set()))
-        if getattr(app.state, 'generation_reaper', None):
-            workers.append(app.state.generation_reaper)
-        if getattr(app.state, 'town_task', None):
-            workers.append(app.state.town_task)
-        for worker in workers:
+        workers.extend(getattr(app.state, "_loop_tasks", []))
+        same_loop = [w for w in workers if w and w.get_loop() is current_loop]
+        for worker in same_loop:
             worker.cancel()
-        if workers:
-            await asyncio.gather(*workers, return_exceptions=True)
+        if same_loop:
+            await asyncio.gather(*same_loop, return_exceptions=True)
+        if hasattr(app.state, "_loop_tasks"):
+            app.state._loop_tasks = [w for w in app.state._loop_tasks if w and w.get_loop() is not current_loop]
 
     attach_media(app)
     # 视频的"门"（T5.7 落地）：在此之前只有引擎没有入口，教师点不到。

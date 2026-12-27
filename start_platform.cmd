@@ -1,9 +1,9 @@
 @echo off
 setlocal
 chcp 65001 >nul
-title 津课 · 智能教学平台
+title 智商博学 · 智能教学平台
 echo.
-echo   津课 JINKE - 智能教学平台
+echo   智商博学 SMART BUSINESS - 智能教学平台
 echo   ----------------------------------
 echo.
 pushd "%~dp0" || exit /b 1

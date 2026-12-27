@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import Boolean, DateTime, Float, Integer, JSON, String, create_engine, select
 
-from app.database_transfer import TransferError, _schema, readonly_source, source_plan, upgrade
+from app.database_transfer import TransferError, _schema, expected_metadata, readonly_source, source_plan, upgrade
 from app.generation_queue import metadata as queue_metadata, storage_identity
 
 
@@ -33,7 +33,11 @@ def snapshot(tmp_path, *, queue=True):
         statuses = {'tenant':'active','user_account':'active','tenant_member':'active',
                     'classroom':'active','classroom_join_request':'approved','classroom_member':'active',
                     'published_course':'published','learning_attempt':'submitted',
-                    'discussion_topic':'open','discussion_reply':'visible'}
+                    'discussion_topic':'open','discussion_reply':'visible',
+                    'practice_assignment':'active','practice_attempt':'active',
+                    'site_feedback':'new','experiment_notebook_state':'in_progress',
+                    'student_work':'approved','student_work_comment':'visible'}
+        kinds = {'academy_asset':'pdf','site_feedback':'feedback','student_work_reaction':'like'}
         for table in metadata.sorted_tables:
             if table.name == 'alembic_version':
                 continue
@@ -56,6 +60,14 @@ def snapshot(tmp_path, *, queue=True):
                     value = str(uuid4())
                 elif column.name == 'status':
                     value = statuses.get(table.name,'fixture')
+                elif column.name == 'kind':
+                    value = kinds.get(table.name,'fixture-kind')
+                elif column.name == 'file_kind':
+                    value = 'html'
+                elif column.name == 'quality_tier':
+                    value = 'good'
+                elif column.name == 'author_role':
+                    value = 'teacher'
                 elif column.name == 'role':
                     value = 'teacher'
                 else:
@@ -99,7 +111,7 @@ def test_read_only_full_schema_plan_includes_all_history_and_queue(tmp_path):
     before = sha(path)
     with readonly_source(path) as db:
         metadata, report = source_plan(db,data)
-        assert len(metadata.tables) == 28
+        assert len(metadata.tables) == len(expected_metadata(True).tables)
         assert all(item['rows']==1 for item in report['tables'].values())
         assert 'school_name' in metadata.tables['tenant_member'].c
         assert report['mode']=='check' and not report['paid_generation_invoked']
@@ -112,7 +124,7 @@ def test_legacy_snapshot_without_queue_is_supported(tmp_path):
     path,data,_=snapshot(tmp_path,queue=False)
     with readonly_source(path) as db:
         metadata,report=source_plan(db,data)
-        assert len(metadata.tables)==25 and not report['include_generation_tables']
+        assert len(metadata.tables)==len(expected_metadata(False).tables) and not report['include_generation_tables']
 
 
 @pytest.mark.parametrize('mutation',[

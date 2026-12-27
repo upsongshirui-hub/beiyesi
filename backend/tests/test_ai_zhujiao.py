@@ -388,7 +388,8 @@ def test_routes_enforce_course_scope_roles_and_rate_limit(course):
     error(pupil.write(path + 'banji:foreign', QUESTION), 404)
     error(pupil.write(path + scene, {**QUESTION, 'version': 'old'}), 409)
     error(pupil.write(path + scene, QUESTION, csrf=False), 403)
-    error(instructor.write(path + scene, QUESTION), 403)
+    error(instructor.write(path + scene, QUESTION), 401)
+    error(instructor.get('/ai-zhujiao/status'), 403)
     calls = len(completion.calls)
     for _ in range(2):
         assert pupil.write(path + scene, QUESTION).status_code == 200
