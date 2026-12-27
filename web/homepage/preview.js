@@ -14,14 +14,33 @@
   const sheet = document.querySelector('.course-sheet');
   const dialog = document.querySelector('.portal-dialog');
   let opener = null;
-  document.querySelectorAll('[data-open-portal]').forEach(button => button.addEventListener('click', () => {
-    opener = button;
-    dialog.showModal();
+  function setPortalReturn(nextPath = '') {
+    const suffix = nextPath ? `&next=${encodeURIComponent(nextPath)}` : '';
+    const teacherLink = dialog.querySelector('.portal-option[href^="/login?portal=teacher"]');
+    const studentLink = dialog.querySelector('.portal-option[href^="/login?portal=student"]');
+    if (teacherLink) teacherLink.href = `/login?portal=teacher${suffix}`;
+    if (studentLink) studentLink.href = `/login?portal=student${suffix}`;
+  }
+  function openPortalDialog(trigger = null, nextPath = '') {
+    opener = trigger;
+    setPortalReturn(nextPath);
+    if (!dialog.open) dialog.showModal();
     document.body.classList.add('dialog-open');
+  }
+  window.BayesOpenPortal = openPortalDialog;
+  function currentPublicReturn() {
+    const pathname = location.pathname === '/' ? '/home' : location.pathname;
+    if (['/home', '/classrooms', '/assignments', '/team'].includes(pathname)) {
+      return pathname + location.search + location.hash;
+    }
+    return '/home';
+  }
+  document.querySelectorAll('[data-open-portal]').forEach(button => button.addEventListener('click', () => {
+    openPortalDialog(button, button.dataset.portalNext || currentPublicReturn());
   }));
   document.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  dialog.addEventListener('close', () => { if (!document.querySelector('dialog[open]')) document.body.classList.remove('dialog-open'); opener?.focus({preventScroll:true}); });
+  dialog.addEventListener('close', () => { setPortalReturn(''); if (!document.querySelector('dialog[open]')) document.body.classList.remove('dialog-open'); opener?.focus({preventScroll:true}); });
 
   const heroTitle = document.querySelector('#hero-title');
   const hasTunnel = Boolean(document.querySelector('#tunnel-stage'));

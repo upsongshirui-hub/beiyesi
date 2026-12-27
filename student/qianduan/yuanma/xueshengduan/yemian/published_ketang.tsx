@@ -81,6 +81,7 @@ export default function PublishedClassroom({ lesson, context }: {
   const state = useClassroom();
   const tutorWidth = useAiWidth();
   const [showInfo, setShowInfo] = useState(false);
+  const [hasKnowledgeGraph, setHasKnowledgeGraph] = useState(false);
   const requested = useRef<{ id: string; until: number } | null>(null);
   const initialOffset = useRef(0);
   const serverGradedIds = gradedQuestionIds(preview.resources);
@@ -143,6 +144,10 @@ export default function PublishedClassroom({ lesson, context }: {
     frame.current?.contentWindow?.postMessage({ type: "jump", offset, anchor: preview.sectionAnchors[section.id] || "intro" }, location.origin);
   }
 
+  function openKnowledgeGraph() {
+    frame.current?.contentWindow?.postMessage({ type: "open-knowledge-graph" }, location.origin);
+  }
+
   function sendLesson() {
     // 已答回显尚在加载时先不发送课件，避免 iframe 先以空回显渲染；请求结束（成功或失败）后补发。
     if (assessmentPendingRef.current) return;
@@ -201,6 +206,22 @@ export default function PublishedClassroom({ lesson, context }: {
     const handle = (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== frame.current?.contentWindow || event.data?.source !== "jinke-published-lesson") return;
       if (event.data.type === "ready") sendLesson();
+      if (event.data.type === "knowledge-graph") {
+        setHasKnowledgeGraph(event.data.available === true);
+        return;
+      }
+      if (event.data.type === "open-experiment-lab") {
+        const ret = `${window.location.pathname}${window.location.search}`;
+        const query = new URLSearchParams({
+          course_id: lesson.course.id,
+          scene,
+          version: lesson.version,
+          portal: "student",
+          return: ret,
+        });
+        window.location.assign(`/lab/?${query.toString()}`);
+        return;
+      }
       if (event.data.type === "practice" && mounted.current) {
         const { qid, selected } = event.data;
         if (typeof qid === "string" && /^(?:class:\d+:\d+|site:(quick|static|form|summary|check|lda|git|target|triage|source|role|measure|fill|factor|shap|judge|outlier|cycle|audit|diagnose|finder):[0-9]{1,3})$/.test(qid)
@@ -229,6 +250,10 @@ export default function PublishedClassroom({ lesson, context }: {
   }, [lesson, scene, progress.isSuccess, record]);
 
   useEffect(() => {
+    setHasKnowledgeGraph(false);
+  }, [lesson.course.id, lesson.version, scene]);
+
+  useEffect(() => {
     // 回显查询结束（或课件版本切换）后补发 lesson-data；若 iframe 尚未就绪，其 ready 消息会再次触发。
     if (!assessments.isLoading) sendLesson();
   }, [assessments.isLoading, lesson.version, scene]);
@@ -253,8 +278,7 @@ export default function PublishedClassroom({ lesson, context }: {
   const nextUnread = lesson.sections.slice(lesson.sections.indexOf(current) + 1).find(s => !read.has(s.id)) ?? unread;
   return <div className="published-classroom aiz-classroom" style={{ "--tutor-width": `${tutorWidth.value}px` } as CSSProperties}>
     <div className="published-classroom-bar">
-      <Link state={locationState} to={`/kecheng/${encodeURIComponent(lesson.course.id)}?scene=${encodeURIComponent(scene)}&version=${encodeURIComponent(lesson.version)}`} className="fanhu-lianjie"><ArrowLeft size={16} />课程概览</Link>
-      <Link className="fanhu-lianjie" to={context.link("tupu") + "&anchor=" + encodeURIComponent(state.current || current.blocks[0]?.id || "")}>本节知识图谱</Link>
+      <Link state={locationState} to={`/kecheng/${encodeURIComponent(lesson.course.id)}?scene=${encodeURIComponent(scene)}&version=${encodeURIComponent(lesson.version)}`} className="published-back-btn"><ArrowLeft size={16} /><span>课程概览</span></Link>
       <strong title={lesson.course.title}>{lesson.course.title}</strong>
       {formatMinuteTime(lesson.course.publishedAt) && (
         <span className="published-reading-time">
@@ -275,9 +299,19 @@ export default function PublishedClassroom({ lesson, context }: {
         <Button size="sm" variant="outline" disabled={!ready || completed} onClick={() => resumeSave.markRead(current.id)}>
           <Check size={15} />{completed ? "全章已读" : "标记本节已读"}
         </Button>}
-      <Button size="icon-sm" variant="ghost" aria-label="打开学习助教" title="打开学习助教" onClick={() => state.showAssistant(true)}><MessageCircle /></Button>
+      <Button size="icon-sm" variant="ghost" className="published-tutor-btn" aria-label="打开智能助教" title="打开智能助教" onClick={() => state.showAssistant(true)}><MessageCircle /></Button>
+      {hasKnowledgeGraph && (
+        <button type="button" className="published-kg-btn" onClick={openKnowledgeGraph} aria-label="打开知识图谱" title="打开本章知识图谱">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <circle cx="6" cy="6" r="2.2" />
+            <circle cx="18" cy="7" r="2.2" />
+            <circle cx="12" cy="18" r="2.2" />
+            <path d="M8 7l8 0M7 8l4 8M17 9l-4 7" />
+          </svg>
+          <span>知识图谱</span>
+        </button>
+      )}
     </div>
-    <p className="published-sync-notice" role="note">本班课程的已读标记与自测作答会同步给本班授课教师；公开课程仅本人可见。</p>
     {hasServerGraded && assessments.error && <p className="published-reading-error" role="alert">自测作答记录加载失败，不影响继续阅读；如提交失败请稍后重试。</p>}
     {progress.error && <ErrorView error={progress.error} retry={() => void progress.refetch()} />}
     <div id="reading-details" className="published-details" hidden={!showInfo}>
@@ -291,7 +325,7 @@ export default function PublishedClassroom({ lesson, context }: {
       resumeSave.keepCloud();
       if (progress.data?.resume) jump(progress.data.resume);
     }}>保留云端位置</button></div>}
-    <iframe ref={frame} className="published-classroom-frame" title={`${lesson.course.title}互动教材`} src="/portal-assets/published-lesson.html?v=20261219-r51-assessments" onLoad={sendLesson} />
+    <iframe ref={frame} className="published-classroom-frame" title={`${lesson.course.title}互动教材`} src="/portal-assets/published-lesson.html?v=20261223-jupyter-lab" onLoad={sendLesson} />
     <Suspense fallback={null}><Tutor lesson={lesson} onCitation={jump} /></Suspense>
     <ReadingBar reading={lessonReading} className={"langdu-tiao published-langdu" + (state.assistant ? " cebian-dakai" : "")} />
   </div>;

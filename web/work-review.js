@@ -133,7 +133,7 @@ export function createWorkReview({api, content, notify, icon, esc, pageHead, emp
       return;
     }
     const rooms = classrooms();
-    content.innerHTML = pageHead('STUDENT WORKS', '作品审核', '学生在学生端提交的作品先到这里。通过后，作品和你的点评会公开在官网「作业展示」；退回时学生会看到你的修改意见。') +
+    content.innerHTML = pageHead('STUDENT WORKS', '作业审核智能体', '学生在学生端提交的作品先到这里。通过后，作品和你的点评会公开在官网「作业展示」；退回时学生会看到你的修改意见。') +
       `<div class="wr-shell"><div class="wr-toolbar"><div class="tg-expanding-tabs wr-status-tabs" role="tablist" aria-label="作品状态">${tabsHtml()}</div>
         <select id="wr-class" aria-label="按班级筛选"><option value="">全部班级</option>${rooms.map(c => `<option value="${esc(c.id)}"${c.id === state.classroom ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>` +
       `<div id="wr-panel">${panelHtml()}</div></div>`;
@@ -182,7 +182,7 @@ export function createWorkReview({api, content, notify, icon, esc, pageHead, emp
     async mount() {
       alive = true;
       content.addEventListener('click', onClick); content.addEventListener('submit', onSubmit); content.addEventListener('change', onChange);
-      content.innerHTML = pageHead('STUDENT WORKS', '作品审核', '正在读取学生提交的作品…');
+      content.innerHTML = pageHead('STUDENT WORKS', '作业审核智能体', '正在读取学生提交的作品…');
       await load();
     },
     leave() {

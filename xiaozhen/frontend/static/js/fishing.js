@@ -1,9 +1,10 @@
 /* 港湾渔房、鱼类图鉴与岸边钓鱼。 */
-function createTownFishing({ S, $, API, iso, drawGait, cancelRoute, closeAll, roamTo, setMode, toast, updateHint }) {
+function createTownFishing({ S, $, API, iso, drawGait, cancelRoute, closeAll, roamTo, setMode, toast, updateRoamActions }) {
   const XZ = window.__XZ_BASE__ ?? '/xiaozhen';
   const baits = { grain: '谷物饵', shrimp: '虾形饵' };
   const waters = { river: '河流', lake: '湖泊', sea: '海洋' };
-  let selected = 'grain', tab = 'gear', saving = false;
+  let selected = 'grain', tab = 'gear', saving = false, catchTimer;
+  const discovered = new Set();
 
   function openHut() {
     if (!S.pid || S.fishing) return;
@@ -12,7 +13,7 @@ function createTownFishing({ S, $, API, iso, drawGait, cancelRoute, closeAll, ro
     selected = S.bait || 'grain';
     $('#hutPanel').hidden = false;
     paintHut();
-    updateHint();
+    updateRoamActions();
   }
 
   function paintHut() {
@@ -48,7 +49,7 @@ function createTownFishing({ S, $, API, iso, drawGait, cancelRoute, closeAll, ro
     if (!tile) return toast('港湾钓点暂未开放');
     closeAll();
     setMode('roam');
-    roamTo(...tile, () => { toast('已到港湾钓点，点击水面或按 F 抛竿'); updateHint(); });
+    roamTo(...tile, () => { toast('已到港湾钓点，点击水面或按 F 抛竿'); updateRoamActions(); });
   };
 
   function targetWater(i, j) {
@@ -66,7 +67,7 @@ function createTownFishing({ S, $, API, iso, drawGait, cancelRoute, closeAll, ro
     return null;
   }
 
-  function entry(host, name, note, quantity, image, unseen = false) {
+  function entry(host, name, note, quantity, image, unseen = false, quote) {
     const row = document.createElement('div');
     row.className = 'bag-entry' + (unseen ? ' unseen' : '');
     if (image) {
@@ -80,18 +81,30 @@ function createTownFishing({ S, $, API, iso, drawGait, cancelRoute, closeAll, ro
     const detail = document.createElement('small');
     detail.textContent = note;
     label.append(detail);
+    if (quote != null) {
+      const price = document.createElement('small');
+      price.className = 'fish-unit';
+      price.textContent = `周伯收购 ${quote} 小镇币/条`;
+      label.append(price);
+    }
     const count = document.createElement('span');
     count.textContent = quantity;
     row.append(label, count);
     host.append(row);
   }
 
-  function renderBag(inv) {
+  function renderBag(inv, known = []) {
     if (inv) S.inv = inv;
+    for (const id of known) discovered.add(id);
     const host = $('#bagList');
     host.replaceChildren();
     $('#bagTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === tab)));
     if (!S.world) return;
+    for (const f of S.world.fish) if (S.inv?.[f.id]) discovered.add(f.id);
+    const hut = $('#visitFishHut');
+    hut.hidden = tab !== 'gear';
+    hut.textContent = S.bait ? '去小渔房换饵或前往钓点 →' : '去小渔房领竿 →';
+    S.market?.bagSummary();
     if (tab === 'gear' && S.bait) {
       entry(host, '港湾手竿', '已装备', '×1', 'fishing_rod');
       entry(host, baits[S.bait], '已装在鱼钩上，可重复使用', '×1', 'bait_' + S.bait);
@@ -101,14 +114,16 @@ function createTownFishing({ S, $, API, iso, drawGait, cancelRoute, closeAll, ro
       if (tab === 'book') {
         const header = document.createElement('p');
         header.className = 'fish-note';
-        header.textContent = '已发现 ' + list.filter(f => S.inv?.[f.id] > 0).length + ' / ' + list.length + ' 种';
+        header.textContent = '已发现 ' + list.filter(f => discovered.has(f.id)).length + ' / ' + list.length + ' 种';
         host.append(header);
       }
       for (const obj of list) {
         const count = S.inv?.[obj.id] || 0;
         if (!count && tab !== 'book') continue;
         const note = isFish ? [obj.water.map(w => waters[w]).join('、'), obj.seasons, obj.time, obj.weather].filter(Boolean).join(' · ') : '小镇采集物';
-        entry(host,obj.name,note,count ? '×'+count : '未发现',(isFish ? 'fish_' : 'item_')+obj.id,!count);
+        const knownFish = discovered.has(obj.id);
+        entry(host, obj.name, note, count ? '×'+count : knownFish ? '已发现' : '未发现',
+          (isFish ? 'fish_' : 'item_')+obj.id, !count && !knownFish, isFish ? S.market?.quote(obj.id) : null);
       }
     }
     if (!host.childElementCount) {
@@ -117,6 +132,23 @@ function createTownFishing({ S, $, API, iso, drawGait, cancelRoute, closeAll, ro
       p.textContent = {gear:'还没有渔具。到小渔房领取一支手竿和鱼饵。',fish:'鱼篓还空着。到水边抛竿，钓上的鱼会放在这里。',forage:'还没有采集物。走近地图上的闪光物品，点采集或按 E。'}[tab];
       host.append(p);
     }
+  }
+  function showCatch(fish, first) {
+    const note = $('#catchNote');
+    const unit = S.market?.quote(fish.id);
+    $('#catchIcon').src = `${XZ}/static/assets/ui/fish_${fish.id}.png`;
+    $('#catchName').textContent = `钓到${fish.name} ×1${first ? ' · 首次发现' : ''}`;
+    $('#catchPrice').textContent = unit == null ? '已收入背包 · 按 F 再钓一竿' :
+      `已收入背包 · 本轮 ${unit} 小镇币/条`;
+    const button = $('#catchMarket');
+    button.hidden = unit == null;
+    if (unit != null) {
+      button.lastChild.textContent = S.market.sold() ? '本轮已售 · 去周伯渔市查看' : '港湾 · 去周伯渔市出售 →';
+      button.onclick = () => $('#visitFishMarket').click();
+    }
+    note.hidden = false;
+    clearTimeout(catchTimer);
+    catchTimer = setTimeout(() => { if (!note.matches(':focus-within,:hover')) note.hidden = true; }, 9500);
   }
   function openBag() {
     if (S.fishing) return;
@@ -150,7 +182,7 @@ function createTownFishing({ S, $, API, iso, drawGait, cancelRoute, closeAll, ro
     if (f) clearVisuals(f);
     S.fishing = null;
     $('#fish').hidden = true;
-    updateHint();
+    updateRoamActions();
   }
   async function startFishing(target = nearWater()) {
     if (S.mode !== 'roam' || S.fishing || !target) return;
@@ -250,8 +282,8 @@ function createTownFishing({ S, $, API, iso, drawGait, cancelRoute, closeAll, ro
       dismiss();
       if (r.caught) {
         tab = 'fish';
-        renderBag(r.inventory);
-        toast('钓到' + r.fish.name + '，已放入背包。' + (r.first ? '首次发现！' : '') + '按 F 继续钓，或直接走开。');
+        renderBag(r.inventory, r.discovered);
+        showCatch(r.fish, r.first);
       } else {
         toast((r.ok ? message || '已收竿' : r.msg || '这一竿已结束') + '　按 F 再抛一竿');
       }

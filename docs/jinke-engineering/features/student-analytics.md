@@ -7,6 +7,7 @@
 - 环图三组互斥。点击图例只过滤名单，顶部有记录人数包含全部标记已读的成员。网页对比同时显示有记录人数和小节已读比例，点击网页按课程 ID 切换到小节，继续点击只展示该小节的进度。首次记录按当前班级与当前版本内各学生最早的 `ReadingProgress.created_at` 去重，日期使用浏览器本地时区。换范围加载失败时清除旧图表与名单。
 - 导入网页只回传已编入索引的位置。浏览器测试依次滚到短末节、嵌套小标题，确认平台接收到正确的章节 ID。筛选某一小节时，其他小节的最近位置与时间不能归到所选小节。
 - 学生端课程列表 → 概览 → 已发布网页课堂：窄屏按实际设备宽度布局，内层课件不能被 760px 的桌面最小宽度裁切。见 `student/qianduan/yuanma/xueshengduan/yangshi/kecheng.css`；重建后检查 `rukou.html` 及 Vite 资源链，保留旧哈希文件。
+- 已发布网页课堂（`published_ketang.tsx` + `web/student-word-preview-runtime.js`）仅在学生阅读视图中隐藏同步提示条与内层固定课程顶栏（清零 `--top` 留白），移除左上角「本节知识图谱」外链，将「课程概览」按钮与右侧控件等高对齐，并将章节内置「知识图谱」触发按钮迁至顶栏最右侧；教师预览（`web/word-preview-runtime.js`）与不可变课件快照保持原样。
 - 学生打开当前发布课件，朗读可见正文、切换段落/小节，使用 Python 和讲解时协调暂停。
 - 标记小节已读并保存阅读位置，班级、公开学习及各发布版本独立记录。
 - 教师按班级/课程/小节查看学生进度、最近位置和明细。
@@ -22,6 +23,12 @@
 - 学生自测提交接口只允许学生角色且拒绝 `teacher-preview`；教师预览不产生作答记录。学生载荷继续保留 `course.capabilities.assessment === false`。
 
 自测接口与实现：`backend/app/assessments.py`、`backend/app/learning_analytics.py::classroom_assessment_analytics` 与 `GET /api/v1/classrooms/{class_id}/learning-analytics/assessments`；前端桥接位于 `web/published-lesson.js`、`web/lesson-preview.js`、`student/qianduan/yuanma/xueshengduan/yemian/published_ketang.tsx`。隔离浏览器验收须检查教师预览零写入、班级提交后教师端可见、桌面与 390px 移动端无错位。
+
+### 实验结果（Jupyter Notebook 实验台与八章进度/质量联动）
+
+- 1–8 章教学网页的实验小节开头通过运行时脚本按章适配布局注入「打开实验台」按钮（第 1/2/3/4/6/7 章米纸两栏 `header.section-head`、第 5 章深色 `.v2-head`、第 8 章单栏 `header.sec-head` 及通用实验节兜底），点击后直接跳转 `/lab/` 内置 Jupyter Notebook 实验台，不修改既有不可变课程快照。
+- `/lab/`（`web/jupyter-lab.{html,css,js}` + `web/jupyter-kernel.js`）内置浏览器端同源 Pyodide v0.27.7 共享内核，预置第 1–8 章对应实验代码、数据与自动检查点，支持多 Cell 自由编辑运行、Pandas 表格与 Matplotlib 中文图表渲染、`.ipynb` 导入导出与实验提交；教师预览打开自动进入演示模式，严禁写入学生学情。
+- 后端表 `experiment_notebook_state` 与 `experiment_submission`（`backend/alembic/versions/20261223_experiment_lab.py`）独立记录学生实验进度、运行次数、自动检查点核验结果与服务端权威计算的质量分/等级；教师端「班级学情 → 实验结果」按当前班级活跃成员与当前发布版本聚合八章实验进度、质量分、检查点通过率、八章完成图谱，并支持按需查看学生只读代码与运行输出（`backend/app/experiments.py`、`backend/app/experiment_catalog.py`、`GET /api/v1/classrooms/{class_id}/learning-analytics/experiments` 与 `/experiments/detail`）。
 
 ## 用户入口和实际操作
 

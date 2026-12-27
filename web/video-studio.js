@@ -27,7 +27,7 @@ export function createVideoStudio({api,content,notify,esc,icon,insertVideo}) {
     for(const name of Object.keys(draft))draft[name]=form.elements.namedItem(name)?.value??draft[name];
     try{localStorage.setItem('jinke-video-draft',JSON.stringify(draft));}catch(error){}
   }
-  function sourcesOptions(){return sources.map(s=>`<option value="${esc(s.source_document_id)}">${esc(s.filename||'教材')}</option>`).join('');}
+  function sourcesOptions(){return sources.map(s=>`<option value="${esc(s.source_document_id)}">${esc(s.chapter_title||s.chapters?.[0]?.title||s.filename||'未命名教学网页')}</option>`).join('');}
   function watchJob(job){
     clearTimeout(timer);timer=null;
     if(typeof EventSource!=='function')return false;
@@ -72,7 +72,7 @@ export function createVideoStudio({api,content,notify,esc,icon,insertVideo}) {
       ${result?`<video class="video-studio-player" data-job="${esc(job.job_id)}" controls preload="metadata" src="${esc(result.url)}"></video><p class="muted">${Math.round(result.duration_seconds)} 秒 · 中文讲解 · 同步字幕 · ${(result.bytes/1048576).toFixed(1)} MB</p>
         <div class="row"><a class="btn primary" href="${esc(result.url)}" download="${esc(job.topic)}.mp4">${icon('arrow')}下载 MP4</a><button type="button" class="btn" data-export="pptx">导出 PPTX</button><button type="button" class="btn" data-export="bundle">导出离线包</button></div>
         ${(result.clips||[]).length?`<details class="video-clips"><summary>含 ${result.clips.length} 段可插入课件的片段</summary><ul>${result.clips.map(clip=>`<li>第 ${clip.index} 段${clip.title?` · ${esc(clip.title)}`:''} · ${Math.round(clip.duration_seconds)} 秒 · <button type="button" class="btn small" data-clip-attach="${clip.index}">插入课件</button> <a href="/api/v1/teaching-video-jobs/${encodeURIComponent(job.job_id)}/clips/${clip.index}" download>下载片段</a></li>`).join('')}</ul></details>`:''}
-        <div class="video-attach"><label>插入课件（可选）<select id="video-attach-source"><option value="">选择一份课件</option>${sourcesOptions()}</select></label><button type="button" class="btn" id="video-attach" disabled>${icon('plus')}选择插入位置</button></div>`:''}`;
+        <div class="video-attach"><label>插入教学网页（可选）<select id="video-attach-source"><option value="">选择一份教学网页</option>${sourcesOptions()}</select></label><button type="button" class="btn" id="video-attach" disabled>${icon('plus')}选择插入位置</button></div>`:''}`;
     disclosures.restore(job?.job_id||'empty');
   try{
     if(job&&!notifiedJobs.has(job.job_id)){

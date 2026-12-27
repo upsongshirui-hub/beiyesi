@@ -2,7 +2,6 @@
 
 from fastapi import APIRouter, Query
 
-from . import yinhang
 from .kafei import luyou, shuju
 
 router = APIRouter()
@@ -10,7 +9,15 @@ router = APIRouter()
 
 @router.get("/api/kafei/ledger-evidence")
 def sales_ledger(xh: str = Query(pattern=r"^[a-zA-Z0-9_-]{1,32}$")):
-    data = luyou.data_of(xh)
+    return ledger_summary(luyou.data_of(xh, luyou.selected_store(xh)))
+
+
+def applicant_ledger():
+    # LX-03 属于林晓的独立分店；只用固定教学样本，不读取经办学生所选门店和个人进度。
+    return ledger_summary(luyou.data_of("npc-linxiao-LX03", "B"))
+
+
+def ledger_summary(data):
     # 只提供预测工作台开箱前可见的账簿，零杯日也保留。
     _, _, _, _, daily = data.parts("sales")
     recent = daily.tail(30)
@@ -19,7 +26,7 @@ def sales_ledger(xh: str = Query(pattern=r"^[a-zA-Z0-9_-]{1,32}$")):
         for month, rows in daily.groupby(daily.index.to_period("M"))
     ]
     return dict(store=shuju.STORES[data.store]["name"],
-                start=daily.index[0].date(), end=daily.index[-1].date(),
+                start=daily.index[0].date().isoformat(), end=daily.index[-1].date().isoformat(),
                 trading_days=len(daily), cups=int(daily.sum()),
                 recent_days=len(recent), recent_daily=round(float(recent.mean()), 1),
                 monthly=months)
@@ -27,6 +34,8 @@ def sales_ledger(xh: str = Query(pattern=r"^[a-zA-Z0-9_-]{1,32}$")):
 
 @router.get("/api/yinhang/{xh}/summary")
 def bank_handover(xh: str):
+    from . import yinhang
+
     state = yinhang.read(yinhang.state_path(xh))
     signed = state["decisions"]
     total = len(yinhang.CASES)

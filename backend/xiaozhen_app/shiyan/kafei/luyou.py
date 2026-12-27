@@ -12,7 +12,9 @@ import re
 import threading
 import time
 import zipfile
+from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import pandas as pd
 from fastapi import APIRouter, HTTPException
@@ -33,7 +35,7 @@ def configure_storage(save_dir: Path):
 
 router = APIRouter()
 _session_locks = [threading.RLock() for _ in range(128)]
-_data: dict[str, S.Data] = {}
+Store = Literal["A", "B", "C"]
 
 
 def _session_lock(xh):
@@ -48,25 +50,56 @@ def _safe(xh: str) -> str:
     return xh
 
 
-def data_of(xh: str) -> S.Data:
-    if xh not in _data:
-        if len(_data) > 64:
-            _data.pop(next(iter(_data)))
-        _data[xh] = S.Data(xh)
-    return _data[xh]
+def store_id(xh: str, store: Store | None) -> Store:
+    if store is not None and store not in shuju.STORES:
+        raise HTTPException(422, "请选择有效的咖啡门店。")
+    return store if store is not None else shuju.store_of(xh)
 
 
-def load(xh: str) -> dict:
-    f = SAVE / f"{xh}.json"
+def state_path(root: Path, xh: str, store: Store | None = None) -> Path:
+    """默认店沿用原文件；其他店不拼接学号，避免与既有账号重名。"""
+    xh = _safe(xh)
+    branch = store_id(xh, store)
+    folder = root if branch == shuju.store_of(xh) else root / "stores" / branch
+    return folder / f"{xh}.json"
+
+
+def selected_store(xh: str) -> Store:
+    # 仅供入口和只读交接使用。已打开的任务固定带店号，不能随另一页的偏好变动。
+    path = SAVE / "selected" / f"{_safe(xh)}.txt"
+    value = path.read_text(encoding="utf-8").strip() if path.is_file() else None
+    return store_id(xh, value if value in shuju.STORES else None)
+
+
+def select_store(xh: str, store: Store):
+    path = SAVE / "selected" / f"{_safe(xh)}.txt"
+    with _session_lock(xh):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp = path.with_suffix(".tmp")
+        temp.write_text(store_id(xh, store), encoding="utf-8")
+        temp.replace(path)
+
+
+@lru_cache(maxsize=64)
+def _data(xh: str, store: Store) -> S.Data:
+    return S.Data(xh, store)
+
+
+def data_of(xh: str, store: Store | None = None) -> S.Data:
+    return _data(xh, store_id(xh, store))
+
+
+def load(xh: str, store: Store | None = None) -> dict:
+    f = state_path(SAVE, xh, store)
     if not f.exists():
         raise HTTPException(404, "还没有开始实验，请先输入学号")
     return json.loads(f.read_text(encoding="utf-8"))
 
 
 def save(st: dict):
-    SAVE.mkdir(parents=True, exist_ok=True)
     st["updated"] = time.strftime("%Y-%m-%d %H:%M:%S")
-    path = SAVE / f"{st['xh']}.json"
+    path = state_path(SAVE, st["xh"], st["store"])
+    path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
     temp.replace(path)
@@ -90,7 +123,7 @@ def lines(key, store=None):
 
 
 def view(st: dict) -> dict:
-    D = data_of(st["xh"])
+    D = data_of(st["xh"], st["store"])
     return dict(xh=st["xh"], name=st.get("name"), store=st["store"], store_info=shuju.STORES[st["store"]],
                 seed=D.seed, protocol=st.get("protocol"), fits={s: list(v.values()) for s, v in st.get("fits", {}).items()},
                 candidates=st.get("candidates", {}), main=st.get("main", {}), vault=st.get("vault", {}),
@@ -153,17 +186,17 @@ def page():
 
 
 @router.post("/api/kafei/start")
-def start(r: StartReq):
+def start(r: StartReq, store: Store | None = None):
     xh = _safe(r.xuehao)
     with _session_lock(xh):
-        f = SAVE / f"{xh}.json"
+        f = state_path(SAVE, xh, store)
         if f.exists():
-            st = load(xh)
+            st = load(xh, store)
             if r.name.strip():
                 st["name"] = r.name.strip()[:16]
             fresh = False
         else:
-            D = data_of(xh)
+            D = data_of(xh, store)
             st = dict(xh=xh, name=r.name.strip()[:16], store=D.store, created=time.strftime("%Y-%m-%d %H:%M:%S"),
                       done={}, fits={}, answers={}, vault={}, candidates={}, main={}, eggs=[], hints={}, log=[])
             log(st, "开始实验")
@@ -176,17 +209,17 @@ def start(r: StartReq):
 
 
 @router.get("/api/kafei/state")
-def state(xh: str):
-    return view(load(_safe(xh)))
+def state(xh: str, store: Store | None = None):
+    return view(load(_safe(xh), store))
 
 
 @router.get("/api/kafei/data")
-def data(xh: str, s: str = "sales"):
-    st = load(_safe(xh))
+def data(xh: str, s: str = "sales", store: Store | None = None):
+    st = load(_safe(xh), store)
     if s not in S.SERIES:
         raise HTTPException(400, "未知序列")
     opened = s in st.get("vault", {})
-    rows = data_of(xh).rows(s, opened)
+    rows = data_of(xh, store).rows(s, opened)
     if s == "sales" and not opened:
         for field in ("promo", "holiday", "weather"):
             rows[field] = [value if day <= shuju.VALID_END else None
@@ -200,9 +233,9 @@ def cards():
 
 
 @router.post("/api/kafei/answer")
-def answer(r: AnsReq):
+def answer(r: AnsReq, store: Store | None = None):
     with _session_lock(r.xh):
-        st = load(_safe(r.xh))
+        st = load(_safe(r.xh), store)
         if r.key not in T.QUESTIONS:
             raise HTTPException(400, "未知问题")
         st.setdefault("answers", {})[r.key] = r.text[:3000]
@@ -211,9 +244,9 @@ def answer(r: AnsReq):
 
 
 @router.post("/api/kafei/hint")
-def hint(r: HintReq):
+def hint(r: HintReq, store: Store | None = None):
     with _session_lock(r.xh):
-        st = load(_safe(r.xh))
+        st = load(_safe(r.xh), store)
         hs = T.HINTS.get(r.task, [])
         n = st.setdefault("hints", {}).get(r.task, 0)
         if not hs:
@@ -226,9 +259,9 @@ def hint(r: HintReq):
 
 
 @router.post("/api/kafei/candidates")
-def candidates(r: CandReq):
+def candidates(r: CandReq, store: Store | None = None):
     with _session_lock(r.xh):
-        st = load(_safe(r.xh))
+        st = load(_safe(r.xh), store)
         if r.s in st.get("vault", {}):
             raise HTTPException(409, "保险箱已经打开，候选模型不能再改了")
         fits = st.get("fits", {}).get(r.s, {})
@@ -243,15 +276,15 @@ def candidates(r: CandReq):
 
 
 @router.post("/api/kafei/op")
-def op(r: OpReq):
+def op(r: OpReq, store: Store | None = None):
     xh = _safe(r.xh)
     with _session_lock(xh):
-        return _run_op(r, xh)
+        return _run_op(r, xh, store)
 
 
-def _run_op(r, xh):
-    st = load(xh)
-    D = data_of(xh)
+def _run_op(r, xh, store):
+    st = load(xh, store)
+    D = data_of(xh, store)
     s = r.s if r.s in S.SERIES else "sales"
     p = r.params or {}
     out: dict = {}
@@ -394,6 +427,7 @@ def _run_op(r, xh):
         if e.egg:
             egg(st, e.egg, out)
             if e.egg == "mul_zero":
+                out["limitation"] = "zero_sales"
                 st["done"]["tried:decomp:mul" if r.op == "decompose" else f"tried:{s}:hw_mul"] = {"s": s}
         log(st, "操作被拒", op=r.op, msg=str(e))
         save(st)
@@ -410,9 +444,9 @@ def _run_op(r, xh):
 
 
 @router.post("/api/kafei/memo")
-def memo(r: MemoReq):
+def memo(r: MemoReq, store: Store | None = None):
     with _session_lock(r.xh):
-        st = load(_safe(r.xh))
+        st = load(_safe(r.xh), store)
         if not st.get("future"):
             raise HTTPException(400, "先生成未来 14 天的预测")
         if st.get("memo", {}).get("submitted") and st.get("sim"):
@@ -442,16 +476,16 @@ def memo(r: MemoReq):
 
 
 @router.post("/api/kafei/simulate")
-def simulate(r: SimReq):
+def simulate(r: SimReq, store: Store | None = None):
     with _session_lock(r.xh):
-        st = load(_safe(r.xh))
+        st = load(_safe(r.xh), store)
         m = st.get("memo", {})
         if not m.get("submitted"):
             raise HTTPException(400, "先把备忘录交给林晓")
         if st.get("sim"):
             res = st["sim"]
         else:
-            res = S.simulate(data_of(st["xh"]), m["orders"], m["staff"], st["future"].get("booking"))
+            res = S.simulate(data_of(st["xh"], st["store"]), m["orders"], m["staff"], st["future"].get("booking"))
             st["sim"] = res
             log(st, "模拟营业", profit=res["total"]["profit"])
             save(st)
@@ -480,7 +514,7 @@ matplotlib.use("Agg")
 
 def _header(st, fmt):
     store = st["store"]
-    D = data_of(st["xh"])
+    D = data_of(st["xh"], st["store"])
     show = ('import os\nos.makedirs("图表", exist_ok=True)\n\ndef show(name):\n    plt.tight_layout(); plt.savefig(f"图表/{name}.png", dpi=120); plt.close("all")\n'
             if fmt == "py" else 'def show(name):\n    plt.tight_layout(); plt.show()\n')
     setup = f'''# 栖木咖啡 · 日销量预测 —— 实验笔记本（由工作台按你的操作自动生成）
@@ -631,7 +665,7 @@ def report_md(st):
 
 
 def _csvs(st):
-    D = data_of(st["xh"])
+    D = data_of(st["xh"], st["store"])
     d = D.df.copy()
     if "sales" not in st.get("vault", {}):
         for field in ("sales", "is_promo", "is_holiday", "weather"):
@@ -646,9 +680,11 @@ def _csvs(st):
 
 
 @router.get("/api/kafei/export")
-def export(xh: str, fmt: str = "zip"):
-    st = load(_safe(xh))
+def export(xh: str, fmt: str = "zip", store: Store | None = None):
+    st = load(_safe(xh), store)
     name = f"{st['xh']}_{st.get('name') or ''}_实验六".replace("__", "_")
+    if store is not None:
+        name += "_" + shuju.STORES[st["store"]]["name"]
     if fmt == "py":
         return Response(to_py(_cells(st, "py")), media_type="text/x-python; charset=utf-8")
     sales_csv, bean_csv = _csvs(st)

@@ -11,7 +11,7 @@ from threading import Lock
 from typing import Literal
 
 import numpy as np
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sklearn.linear_model import LogisticRegression
@@ -19,6 +19,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from .jiaojie import applicant_ledger
 from .yinhang_cases import CASES, DOCUMENTS, QUESTIONS
 
 ROOT = Path(__file__).resolve().parents[3] / "xiaozhen"
@@ -74,7 +75,10 @@ def portfolio(xh):
 
 
 class Action(BaseModel):
-    kind: Literal["policy", "ask", "verify", "sign", "restart"]
+    kind: Literal["policy", "ask", "verify", "sign", "restart", "follow"]
+    rate: int = Field(default=8, ge=4, le=12)
+    months: Literal[3, 6, 12] = 3
+    treatment: Literal["催收", "展期", "重组"] = "催收"
     attempt: int = Field(default=0, ge=0)
     threshold: int = Field(default=12, ge=1, le=40)
     objective: Literal["cash", "relationship"] = "cash"
@@ -105,7 +109,10 @@ def read(path):
 def proof_sheet(case, asked):
     if any(q in case.evidence_questions for q in asked):
         title, original, archive, finding = DOCUMENTS[case.id]
-        return dict(id=case.id + "-new", title=title, original=original, archive=archive, finding=finding)
+        proof = dict(id=case.id + "-new", title=title, original=original, archive=archive, finding=finding)
+        if case.id == "linxiao":
+            proof["ledger"] = applicant_ledger()
+        return proof
     reserve = case.features[2]
     return dict(id=case.id + "-file", title="受理附件 · 资金储备核对单",
                 original=f"{case.name}的银行流水核算结果为可覆盖 {reserve} 个月支出。",
@@ -174,6 +181,18 @@ def review_row(case, decision, asked):
     if "interview" not in decision:
         legacy = LEGACY_ANSWERS[case.id]
         row["interview"] = [dict(question=QUESTIONS[q], answer=legacy[q]) for q in asked if q < len(legacy)]
+    checked = decision.get('verification', {}).get('id') == case.id + '-new'
+    row['process'] = dict(interviews=len(asked), original=checked,
+                         explanation=bool(decision.get('exception_reason') or not decision.get('exception')),
+                         comment='已交叉核验，结合回访再看风险。' if checked and len(asked)>=2 else
+                         '流程待改进：补查档案外原件并交叉询问。按期收款不能替代尽调。')
+    row['sector'] = {'linxiao':'消费','zhoubo':'消费','aygul':'运输','xiaotan':'收藏'}[case.id]
+    # 签约周期相同的报价对照：原会议规则的现金收益口径不变，另列风险定价估算。
+    if a := decision.get('analysis'):
+        months,rate = decision.get('months',3), decision.get('rate',8)
+        pd = 1 - (1 - a['posterior'])**(months//3)
+        row['pricing'] = dict(months=months, rate=rate, loss=round(amount*pd*(1-case.features[3]),3),
+                              net=round(amount*((1-pd)*rate/100-pd*(1-case.features[3])),3))
     return row
 
 
@@ -210,19 +229,50 @@ def page():
 
 
 @router.get("/api/yinhang/{xh}")
-def session(xh: str):
-    return view(xh, read(state_path(xh)))
+def session(xh: str, request: Request, archive: int | None = None):
+    if request.app.state.economy_enabled:
+        from ..jingji import career, luyou
+        if not request.headers.get(career.HEADER) and archive is None:
+            return {'placement_required': True, 'xh':xh}
+        with luyou.session(request, write=False) as (conn, owner, _):
+            career.require(conn, owner, request, 'E-03')
+    path = state_path(xh)
+    if archive is not None:
+        path = path.with_suffix(f'.attempt-{archive}.json')
+        if archive < 0 or not path.exists():
+            raise HTTPException(404, '未找到历史柜台记录。')
+        return read(path)
+    return view(xh, read(path))
+
 
 
 @router.post("/api/yinhang/{xh}")
-def submit(xh: str, action: Action):
+def submit(xh: str, action: Action, request: Request):
+    if request.app.state.economy_enabled:
+        from ..jingji import career, luyou
+        with luyou.session(request, write=False) as (conn, owner, _):
+            career.require(conn, owner, request, 'E-03')
     path = state_path(xh)
     with lock:
         st = read(path)
         if action.attempt != st.get("attempt", 0):
             raise HTTPException(409, "此学号已开始新一轮实验，请刷新后继续")
         if action.kind == "restart":
+            # 先保留原始签批、调查与处置，重练不覆盖旧卷宗。
+            if path.exists():
+                archive = path.with_suffix(f'.attempt-{action.attempt}.json')
+                if not archive.exists():
+                    archive.write_bytes(path.read_bytes())
             st = dict(attempt=action.attempt + 1, threshold=None, interviews={}, decisions=[])
+        elif action.kind == 'follow':
+            if len(st['decisions']) != len(CASES) or len(action.reason.strip()) < 4:
+                raise HTTPException(400, '完成四人回访并说明处置依据。')
+            if 'follow' in st:
+                raise HTTPException(409, '本期已处理，请刷新回访记录。')
+            bad = sum(d['amount']*(1-c.features[3]) for c,d in zip(CASES,st['decisions']) if c.late)
+            cost, salvage = {'催收':(.05,.25), '展期':(.10,.30), '重组':(.18,.45)}[action.treatment]
+            st['follow'] = dict(treatment=action.treatment, reason=action.reason.strip(),
+                                cost=round(bad*cost,3), benefit=round(bad*(salvage-cost),3))
         elif action.kind == "policy":
             if st["threshold"] is not None and (st["threshold"] != action.threshold or st.get("objective", "cash") != action.objective):
                 raise HTTPException(409, "本次审批采用已签发的会议规则")
@@ -275,7 +325,7 @@ def submit(xh: str, action: Action):
                 if action.decision == "有条件通过" and not action.condition.strip():
                     raise HTTPException(400, "请写明放款前要核验的条件")
                 st["decisions"].append(dict(case=case.id, decision=action.decision, amount=action.amount,
-                    reason=action.reason.strip(), condition=action.condition.strip() if action.decision == "有条件通过" else "",
+                    rate=action.rate, months=action.months, reason=action.reason.strip(), condition=action.condition.strip() if action.decision == "有条件通过" else "",
                     analysis=analysis, verification=sheet, basis=action.basis, exception=exception,
                     exception_reason=action.exception_reason.strip() if exception else "",
                     interview=[dict(question=QUESTIONS[q], answer=case.answers[q]) for q in asked]))

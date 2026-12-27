@@ -422,7 +422,7 @@ register('fetch_asset', '从可信HTTPS官方源/CDN下载静态资源或包到o
     }
   });
 const activityKit = join(helper, 'site_kit');
-register('install_activity_kit', '把平台的教学活动与本地GSAP/ECharts动效图表小组件复制到output/site/assets（activity-kit.{js,css}、motion-kit.{js,css}、vendor/gsap.min.js、vendor/echarts.min.js）。ActivityKit管活动状态（predictReveal/stepper/explore/reset/rng）；MotionKit v3 提供贝叶斯浅色清爽风离线 ECharts 图表(MotionKit.chart，自带60fps补间与悬停Tooltip)、通用SVG悬停标注(MotionKit.tooltip / ctx.bindTip)、从左至右缓出知识图谱(MotionKit.knowledgeGraph)、持久化坐标系与丝滑滑块(MotionKit.frame/slider/seg)、场景与公式动图(.mk-scene/.mk-formula)、[data-reveal]与prefers-reduced-motion降级及三行教学读数(MotionKit.readout)。计算、图形与反馈仍按教材自己写。check_site会按契约自动核对活动、390px手机布局与reduced-motion降级。with_python_rng=true时另返回与ActivityKit.rng/gauss逐位一致的Python函数源码。',
+register('install_activity_kit', '把平台的教学活动与本地GSAP/ECharts动效图表小组件复制到output/site/assets（activity-kit.{js,css}、motion-kit.{js,css}、vendor/gsap.min.js、vendor/echarts.min.js）。ActivityKit管活动状态（predictReveal/stepper/explore/reset/rng）；MotionKit v3 提供智商博学浅色清爽风离线 ECharts 图表(MotionKit.chart，自带60fps补间与悬停Tooltip)、通用SVG悬停标注(MotionKit.tooltip / ctx.bindTip)、从左至右缓出知识图谱(MotionKit.knowledgeGraph)、持久化坐标系与丝滑滑块(MotionKit.frame/slider/seg)、场景与公式动图(.mk-scene/.mk-formula)、[data-reveal]与prefers-reduced-motion降级及三行教学读数(MotionKit.readout)。计算、图形与反馈仍按教材自己写。check_site会按契约自动核对活动、390px手机布局与reduced-motion降级。with_python_rng=true时另返回与ActivityKit.rng/gauss逐位一致的Python函数源码。',
   {with_python_rng: z.boolean().default(false), with_motion: z.boolean().default(true)}, ({with_python_rng, with_motion}) => {
     const copies = [['activity-kit.js', 'output/site/assets/js/activity-kit.js'], ['activity-kit.css', 'output/site/assets/css/activity-kit.css']];
     if (with_motion) {

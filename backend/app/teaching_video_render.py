@@ -15,11 +15,13 @@ import os
 import shutil
 import subprocess
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "narrated-slides-v2"
@@ -49,6 +51,8 @@ class RenderOptions:
     font_asset: str | None = None
     temp_dir: str | None = None
     keep_frames: bool = False
+    skip_clips: bool = False
+    encode_workers: int | None = None
     max_duration_seconds: float = 600.0
     screenshot_timeout_ms: int = 30_000
     page_timeout_ms: int = 60_000
@@ -57,17 +61,26 @@ class RenderOptions:
     @classmethod
     def from_manifest(cls, manifest: dict[str, Any]) -> "RenderOptions":
         raw = manifest.get("options") if isinstance(manifest.get("options"), dict) else {}
+        raw_workers = raw.get("encode_workers")
+        env_workers = os.getenv("JINKE_VIDEO_ENCODE_WORKERS")
+        workers_val = raw_workers if raw_workers is not None else env_workers
+        try:
+            parsed_workers = int(workers_val) if workers_val not in (None, "") else None
+        except (TypeError, ValueError):
+            parsed_workers = None
         return cls(
             browser_executable=raw.get("browser") or os.getenv("JINKE_VIDEO_BROWSER") or None,
             font_asset=raw.get("font_asset") or os.getenv("JINKE_VIDEO_FONT_ASSET") or None,
             temp_dir=raw.get("temp_dir") or None,
             keep_frames=bool(raw.get("keep_frames", False)),
+            skip_clips=bool(raw.get("skip_clips", False)),
+            encode_workers=parsed_workers,
             max_duration_seconds=float(raw.get("max_duration_seconds", 600.0)),
             screenshot_timeout_ms=int(raw.get("screenshot_timeout_ms", 30_000)),
             page_timeout_ms=int(raw.get("page_timeout_ms", 60_000)),
             extra={key: value for key, value in raw.items()
-                   if key not in {"browser", "font_asset", "temp_dir", "keep_frames",
-                                  "max_duration_seconds", "screenshot_timeout_ms", "page_timeout_ms"}},
+                   if key not in {"browser", "font_asset", "temp_dir", "keep_frames", "skip_clips",
+                                  "encode_workers", "max_duration_seconds", "screenshot_timeout_ms", "page_timeout_ms"}},
         )
 
 
@@ -160,9 +173,15 @@ def run_ffmpeg(args: list[str], timeout: int = 180, stage: str = "音画合成")
 
 
 def write_json(path: Path, value: Any) -> None:
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
-    os.replace(temporary, path)
+    temporary = path.with_name(f"{path.name}.{uuid4().hex[:8]}.tmp")
+    try:
+        temporary.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+        os.replace(temporary, path)
+    finally:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def _frame_html(font: str) -> str:
@@ -173,8 +192,8 @@ def _frame_html(font: str) -> str:
 <style>
 @font-face{{font-family:LessonCJK;src:url('{font}')}}
 *{{box-sizing:border-box;animation:none!important;transition:none!important}}
-html,body{{margin:0;overflow:hidden;font-family:LessonCJK,'Microsoft YaHei',sans-serif}}
-.narration-player{{margin:0;width:100vw;max-width:none;font-family:LessonCJK,'Microsoft YaHei',sans-serif}}.nar-stage{{border-radius:0;width:100vw;height:100vh}}
+html,body{{margin:0;overflow:hidden;font-family:LessonCJK,'Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif}}
+.narration-player{{margin:0;width:100vw;max-width:none;font-family:LessonCJK,'Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif}}.nar-stage{{border-radius:0;width:100vw;height:100vh}}
 .nar-subtitle span[data-nar-caption]{{color:white}}.nar-big-play{{display:none!important}}
 .nar-chapters,.nar-controls,.nar-transcript{{display:none}}
 </style></head><body><main id="root"></main><script type="module">
@@ -202,8 +221,8 @@ def _slots(manifest: dict[str, Any], directory: Path) -> list[tuple[int, int, Pa
     narration = manifest.get("narration")
     if not isinstance(narration, dict) or not isinstance(narration.get("scenes"), list) or not narration["scenes"]:
         raise RenderError("准备阶段：讲稿为空，无法渲染")
-    gathered: list[tuple[int, int, Path, float]] = []
-    duration = 0.0
+    pending: list[tuple[int, int, Path]] = []
+    unique_audio: dict[Path, float] = {}
     for scene_index, scene in enumerate(narration["scenes"]):
         for sentence_index, sentence in enumerate(scene.get("sentences") or []):
             digest = str(sentence.get("audio_hash") or "")
@@ -212,13 +231,27 @@ def _slots(manifest: dict[str, Any], directory: Path) -> list[tuple[int, int, Pa
             audio = audio_dir / f"{digest}.mp3"
             if not audio.is_file():
                 raise RenderError("准备阶段：有讲稿句子的配音文件缺失，请先重新配音")
-            info = probe(audio)
-            seconds = float(info["format"]["duration"])
-            if seconds <= 0 or not any(stream["codec_type"] == "audio" for stream in info["streams"]):
-                raise RenderError("准备阶段：讲解音频没有有效音轨")
-            gathered.append((scene_index, sentence_index, audio, seconds))
-            duration += seconds
-    return gathered
+            pending.append((scene_index, sentence_index, audio))
+            unique_audio.setdefault(audio, 0.0)
+
+    def probe_audio(audio: Path) -> tuple[Path, float]:
+        info = probe(audio)
+        seconds = float(info["format"]["duration"])
+        if seconds <= 0 or not any(stream["codec_type"] == "audio" for stream in info["streams"]):
+            raise RenderError("准备阶段：讲解音频没有有效音轨")
+        return audio, seconds
+
+    audio_list = list(unique_audio)
+    if len(audio_list) > 1:
+        with ThreadPoolExecutor(max_workers=min(4, len(audio_list))) as pool:
+            for audio, seconds in pool.map(probe_audio, audio_list):
+                unique_audio[audio] = seconds
+    elif audio_list:
+        audio, seconds = probe_audio(audio_list[0])
+        unique_audio[audio] = seconds
+
+    return [(scene_index, sentence_index, audio, unique_audio[audio])
+            for scene_index, sentence_index, audio in pending]
 
 
 def _cleanup_assets(directory: Path, keep_frames: bool) -> None:
@@ -355,56 +388,106 @@ def render(manifest_path: Path | str, options: RenderOptions | None = None, *,
     temporary.mkdir(parents=True, exist_ok=True)
     previous_temp = {key: os.environ.get(key) for key in ("TEMP", "TMP")}
     os.environ["TEMP"] = os.environ["TMP"] = str(temporary)
-    segments: list[Path] = []
+    segments: list[Path] = [directory / f"segment-{index:04d}.mp4" for index in range(len(slots))]
+    segment_durations: dict[int, float] = {}
+    progress_lock = threading.Lock()
+    encoded_done = 0
     try:
         from playwright.sync_api import sync_playwright
 
-        def check_cancel() -> None:
+        def check_cancel(done_count: int | None = None) -> None:
             if cancel_flag.is_file():
-                write_json(progress, {"stage": "已停止", "done": len(segments), "total": len(slots), "node": "render"})
+                write_json(progress, {"stage": "已停止", "done": done_count if done_count is not None else encoded_done,
+                                      "total": len(slots), "node": "render"})
                 raise RenderCancelled("用户已停止视频制作")
 
-        with sync_playwright() as driver:
-            launch: dict[str, Any] = {"headless": True}
-            if browser_path:
-                launch["executable_path"] = browser_path
-            browser = driver.chromium.launch(**launch)
-            try:
-                page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
-                page.set_default_timeout(options.page_timeout_ms)
-                page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
-                page.goto(base + "/frame", wait_until="load")
-                page.wait_for_function("typeof window.paint==='function'")
-                page.evaluate("async()=>{await document.fonts.ready}")
-                for index, (scene_index, sentence_index, audio, seconds) in enumerate(slots):
-                    check_cancel()
-                    segment = directory / f"segment-{index:04d}.mp4"
-                    segments.append(segment)
-                    write_json(progress, {"stage": "正在合成讲解画面与声音", "done": index,
+        # 1. Reuse already-encoded valid segments and identify pending frames.
+        pending_indices: list[int] = []
+        for index, (_, _, _, seconds) in enumerate(slots):
+            check_cancel(index)
+            segment = segments[index]
+            if segment.is_file():
+                try:
+                    saved = probe(segment)
+                    seg_dur = float(saved["format"]["duration"])
+                    if len(saved["streams"]) >= 2 and abs(seg_dur - seconds) < 0.15:
+                        segment_durations[index] = seg_dur
+                        encoded_done += 1
+                        continue
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    pass
+            pending_indices.append(index)
+
+        # 2. Phase A: Capture all pending slide frames in one Playwright pass, then close browser immediately.
+        if pending_indices:
+            has_images = bool(images)
+            with sync_playwright() as driver:
+                launch: dict[str, Any] = {"headless": True}
+                if browser_path:
+                    launch["executable_path"] = browser_path
+                browser = driver.chromium.launch(**launch)
+                try:
+                    page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
+                    page.set_default_timeout(options.page_timeout_ms)
+                    page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
+                    page.goto(base + "/frame", wait_until="load")
+                    page.wait_for_function("typeof window.paint==='function'")
+                    page.evaluate("async()=>{await document.fonts.ready}")
+                    for pos, index in enumerate(pending_indices):
+                        check_cancel(encoded_done)
+                        scene_index, sentence_index, _, _ = slots[index]
+                        write_json(progress, {"stage": "正在绘制讲解分镜画面", "done": pos,
+                                              "total": len(pending_indices), "node": "render"})
+                        scene = narration["scenes"][scene_index]
+                        page.evaluate("([scene,index,number,images])=>window.paint(scene,index,number,images)",
+                                      [scene, sentence_index, scene_index + 1, images])
+                        if has_images:
+                            page.evaluate("async()=>{const imgs=[...document.images];if(imgs.length)await Promise.all(imgs.map(i=>i.decode().catch(()=>{})))}")
+                        frame = directory / f"frame-{index:04d}.png"
+                        page.screenshot(path=str(frame), timeout=options.screenshot_timeout_ms)
+                finally:
+                    browser.close()
+
+            # 3. Phase B: Encode pending segments in parallel with still-image H.264 flags and cache durations once.
+            default_workers = min(4, max(2, os.cpu_count() or 2))
+            max_workers = min(len(pending_indices), max(1, options.encode_workers or default_workers))
+            ff_threads = "2" if max_workers > 1 else "0"
+
+            def encode_segment(index: int) -> tuple[int, float]:
+                nonlocal encoded_done
+                check_cancel()
+                _, _, audio, seconds = slots[index]
+                frame = directory / f"frame-{index:04d}.png"
+                segment = segments[index]
+                partial = directory / f"segment-{index:04d}.part.mp4"
+                run_ffmpeg(
+                    ["-loop", "1", "-framerate", "2", "-i", str(frame), "-i", str(audio), "-t", str(seconds),
+                     "-r", "25", "-c:v", "libx264", "-tune", "stillimage", "-preset", "veryfast", "-crf", "20",
+                     "-threads", ff_threads,
+                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", "-ac", "2",
+                     "-af", "apad", str(partial)],
+                    stage=f"分段 {index + 1}/{len(slots)}",
+                )
+                os.replace(partial, segment)
+                seg_dur = float(probe(segment)["format"]["duration"])
+                with progress_lock:
+                    encoded_done += 1
+                    write_json(progress, {"stage": "正在合成讲解画面与声音", "done": encoded_done,
                                           "total": len(slots), "node": "render"})
-                    if segment.is_file():
-                        try:
-                            saved = probe(segment)
-                            if len(saved["streams"]) >= 2 and abs(float(saved["format"]["duration"]) - seconds) < 0.15:
-                                continue
-                        except (OSError, ValueError, subprocess.SubprocessError):
-                            pass
-                    scene = narration["scenes"][scene_index]
-                    page.evaluate("([scene,index,number,images])=>window.paint(scene,index,number,images)",
-                                  [scene, sentence_index, scene_index + 1, images])
-                    page.evaluate("async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode()))}")
-                    frame = directory / f"frame-{index:04d}.png"
-                    page.screenshot(path=str(frame), timeout=options.screenshot_timeout_ms)
-                    partial = directory / f"segment-{index:04d}.part.mp4"
-                    run_ffmpeg(["-loop", "1", "-i", str(frame), "-i", str(audio), "-t", str(seconds),
-                                "-r", "25", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
-                                "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", "-ac", "2",
-                                "-af", "apad", str(partial)],
-                               stage=f"分段 {index + 1}/{len(slots)}")
-                    os.replace(partial, segment)
-            finally:
-                browser.close()
-        check_cancel()
+                return index, seg_dur
+
+            if max_workers == 1:
+                for idx in pending_indices:
+                    seg_idx, seg_dur = encode_segment(idx)
+                    segment_durations[seg_idx] = seg_dur
+            else:
+                with ThreadPoolExecutor(max_workers=max_workers) as pool:
+                    futures = [pool.submit(encode_segment, idx) for idx in pending_indices]
+                    for future in futures:
+                        seg_idx, seg_dur = future.result()
+                        segment_durations[seg_idx] = seg_dur
+
+        check_cancel(len(slots))
         write_json(progress, {"stage": "正在汇总并检查音轨、字幕与时长",
                               "done": len(slots), "total": len(slots), "node": "verify"})
         listing = directory / "segments.txt"
@@ -431,40 +514,46 @@ def render(manifest_path: Path | str, options: RenderOptions | None = None, *,
 
         start = 0.0
         subtitles: list[str] = []
-        for index, ((scene_index, sentence_index, _, _), segment) in enumerate(zip(slots, segments), 1):
-            end = start + float(probe(segment)["format"]["duration"])
+        for idx, ((scene_index, sentence_index, _, _), segment) in enumerate(zip(slots, segments)):
+            seg_dur = segment_durations.get(idx)
+            if seg_dur is None:
+                seg_dur = float(probe(segment)["format"]["duration"])
+                segment_durations[idx] = seg_dur
+            end = start + seg_dur
             caption = narration["scenes"][scene_index]["sentences"][sentence_index].get("caption") or ""
-            subtitles.append(f"{index}\n{stamp(start)} --> {stamp(end)}\n{caption}\n")
+            subtitles.append(f"{idx + 1}\n{stamp(start)} --> {stamp(end)}\n{caption}\n")
             start = end
         (directory / "subtitles.srt").write_text("\n".join(subtitles), encoding="utf-8")
-        # 片段化：按场景把分段拼成可嵌入课件的短片段（2026-10-18 超越项）
+        # 片段化：按场景把分段拼成可嵌入课件的短片段（首页独立视频可跳过以节省耗时与磁盘）
         clips: list[dict[str, Any]] = []
-        clips_root = directory / "clips"
-        clips_root.mkdir(exist_ok=True)
-        index = 0
-        for scene_index, scene in enumerate(narration["scenes"]):
-            scene_slots = [(slot, segment) for slot, segment in zip(slots, segments)
-                           if slot[0] == scene_index]
-            if not scene_slots:
-                continue
-            index += 1
-            clip = clips_root / f"clip-{index:02d}.mp4"
-            scene_listing = directory / f"clip-{index:02d}.txt"
-            scene_listing.write_text("\n".join(f"file '{segment.name}'" for _, segment in scene_slots),
-                                     encoding="utf-8")
-            run_ffmpeg(["-f", "concat", "-safe", "1", "-i", str(scene_listing),
-                        "-c", "copy", "-movflags", "+faststart", str(clip)], stage=f"片段 {index}")
-            scene_listing.unlink(missing_ok=True)
-            clip_info = probe(clip)
-            start_ms = sum(float(probe(segment)["format"]["duration"])
-                           for slot, segment in zip(slots, segments) if slot[0] < scene_index)
-            clips.append({"index": index, "scene_id": scene.get("id"),
-                          "title": scene.get("title") or "",
-                          "path": str(clip.relative_to(directory)),
-                          "start_seconds": round(start_ms, 3),
-                          "duration_seconds": round(float(clip_info["format"]["duration"]), 3),
-                          "sentences": len(scene_slots), "bytes": clip.stat().st_size})
-        write_json(directory / "clips.json", {"clips": clips})
+        if not options.skip_clips:
+            clips_root = directory / "clips"
+            clips_root.mkdir(exist_ok=True)
+            clip_num = 0
+            running_start = 0.0
+            for scene_index, scene in enumerate(narration["scenes"]):
+                scene_items = [(idx, segment) for idx, (slot, segment) in enumerate(zip(slots, segments))
+                               if slot[0] == scene_index]
+                if not scene_items:
+                    continue
+                clip_num += 1
+                clip = clips_root / f"clip-{clip_num:02d}.mp4"
+                scene_listing = directory / f"clip-{clip_num:02d}.txt"
+                scene_listing.write_text("\n".join(f"file '{segment.name}'" for _, segment in scene_items),
+                                         encoding="utf-8")
+                run_ffmpeg(["-f", "concat", "-safe", "1", "-i", str(scene_listing),
+                            "-c", "copy", "-movflags", "+faststart", str(clip)], stage=f"片段 {clip_num}")
+                scene_listing.unlink(missing_ok=True)
+                clip_info = probe(clip)
+                clip_start = running_start
+                running_start += sum(segment_durations[idx] for idx, _ in scene_items)
+                clips.append({"index": clip_num, "scene_id": scene.get("id"),
+                              "title": scene.get("title") or "",
+                              "path": str(clip.relative_to(directory)),
+                              "start_seconds": round(clip_start, 3),
+                              "duration_seconds": round(float(clip_info["format"]["duration"]), 3),
+                              "sentences": len(scene_items), "bytes": clip.stat().st_size})
+            write_json(directory / "clips.json", {"clips": clips})
         result = {
             "output_path": str(target),
             "duration_seconds": round(actual, 3),
@@ -478,6 +567,7 @@ def render(manifest_path: Path | str, options: RenderOptions | None = None, *,
             "font_asset": font,
             "browser": browser_path or "playwright-chromium",
             "options": {"keep_frames": options.keep_frames,
+                        "skip_clips": options.skip_clips,
                         "max_duration_seconds": options.max_duration_seconds},
         }
         write_json(completed, result)

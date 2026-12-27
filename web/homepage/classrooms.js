@@ -21,7 +21,9 @@ const LOOP_MIN = 6; // shorter lists stand still and centred, without repeated c
 window.BayesI18n.register({
   ...Object.fromEntries(Object.values(groups)), '科目分类':'Subject categories', '商科书架':'Business subject shelf',
   '从书架上选一门科目，进入你的课堂。':'Choose a volume to enter its classroom.', '上一本':'Previous volume', '下一本':'Next volume',
-  '进入这门课':'Enter classroom', '选择身份':'Choose your role', '学生登录':'Student sign-in', '教师登录':'Teacher sign-in', '关闭':'Close',
+  '进入这门课':'Enter classroom', '选择身份':'Choose your role', '进入课堂':'Enter workspace',
+  '学生登录':'Student sign-in', '教师登录':'Teacher sign-in',
+  '进入学习空间':'Enter learning space', '进入教师空间':'Enter teacher space', '进入管理后台':'Enter admin console', '关闭':'Close',
   '返回书架':'Back to shelf', '课程介绍':'About the courses', '课程介绍翻页':'Course guide pages',
   '书架上的每一册，对应一门课程：它研究什么，你将学到什么。':'Each volume on the shelf is one course: what it studies, and what you will learn.',
 });
@@ -41,7 +43,7 @@ function makeBook(s) {
   el.type = 'button'; el.className = 'subject-book'; el.tabIndex = -1; el.dataset.subject = s.id;
   el.setAttribute('data-no-translate', ''); el.setAttribute('aria-haspopup', 'dialog'); el.setAttribute('aria-controls', 'classroom-entry');
   el.style.setProperty('--book-color', s.color); el.style.setProperty('--book-ink', s.ink);
-  el.innerHTML = `<span class="volume-spine" aria-hidden="true"><span class="spine-index">${s.vol}</span>${art(s,'spine-art')}<b class="spine-title" lang="zh-CN">${s.title}</b><span class="spine-foot">BYS</span><i class="shade"></i></span>${cover(s)}`;
+  el.innerHTML = `<span class="volume-spine" aria-hidden="true"><span class="spine-index">${s.vol}</span>${art(s,'spine-art')}<b class="spine-title" lang="zh-CN">${s.title}</b><span class="spine-foot">ZSBX</span><i class="shade"></i></span>${cover(s)}`;
   el.lift = 0; el.pose = '';
   return el;
 }
@@ -298,8 +300,8 @@ function poster(subject) {
   <rect width="393" height="600" rx="7" fill="${subject.color}"/><rect width="393" height="600" rx="7" fill="url(#pv-cloth)"/><rect width="393" height="600" rx="7" fill="url(#pv-bind)"/>
   <rect x="33" y="24" width="338" height="552" fill="none" stroke="currentColor" stroke-opacity=".45"/>
   <g fill="currentColor" text-anchor="middle">
-    <path d="M110 52h174M110 79h174" stroke="currentColor" stroke-width="1"/>
-    <text x="197" y="70" font-family="ui-monospace,Consolas,monospace" font-size="12" letter-spacing="2.4">BAYES · VOL. ${subject.vol}</text>
+    <path d="M74 52h246M74 79h246" stroke="currentColor" stroke-width="1"/>
+    <text x="197" y="70" font-family="ui-monospace,Consolas,monospace" font-size="10.5" letter-spacing="1.6">SMART BUSINESS · VOL. ${subject.vol}</text>
     <text x="202" y="${170 + size * .2}" font-family="Georgia,'Songti SC','STSong','SimSun',serif" font-weight="600" font-size="${size}" letter-spacing="${size * .06}" lang="zh-CN">${t}</text>
     <text x="202" y="${222 + size * .1}" font-family="Georgia,serif" font-style="italic" font-size="${enSize}">${subject.en}</text>
     <text x="202" y="550" font-family="ui-monospace,Consolas,monospace" font-size="11" letter-spacing="2">SCHOOL OF BUSINESS</text>
@@ -316,6 +318,63 @@ function coverRect(el) {
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   return {left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2};
 }
+function syncEntryActions(subject) {
+  if (!subject) return;
+  const studentLink = $('#subject-student');
+  const teacherLink = $('#subject-teacher');
+  const roleLabelEl = dialog.querySelector('.role-label span');
+  const linksWrap = dialog.querySelector('.role-links > span');
+  const sess = window.BayesHomeSession?.state;
+  const authed = Boolean(sess?.authenticated && sess?.user);
+  const role = authed ? sess.user.role : '';
+  const t = key => window.BayesI18n?.t(key) || key;
+
+  if (authed && role === 'student') {
+    if (roleLabelEl) { roleLabelEl.dataset.i18n = '进入课堂'; roleLabelEl.textContent = t('进入课堂'); }
+    studentLink.hidden = false;
+    studentLink.classList.add('primary');
+    studentLink.href = '/student/';
+    const stuSpan = studentLink.querySelector('span');
+    if (stuSpan) { stuSpan.dataset.i18n = '进入学习空间'; stuSpan.textContent = t('进入学习空间'); }
+    teacherLink.hidden = true;
+    teacherLink.classList.remove('primary');
+    linksWrap?.classList.add('is-single');
+  } else if (authed && role === 'teacher') {
+    if (roleLabelEl) { roleLabelEl.dataset.i18n = '进入课堂'; roleLabelEl.textContent = t('进入课堂'); }
+    studentLink.hidden = true;
+    studentLink.classList.remove('primary');
+    teacherLink.hidden = false;
+    teacherLink.classList.add('primary');
+    teacherLink.href = '/teacher/#dashboard';
+    const teaSpan = teacherLink.querySelector('span');
+    if (teaSpan) { teaSpan.dataset.i18n = '进入教师空间'; teaSpan.textContent = t('进入教师空间'); }
+    linksWrap?.classList.add('is-single');
+  } else if (authed && role === 'admin') {
+    if (roleLabelEl) { roleLabelEl.dataset.i18n = '进入课堂'; roleLabelEl.textContent = t('进入课堂'); }
+    studentLink.hidden = false;
+    studentLink.classList.add('primary');
+    studentLink.href = '/admin/';
+    const admSpan = studentLink.querySelector('span');
+    if (admSpan) { admSpan.dataset.i18n = '进入管理后台'; admSpan.textContent = t('进入管理后台'); }
+    teacherLink.hidden = true;
+    teacherLink.classList.remove('primary');
+    linksWrap?.classList.add('is-single');
+  } else {
+    if (roleLabelEl) { roleLabelEl.dataset.i18n = '选择身份'; roleLabelEl.textContent = t('选择身份'); }
+    studentLink.hidden = false;
+    studentLink.classList.add('primary');
+    studentLink.href = '/login?' + new URLSearchParams({portal: 'student', subject: subject.id});
+    const stuSpan = studentLink.querySelector('span');
+    if (stuSpan) { stuSpan.dataset.i18n = '学生登录'; stuSpan.textContent = t('学生登录'); }
+    teacherLink.hidden = false;
+    teacherLink.classList.remove('primary');
+    teacherLink.href = '/login?' + new URLSearchParams({portal: 'teacher', subject: subject.id});
+    const teaSpan = teacherLink.querySelector('span');
+    if (teaSpan) { teaSpan.dataset.i18n = '教师登录'; teaSpan.textContent = t('教师登录'); }
+    linksWrap?.classList.remove('is-single');
+  }
+}
+
 function openSubject(el) {
   if (!el || dialog.open) return;
   const subject = subjectOf(el); shelfButton = el;
@@ -325,7 +384,7 @@ function openSubject(el) {
   $('#subject-dialog-title').textContent = name(subject);
   $('#subject-dialog-en').textContent = en() ? subject.title : subject.en;
   $('#subject-dialog-note').textContent = subject.description[en() ? 1 : 0];
-  for (const role of ['student', 'teacher']) $('#subject-' + role).href = '/login?' + new URLSearchParams({portal: role, subject: subject.id});
+  syncEntryActions(subject);
   const from = coverRect(el);
   dialog.showModal(); document.body.classList.add('dialog-open'); dialog.scrollTop = 0;
   openState = {subject};
@@ -372,7 +431,8 @@ dialog.addEventListener('close', () => {
   const target = shelfButton?.isConnected ? shelfButton : pool.get(Math.round(T));
   target?.focus({preventScroll: true}); interacted(1800);
 });
-window.addEventListener('bayes:languagechange', () => { updateCaption(true); renderGuide(); for (const el of pool.values()) el.classList.remove('active'); });
+window.addEventListener('bayes:sessionchange', () => { if (openState?.subject) syncEntryActions(openState.subject); });
+window.addEventListener('bayes:languagechange', () => { updateCaption(true); renderGuide(); if (openState?.subject) syncEntryActions(openState.subject); for (const el of pool.values()) el.classList.remove('active'); });
 reduced.addEventListener?.('change', () => { autoplay = !reduced.matches; });
 
 // ---------- Course guide below the shelf: the book on the left, what the course is about on the right ----------

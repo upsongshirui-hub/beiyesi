@@ -139,11 +139,11 @@ def transport_status() -> dict[str, Any]:
         from .dsh_runtime import inspect_runtime
         status.update(inspect_runtime())
         status["ready"] = bool(status.get("installed") and status.get("configured") and status.get("configuration_readable"))
-        status["note"] = "制作任务由 DSH 执行，使用 DSH 已配置的 DeepSeek；真实能力需要运行验证"
+        status["note"] = "制作任务由教学智能体执行，使用教学智能体已配置的 DeepSeek；真实能力需要运行验证"
     elif transport == "bl":
-        status.update(ready=bool(shutil.which("bl")), note="平台直接调用百炼 CLI，不经过 DSH")
+        status.update(ready=bool(shutil.which("bl")), note="平台直接调用百炼 CLI，不经过教学智能体")
     else:
-        status.update(ready=True, note="平台直接调用所配置的模型 API，不经过 DSH")
+        status.update(ready=True, note="平台直接调用所配置的模型 API，不经过教学智能体")
     return status
 
 
@@ -218,14 +218,41 @@ def _loads_json_loose(text: str) -> dict[str, Any]:
     return {}
 
 
+def _bl_child_env() -> dict[str, str]:
+    """Build subprocess env for `bl` CLI without letting TTS's DASHSCOPE_API_KEY clash with bl config."""
+    from pathlib import Path
+    env = dict(os.environ)
+    candidates = [
+        env.get("BAILIAN_CONFIG_DIR"),
+        env.get("JINKE_BL_CONFIG_HOME"),
+        str(Path.home() / ".bailian"),
+    ]
+    for raw in candidates:
+        if not raw:
+            continue
+        cfg = Path(raw) / "config.json"
+        if not cfg.is_file():
+            continue
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and data.get("api_key"):
+            env.pop("DASHSCOPE_API_KEY", None)
+            env.pop("DASHSCOPE_BASE_URL", None)
+            break
+    return env
+
+
 class BlProvider:
     """走百炼 CLI（`bl text chat`）的模型提供方 —— 与 `OpenAIProvider` 同接口。
 
     为什么用 CLI 而不是 httpx：用户定调"从 dsh 使用百炼 cli"。
 
     **必须用 CLI 自己的登录态**：实测传 `--api-key <裸key>` + `--model deepseek-v4-pro`
-    会走 Workspace 专属 Endpoint 并 403（`access_denied`）；而 `bl text chat --message ...`
-    （CLI 已登录、用默认模型）是通的。所以这里**不传 key、默认不传 model**。
+    会走 Workspace 专属 Endpoint 并 403（`access_denied`）；而 `bl text chat --messages-file - ...`
+    （CLI 已登录、用默认模型，且不让环境变量里的配音 `DASHSCOPE_API_KEY` 覆盖 CLI 配置文件）是通的。
+    通过 stdin 传入 messages 也可避开 Windows `cmd.exe` 命令行长度与引号转义限制。
     """
 
     def __init__(self, model: str = "", executable: str = "bl"):
@@ -239,8 +266,13 @@ class BlProvider:
         self.last_usage = {}
         instruction = ("只输出一个 JSON 对象，不要解释、不要 Markdown 围栏。"
                        "它必须符合这个 JSON Schema：\n" + json.dumps(schema, ensure_ascii=False))
-        arguments = [self.executable, "text", "chat", "--message", user, "--output", "json",
-                     "--system", f"{system}\n\n{instruction}"]
+        messages = [
+            {"role": "system", "content": f"{system}\n\n{instruction}"},
+            {"role": "user", "content": user},
+        ]
+        payload_bytes = json.dumps(messages, ensure_ascii=False).encode("utf-8")
+        arguments = [self.executable, "text", "chat", "--messages-file", "-",
+                     "--enable-search", "false", "--no-stream", "--output", "json"]
         if self.model:
             arguments += ["--model", self.model]
         # Windows 上 `bl` 是 bl.cmd / bl.ps1（不是 exe），不带 shell 的 spawn 找不到；
@@ -249,8 +281,13 @@ class BlProvider:
         arguments[0] = executable
         try:
             process = await asyncio.create_subprocess_exec(
-                *arguments, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
-            stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=effective_bl_timeout())
+                *arguments,
+                env=_bl_child_env(),
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            stdout, stderr = await asyncio.wait_for(process.communicate(payload_bytes), timeout=effective_bl_timeout())
         except asyncio.TimeoutError as exc:
             raise ProviderError(f"百炼 CLI 超时（{effective_bl_timeout():.0f}s）", "MODEL_TIMEOUT", True) from exc
         except FileNotFoundError as exc:

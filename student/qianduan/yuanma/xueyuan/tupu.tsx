@@ -570,7 +570,7 @@ function Atlas({ course }: { course: boolean }) {
         <AcademyNav />
       </div>
       <header className="xy-atlas-title">
-        <div><span className="xy-eyebrow">贝叶斯学苑空间 · 共享知识体系</span>
+        <div><span className="xy-eyebrow">智商博学学苑空间 · 共享知识体系</span>
           <h1>学科知识图谱</h1>
           <p>概念来自馆藏图书、课外拓展与学者对话的沉淀。线的样子，说明它们是什么关系。</p></div>
         <div className="xy-map-summary"><strong>{nodes.length}</strong><span>知识点</span><i /><strong>{edges.length}</strong><span>条联系</span></div>

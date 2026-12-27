@@ -26,7 +26,7 @@ def run(destination):
     doc=Document()
     style=doc.styles['Normal']; style.font.name='Noto Serif CJK SC';style.font.size=Pt(11)
     style.element.rPr.rFonts.set(qn('w:eastAsia'),'Noto Serif CJK SC')
-    doc.add_heading('贝叶斯 · Linux 制作验收',0)
+    doc.add_heading('智商博学 · Linux 制作验收',0)
     doc.add_paragraph('合成教材：仅验证实际导出、中文、表格、公式、图片及两页分页，不包含真实师生信息。')
     table=doc.add_table(rows=1,cols=2);table.style='Table Grid'
     table.rows[0].cells[0].text='项目';table.rows[0].cells[1].text='预期'
@@ -50,9 +50,9 @@ def run(destination):
     shutil.copytree(vendor,destination/'output/site/vendor/pyodide')
     (destination/'output/site/index.html').write_text('''<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <link rel="icon" href="data:,">
-<title>贝叶斯 · Python 本地验收</title>
+<title>智商博学 · Python 本地验收</title>
 <style>body{font:18px sans-serif;margin:48px;background:#f7f7f1;color:#244d40}button{padding:12px 24px;background:#37715d;color:white;border:0;border-radius:8px}pre{padding:24px;background:white}</style>
-<h1>贝叶斯 · 浏览器 Python 验收</h1><p>合成教材 · 全部资源来自本地 · 不调用模型</p>
+<h1>智商博学 · 浏览器 Python 验收</h1><p>合成教材 · 全部资源来自本地 · 不调用模型</p>
 <button id="run">运行平方和</button><pre id="result">准备运行</pre>
 <script src="vendor/pyodide/pyodide.js"></script><script>
 document.querySelector('#run').onclick=async()=>{const result=document.querySelector('#result');

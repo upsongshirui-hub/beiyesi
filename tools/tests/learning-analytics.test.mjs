@@ -4,7 +4,8 @@ import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../../web/learning-analytics.js',import.meta.url),'utf8');
 const {createLearningAnalytics,studentReadingDetail,readingProgress,readingDistributionGroups,
   assessmentPercent,assessmentKnowledgePoints,assessmentQuestions,assessmentStudents,
-  studentAssessmentDetail,studentAnalyticsDetail}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+  studentAssessmentDetail,studentAnalyticsDetail,
+  experimentTierLabel,experimentStatusLabel,experimentStudents,studentExperimentDetailModal}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 
 const result=(percent=40)=>({
   courses:[{id:'one',title:'课程一',sections:[{id:'s1',title:'小节一'}]},{id:'two',title:'课程二',sections:[{id:'s2',title:'小节二'}]}],
@@ -1049,4 +1050,67 @@ test('hidden stages wait for ResizeObserver before drawing and missing observers
     assert.match(h2.node('analytics-course-stage').innerHTML,/viewBox="0 0 720 270"/);
     h2.view.leave();
   }finally{globalThis.ResizeObserver=saved;}
+});
+
+test('experiment tab lazily loads 8-chapter progress and quality analytics, supports filtering and detail inspection',async()=>{
+  const mainResp=result();
+  mainResp.capabilities={reading:true,assessments:false,experiments:true};
+  const expFixture={
+    summary:{members:2,total_experiments:2,participants:1,participation_rate:50,submitted_learners:1,
+      completed_all_learners:0,avg_progress:75,avg_quality_score:88,
+      quality_distribution:{excellent:1,good:0,needs_work:0,not_started:1},total_runs:6,total_submissions:1},
+    chapters:[
+      {course_id:'c4',course_title:'第4章 · 高维回归',chapter_no:4,chapter_label:'第4章',experiment_id:'ch4-city-housing-shap',
+        experiment_title:'城市房价预测模型与 SHAP 预测归因分析',members:2,started_count:1,submitted_count:1,
+        participation_rate:50,submission_rate:50,avg_progress:100,avg_quality_score:92,
+        quality_distribution:{excellent:1,good:0,needs_work:0,not_started:1},total_runs:4,total_submissions:1,
+        checkpoints_summary:[{id:'ch4-cp1',label:'构建34城市样本',passed_learners:1,pass_rate:100}]},
+      {course_id:'c8',course_title:'第8章 · 经济网络',chapter_no:8,chapter_label:'第8章',experiment_id:'ch8-systemic-risk-network',
+        experiment_title:'经济网络分析与系统性风险节点探测',members:2,started_count:1,submitted_count:0,
+        participation_rate:50,submission_rate:0,avg_progress:50,avg_quality_score:84,
+        quality_distribution:{excellent:0,good:1,needs_work:0,not_started:1},total_runs:2,total_submissions:0,
+        checkpoints_summary:[]},
+    ],
+    items:[
+      {member_id:'m1',display_name:'张同学',student_number:'202401',started_experiments:2,submitted_experiments:1,total_experiments:2,
+        overall_progress:75,avg_quality_score:88,quality_tier:'excellent',total_runs:6,run_success_rate:100,last_activity_at:'2026-12-23T09:00:00Z',
+        experiments:[
+          {course_id:'c4',course_title:'第4章',chapter_no:4,chapter_label:'第4章',experiment_title:'城市房价',status:'submitted',progress_percent:100,completed_cells:4,required_cells:4,quality_score:92,quality_tier:'excellent',run_count:4,success_run_count:4},
+          {course_id:'c8',course_title:'第8章',chapter_no:8,chapter_label:'第8章',experiment_title:'系统性风险',status:'in_progress',progress_percent:50,completed_cells:2,required_cells:4,quality_score:84,quality_tier:'good',run_count:2,success_run_count:2},
+        ]},
+      {member_id:'m2',display_name:'李同学',student_number:'202402',started_experiments:0,submitted_experiments:0,total_experiments:2,
+        overall_progress:0,avg_quality_score:null,quality_tier:'not_started',total_runs:0,run_success_rate:null,last_activity_at:'',
+        experiments:[
+          {course_id:'c4',course_title:'第4章',chapter_no:4,chapter_label:'第4章',experiment_title:'城市房价',status:'not_started',progress_percent:0,completed_cells:0,required_cells:4,quality_score:null,quality_tier:'not_started',run_count:0,success_run_count:0},
+          {course_id:'c8',course_title:'第8章',chapter_no:8,chapter_label:'第8章',experiment_title:'系统性风险',status:'not_started',progress_percent:0,completed_cells:0,required_cells:4,quality_score:null,quality_tier:'not_started',run_count:0,success_run_count:0},
+        ]},
+    ],
+    checked_at:'2026-12-23T09:10:00Z',
+  };
+  assert.equal(experimentTierLabel('excellent'),'优秀');
+  assert.equal(experimentStatusLabel('submitted'),'已提交');
+  assert.deepEqual(experimentStudents(expFixture,{filter:'submitted'}).map(e=>e.member.member_id),['m1']);
+  assert.deepEqual(experimentStudents(expFixture,{filter:'not_started'}).map(e=>e.member.member_id),['m2']);
+  assert.equal(studentExperimentDetailModal({
+    member:{member_id:'m1',display_name:'<script>x</script>',student_number:'01'},
+    course:{id:'c4',title:'第4章'},experiment:{chapter_label:'第4章',title:'城市房价'},
+    status:'submitted',progress_percent:100,completed_cells:4,required_cells:4,quality_score:92,quality_tier:'excellent',
+    student_note:'<b>结论</b>',checkpoints:[{id:'cp1',label:'校验1',passed:true,detail:'ok'}],
+    cells:[{cell_type:'code',title:'步骤1',execution_count:1,status:'ok',source:'print("<img src=x>")',stdout:'hi',stderr:'',plots_count:1}],
+    submissions:[],
+  }).includes('<script>'),false,'detail modal must escape all user content');
+
+  const h=harness();await mount(h,mainResp);
+  assert.equal(h.calls.length,1);
+  clickTab(h,'experiment');
+  assert.equal(h.calls.length,2);
+  assert.match(h.calls[1].path,/\/learning-analytics\/experiments$/);
+  h.calls[1].resolve(expFixture);await settle();
+  const bodyHtml=h.node('analytics-experiment-body').innerHTML;
+  assert.match(bodyHtml,/平均实验质量分/);
+  assert.match(bodyHtml,/88 分/);
+  assert.match(h.node('analytics-exp-chapters').innerHTML,/城市房价预测模型/);
+  assert.match(h.node('analytics-exp-students').innerHTML,/张同学/);
+  assert.match(h.node('analytics-exp-students').innerHTML,/data-exp-inspect="m1"/);
+  h.view.leave();
 });

@@ -1,4 +1,4 @@
-/* motion-kit v3：贝叶斯浅色清爽风 — 场景/公式动图、离线 ECharts 交互实验室、丝滑滑块、悬停 Tooltip 与从左至右知识图谱 */
+/* motion-kit v3：智商博学浅色清爽风 — 场景/公式动图、离线 ECharts 交互实验室、丝滑滑块、悬停 Tooltip 与从左至右知识图谱 */
 :root {
   --mk-bg: #ffffff;
   --mk-surface: #f7fbf9;
@@ -136,7 +136,7 @@
   color: var(--mk-ink-muted);
 }
 
-/* ---------- 贝叶斯浅色双栏交互实验室壳子 ---------- */
+/* ---------- 智商博学浅色双栏交互实验室壳子 ---------- */
 .mk-lab-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.38fr) minmax(260px, 0.92fr);

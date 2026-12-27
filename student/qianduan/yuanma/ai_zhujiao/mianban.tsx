@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "sonner";
-import { askAi, fetchStatus, type AiRequest } from "./jiekou";
+import { askAi, statusQuery, type AiRequest } from "./jiekou";
 import { useAiPreferences } from "./pianhao";
 import { useAiWidth } from "./kuandu";
 import { SettingsPanel } from "./shezhi";
@@ -51,7 +51,7 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
   const { character } = useTutorCharacter();
   const width = useAiWidth();
   const prefs = useAiPreferences();
-  const status = useQuery({ queryKey: ["ai-zhujiao-status"], queryFn: fetchStatus, staleTime: 300_000, retry: 1 });
+  const status = useQuery(statusQuery);
   const speech = useSpeech(prefs, character);
   const draft = useTextDraft("jinke-ai-zhujiao-draft:v1:" + JSON.stringify([accountScope, host.draftScope]), 3000);
   const [messages, setMessages] = useState<AiMessage[]>([]);
@@ -73,16 +73,17 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
     if (final) panel.current?.querySelector("textarea")?.focus();
   });
   const llmReady = status.data?.llm.ready !== false;
+  const busyLabel = messages.at(-1)?.reviewing ? "正在核对…" : "正在思考…";
 
   useIdleLife(mood, busy, play);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; control.current?.abort(); host.onBusyChange(false); };
   }, []);
-  // 选中的语音不可用（例如管理员关闭）时回到浏览器语音。
+  // 管理员关闭了原来的在线音源时重新自动选音，不把本机语音写成永久偏好。
   useEffect(() => {
     const option = status.data?.tts.find((item) => item.id === prefs.speech);
-    if (option && !option.available) prefs.update({ speech: "browser" });
+    if (option && !option.available) prefs.update({ speech: "auto" });
   }, [status.data, prefs.speech]);
   useEffect(() => {
     if (celebrated.current === host.celebration) return;
@@ -146,7 +147,7 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
   async function send(text: string, previous?: AiRequest) {
     const prompt = text.trim();
     if (!prompt || prompt.length > 3000 || control.current) return;
-    if (!llmReady) { toast.error("AI 助教尚未配置大模型，请联系老师或管理员。"); return; }
+    if (!llmReady) { toast.error("智能助教尚未配置大模型，请联系老师或管理员。"); return; }
     speech.stop();
     const request: AiRequest = previous || {
       message: prompt, version: lesson.version, currentBlock: host.current || lesson.sections[0].blocks[0].id, mode: "auto",
@@ -178,30 +179,33 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
       await askAi(host.course, host.scene, request, (event) => {
         if (!mounted.current || controller.signal.aborted) return;
         if (event.type === "meta" && event.mood) setMood(event.mood as TutorMood);
+        if (event.type === "progress" && event.stage === "review") update((m) => ({ ...m, reviewing: true }));
         if (event.type === "delta") { setMood("explaining"); collected.text += event.text; update((m) => ({ ...m, text: m.text + event.text })); }
-        if (event.type === "extension") collected.extension = event.text;
-        if (event.type === "extension") update((m) => ({ ...m, extension: event.text }));
+        if (event.type === "extension") {
+          collected.extension = event.text;
+          update((m) => ({ ...m, extension: event.text }));
+        }
         if (event.type === "citation" && lesson.sections.some((s) => s.blocks.some((b) => b.id === event.blockId)))
           update((m) => ({ ...m, citations: [...m.citations, { blockId: event.blockId, label: event.label, quote: event.quote }] }));
         if (event.type === "followups") update((m) => ({ ...m, followups: event.items }));
         if (event.type === "refusal") { setMood("curious"); play("tilt"); update((m) => ({ ...m, text: event.message, refused: true, partial: false })); }
-        if (event.type === "done") { setMood("encouraging"); play("nod"); collected.done = true; update((m) => ({ ...m, partial: false })); }
+        if (event.type === "done") { setMood("encouraging"); play("nod"); collected.done = true; }
       }, controller.signal);
     } catch (error) {
       const stopped = controller.signal.aborted;
       if (mounted.current) {
         setMood(stopped ? "idle" : "curious");
-        const message = error instanceof Error ? error.message : "助教暂时不可用。";
+        const message = error instanceof Error ? error.message : "智能助教暂时不可用。";
         const friendly = /密钥|鉴权|余额|尚未配置|服务配置/.test(message)
-          ? "AI 助教服务配置异常，请联系管理员。"
+          ? "智能助教服务配置异常，请联系管理员。"
           : /超时/.test(message)
-            ? "AI 回复超时，已保留当前问题，请稍后重试。"
+            ? "智能助教回复超时，已保留当前问题，请稍后重试。"
             : /连接|网络|fetch|Failed/i.test(message)
               ? "网络连接不稳定，已保留当前问题，可以稍后重试。"
               : /权限|登录|不存在|开放/i.test(message)
-                ? "当前课件暂时无法使用 AI 助教，请返回课程后重试。"
-                : "助教暂时无法完成回答，可以稍后重试。";
-        update((m) => ({ ...m, partial: false, error: !stopped, text: m.text || (stopped ? "已停止本次回复。" : friendly) }));
+                ? "当前课件暂时无法使用智能助教，请返回课程后重试。"
+                : "智能助教暂时无法完成回答，可以稍后重试。";
+        update((m) => ({ ...m, stopped, error: !stopped, text: m.text || (stopped ? "已停止本次回复。" : friendly) }));
         if (!stopped) toast.error(friendly);
       }
     } finally {
@@ -212,7 +216,7 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
       }
       host.onBusyChange(false);
     }
-    if (mounted.current && collected.done && collected.text && prefs.autoRead)
+    if (mounted.current && !controller.signal.aborted && collected.done && collected.text && prefs.autoRead)
       read({ id, role: "assistant", mode: request.mode, text: collected.text, extension: collected.extension, citations: [], followups: [] });
   }
 
@@ -252,7 +256,7 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
   if (!host.open) return (
     <>
       {selectionAsk}
-      <TutorDock onOpen={host.onOpen} hint={speech.speaking ? "正在讲解，点我查看" : busy ? "正在整理回答…" : mood === "celebrating" ? "本节阅读已记录" : "问贝叶斯助教"}>
+      <TutorDock onOpen={host.onOpen} hint={speech.speaking ? "正在讲解，点我查看" : busy ? "正在整理回答…" : mood === "celebrating" ? "本节阅读已记录" : "问智能助教"}>
         <VirtualTeacher mood={mood} action={action} size="medium" character={character} bubble={speech.speaking && prefs.subtitles ? speech.subtitle : undefined} />
       </TutorDock>
     </>
@@ -266,7 +270,7 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
         onKeyDown={(event) => {
           if (event.key === "Escape" && !event.nativeEvent.isComposing) { event.preventDefault(); host.onClose(); }
         }}>
-        <div className="aiz-kuandu-bing" role="separator" aria-orientation="vertical" aria-label="拖动调整助教宽度"
+        <div className="aiz-kuandu-bing" role="separator" aria-orientation="vertical" aria-label="拖动调整智能助教宽度"
           aria-valuemin={320} aria-valuemax={640} aria-valuenow={width.value} tabIndex={0}
           onPointerDown={resize}
           onKeyDown={(event) => {
@@ -279,13 +283,13 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
             <VirtualTeacher mood={mood} action={action} size={messages.length ? "medium" : "large"} character={character} />
           </div>
           <div className="aiz-mingpai">
-            <h2 id="aiz-title">贝叶斯助教</h2>
+            <h2 id="aiz-title">智能助教</h2>
             <span><i data-state={busy ? "busy" : speech.speaking ? "speaking" : llmReady ? "ready" : "off"} />
-              {speech.speaking ? "正在讲解…" : busy ? "正在思考…" : !llmReady ? "暂未连接" : "在线"}</span>
+              {speech.speaking ? "正在讲解…" : busy ? busyLabel : !llmReady ? "暂未连接" : "在线"}</span>
             <div className="aiz-gongju">
-              <Button variant="ghost" size="icon-sm" aria-label="助教设置" aria-pressed={settings} onClick={() => setSettings(!settings)}><Settings2 /></Button>
+              <Button variant="ghost" size="icon-sm" aria-label="智能助教设置" aria-pressed={settings} onClick={() => setSettings(!settings)}><Settings2 /></Button>
               <Button variant="ghost" size="icon-sm" aria-label={width.wide ? "恢复标准宽度" : "加宽对话"} aria-pressed={width.wide} onClick={width.toggle}><MoveHorizontal /></Button>
-              <Button variant="ghost" size="icon-sm" aria-label="收起对话" title="收起对话，恢复悬浮助教" onClick={host.onClose}><Minus /></Button>
+              <Button variant="ghost" size="icon-sm" aria-label="收起对话" title="收起对话，恢复悬浮智能助教" onClick={host.onClose}><Minus /></Button>
             </div>
           </div>
         </div>
@@ -294,11 +298,13 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
             <button type="button" aria-label="停止讲解" onClick={speech.stop}><Square size={12} /></button></p>
         )}
         {settings ? (
-          <div className="duihua-gundong"><SettingsPanel status={status.data} onPreview={() =>
-            speech.speak("aiz-preview", "同学你好，我是贝叶斯助教。有不懂的地方，随时问我。")} /></div>
+          <div className="duihua-gundong"><SettingsPanel status={status.data} onPreview={() => {
+            host.onRead();
+            speech.speak("aiz-preview", "同学你好，我是智能助教。有不懂的地方，随时问我。");
+          }} /></div>
         ) : (
           <>
-            <div className="duihua-gundong" ref={scroll} role="log" aria-label="与贝叶斯助教的对话" aria-live="off" aria-busy={busy}
+            <div className="duihua-gundong" ref={scroll} role="log" aria-label="与智能助教的对话" aria-live="off" aria-busy={busy}
               onScroll={() => {
                 const el = scroll.current;
                 if (!el) return;
@@ -336,7 +342,7 @@ export default function AiTeacherPanel({ lesson, host, onCitation }: {
                 </div>
               )}
               <form onSubmit={(event) => { event.preventDefault(); void send(draft.text); }}>
-                <Textarea aria-label="向贝叶斯助教提问" placeholder={voice.listening ? "正在听你说…" : "想问什么，直接说…"}
+                <Textarea aria-label="向智能助教提问" placeholder={voice.listening ? "正在听你说…" : "想问什么，直接说…"}
                   value={draft.text} maxLength={3000}
                   onChange={(event) => draft.write(event.target.value)}
                   onFocus={() => { if (speech.active) speech.stop(); }}

@@ -641,3 +641,82 @@ class AssessmentSubmission(Base, Identity):
         Index("ix_assessment_sub_scope", "tenant_id", "course_id", "scene", "version",
               "section_id", "question_id"),
     )
+
+
+class ExperimentNotebookState(Base, Identity):
+    """Per-student Jupyter experiment notebook working state, progress and quality summary."""
+
+    __tablename__ = "experiment_notebook_state"
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    tenant_id: Mapped[str] = mapped_column(String(36))
+    member_id: Mapped[str] = mapped_column(String(36))
+    course_id: Mapped[str] = mapped_column(String(160))
+    scene: Mapped[str] = mapped_column(String(180))
+    version: Mapped[str] = mapped_column(String(160))
+    experiment_id: Mapped[str] = mapped_column(String(80))
+    chapter_no: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="started")
+    cells_json: Mapped[list] = mapped_column(JSON, default=list)
+    progress_percent: Mapped[int] = mapped_column(Integer, default=0)
+    completed_cells: Mapped[int] = mapped_column(Integer, default=0)
+    required_cells: Mapped[int] = mapped_column(Integer, default=0)
+    run_count: Mapped[int] = mapped_column(Integer, default=0)
+    success_run_count: Mapped[int] = mapped_column(Integer, default=0)
+    error_run_count: Mapped[int] = mapped_column(Integer, default=0)
+    checkpoint_results_json: Mapped[list] = mapped_column(JSON, default=list)
+    passed_checkpoints: Mapped[int] = mapped_column(Integer, default=0)
+    total_checkpoints: Mapped[int] = mapped_column(Integer, default=0)
+    quality_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    quality_tier: Mapped[str] = mapped_column(String(20), default="not_started")
+    student_note: Mapped[str] = mapped_column(Text, default="")
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    last_run_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    submission_count: Mapped[int] = mapped_column(Integer, default=0)
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "member_id"],
+                             ["tenant_member.tenant_id", "tenant_member.id"]),
+        ForeignKeyConstraint(["tenant_id", "course_id"],
+                             ["published_course.tenant_id", "published_course.course_id"]),
+        UniqueConstraint("tenant_id", "member_id", "course_id", "scene", "version"),
+        CheckConstraint("status IN ('started','in_progress','submitted')"),
+        CheckConstraint("quality_tier IN ('not_started','needs_work','good','excellent')"),
+        CheckConstraint("progress_percent >= 0 AND progress_percent <= 100"),
+        Index("ix_experiment_state_scope", "tenant_id", "course_id", "scene", "version", "status"),
+    )
+
+
+class ExperimentSubmission(Base, Identity):
+    """Immutable snapshot of a student's submitted Jupyter experiment notebook."""
+
+    __tablename__ = "experiment_submission"
+    tenant_id: Mapped[str] = mapped_column(String(36))
+    member_id: Mapped[str] = mapped_column(String(36))
+    course_id: Mapped[str] = mapped_column(String(160))
+    scene: Mapped[str] = mapped_column(String(180))
+    version: Mapped[str] = mapped_column(String(160))
+    experiment_id: Mapped[str] = mapped_column(String(80))
+    chapter_no: Mapped[int] = mapped_column(Integer, default=0)
+    submission_no: Mapped[int] = mapped_column(Integer)
+    cells_json: Mapped[list] = mapped_column(JSON, default=list)
+    checkpoint_results_json: Mapped[list] = mapped_column(JSON, default=list)
+    progress_percent: Mapped[int] = mapped_column(Integer, default=0)
+    passed_checkpoints: Mapped[int] = mapped_column(Integer, default=0)
+    total_checkpoints: Mapped[int] = mapped_column(Integer, default=0)
+    quality_score: Mapped[int] = mapped_column(Integer, default=0)
+    quality_tier: Mapped[str] = mapped_column(String(20), default="needs_work")
+    run_count: Mapped[int] = mapped_column(Integer, default=0)
+    success_run_count: Mapped[int] = mapped_column(Integer, default=0)
+    student_note: Mapped[str] = mapped_column(Text, default="")
+    client_event_id: Mapped[str] = mapped_column(String(128))
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "member_id"],
+                             ["tenant_member.tenant_id", "tenant_member.id"]),
+        ForeignKeyConstraint(["tenant_id", "course_id"],
+                             ["published_course.tenant_id", "published_course.course_id"]),
+        UniqueConstraint("tenant_id", "member_id", "course_id", "scene", "version", "client_event_id"),
+        UniqueConstraint("tenant_id", "member_id", "course_id", "scene", "version", "submission_no"),
+        CheckConstraint("submission_no >= 1"),
+        CheckConstraint("quality_tier IN ('needs_work','good','excellent')"),
+        Index("ix_experiment_sub_scope", "tenant_id", "course_id", "scene", "version", "created_at"),
+    )

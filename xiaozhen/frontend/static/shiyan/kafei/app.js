@@ -2,6 +2,10 @@
 (() => {
   'use strict';
   const XZ = window.__XZ_BASE__ ?? '/xiaozhen';
+  // 绑定打开时的门店，另一标签页换店不能串改当前账本。
+  const store = new URLSearchParams(location.search).get('store');
+  const storeQuery = store ? 'store=' + encodeURIComponent(store) : '';
+  const withStore = url => storeQuery ? url + (url.includes('?') ? '&' : '?') + storeQuery : url;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14,10 +18,10 @@
   async function API(path, body) {
     const url = path.startsWith('/') && !path.startsWith(XZ + '/') ? XZ + path : path;
     const opt = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-    const r = await fetch(url, opt);
+    const r = await fetch(withStore(url), opt);
     let j = null;
     try { j = await r.json(); } catch (e) { /* 非 JSON */ }
-    if (!r.ok) throw new Error((j && j.detail) || `请求失败（${r.status}）`);
+    if (!r.ok || !j) throw new Error(typeof j?.detail === 'string' ? j.detail : `未能读取账本（${r.status}），请重试。`);
     return j;
   }
   function toast(msg, bad) {
@@ -31,7 +35,6 @@
     const f = $('button, textarea, input', $('#modalCard')); if (f) f.focus();
   }
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('#modal').hidden = true; });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#modal').hidden = true; });
 
   /* ---------------- 等价代码 ---------------- */
   function hl(code) {
@@ -106,7 +109,7 @@
   $('#bookSearch').oninput = (e) => renderBook(e.target.value.trim());
   function openCard(title) {
     $('[data-rt="book"]').click(); $('#bookSearch').value = title; renderBook(title);
-    if (window.innerWidth <= 1180) setSideOpen(true);
+    setPanel('right', true);
   }
 
   /* ---------------- 交付清单与进度 ---------------- */
@@ -142,13 +145,13 @@
     }
     return card;
   }
-
+  
   function vaultGuide(vault, bean, unit) {
     const main = vault.rows.find(r => r.main);
     const ref = vault.rows.find(r => r.key === (bean ? 'naive' : 'snaive'));
     return ['保险箱 · 固定模型的成绩', 'RMSE = √mean((实际 − 预测)²)', `${vault.dates.length} 个测试日，${main.label} 的 RMSE 为 ${fmt(main.score.RMSE, 2)} ${unit}，${ref.label} 为 ${fmt(ref.score.RMSE, 2)} ${unit}。`, `主模型的 MAE 为 ${fmt(main.score.MAE, 2)} ${unit}。打开残差诊断，找出反复高估或低估的星期几。`];
   }
-
+  
   function renderGuide(card = methodGuide()) {
     const [title, formula, reading, action] = card;
     $('#rt-method').innerHTML = `<article class="kf-method"><h2>${esc(title)}</h2><p class="kf-reading">${esc(reading)}</p><h3>当班判断</h3><p>${esc(action)}</p><details class="kf-formula" open><summary>查看计算公式</summary><pre>${esc(formula)}</pre></details></article>`;
@@ -207,7 +210,7 @@
       default: return go('回账本核对', 'ledger');
     }
   }
-
+  
   function renderHandoff() {
     const scenes = {
       A: '学苑旁的早班要先开几桶奶？请把学生上课日和休息日分开看。',
@@ -265,7 +268,7 @@
     const comparison = ref ? `同一验证期 ${ref.label} 的 RMSE 为 ${fmt(ref.score.RMSE, 2)} ${unit}。` : '计算同序列的基准，用同一验证期对照。';
     return [MODELS.find(x => x.m === m).name, formula[m], `验证期平均绝对误差 ${fmt(score.MAE, 2)} ${unit}，RMSE ${fmt(score.RMSE, 2)} ${unit}。${comparison}`, meaning[m]];
   }
-
+  
   function showOperation(name, r, p, s) {
     const x = r.result, unit = s === 'bean' ? '元/公斤' : '杯';
     if (r.error) {
@@ -304,7 +307,7 @@
       renderGuide(['检查系统性偏差', 'eₜ = yₜ − ŷₜ', `测试期平均残差 ${fmt(x.mean)} ${unit}。按星期分组，${w.name}偏差绝对值最大，均值 ${fmt(w.v)} ${unit}。`, s === 'bean' ? '正值表示报价高于预测。用误差是否随时间相关来检验还有没有遗漏的规律。' : '残差为正，实际顾客比预测多；残差为负，按预测叫货容易剩料。把有规律的偏差写进风险提醒。']);
     }
   }
-
+  
   function planGuide(i) {
     const f = S.st.future, row = f.rows[i], cap = CAP[S.st.store];
     const order = $(`[data-o="${i}"]`).valueAsNumber, staff = $(`[data-s="${i}"]`).valueAsNumber;
@@ -330,6 +333,7 @@
     </div>`).join('') + `<div class="kf-left-foot">评分沿用实验指导书：任务一至四 90 分，任务五加分 10 分，备忘录 ±5 分。模拟营业只做反馈，不计分。</div>`;
     $$('.kf-task').forEach((el) => {
       el.onclick = (e) => {
+        if (narrow.matches) setPanel('left', false);
         if (e.target.dataset.ans) { S.curTask = el.dataset.t; openTool('answers', e.target.dataset.ans); return; }
         S.curTask = el.dataset.t; renderChecklist();
         const tool = TOOL_OF_TASK[el.dataset.t];
@@ -365,6 +369,7 @@
     return coffeeCharts.create(el, { color: PAL, ...option });
   }
   function openTool(tool, arg) {
+    clearTimeout(S.manualTimer);
     if (['decomp', 'memo'].includes(tool)) S.series = 'sales';
     const task = {ledger:'t1', trend:'t1', decomp:'t1', diag:'t2', model:'t3', vault:'t4', memo:S.st.sim ? 'sim' : 'memo'};
     if (tool === 'answers' && arg) { S.curTask = arg; S.series = arg === 't5' ? 'bean' : 'sales'; }
@@ -373,23 +378,48 @@
     S.tool = tool; S.memoEdited = false; renderBelt(); disposeCharts();
     const v = $('#view'); v.scrollTop = 0; v.innerHTML = '';
     renderChecklist(); renderGuide();
-    VIEWS[tool](v, arg);
+    const id = S.viewId;
+    const loading = VIEWS[tool](v, arg);
+    if (loading) loading.catch(error => {
+      if (id !== S.viewId) return;
+      v.innerHTML = `<p role="alert" class="kf-note bad">${esc(error.message)}</p><button class="kf-btn">重新读取</button>`;
+      v.querySelector('button').onclick = () => openTool(tool, arg);
+    });
   }
 
   /* 统一执行一次操作：显示代码、台词、彩蛋、更新清单 */
   async function op(name, params = {}, s = S.series) {
     const viewId = S.viewId;
     let r;
-    try { r = await API('/api/kafei/op', { xh: S.xh, op: name, s, params }); } catch (e) { toast(e.message, true); throw e; }
+    try { r = await API('/api/kafei/op', { xh: S.xh, op: name, s, params }); }
+    catch (e) {
+      if (viewId !== S.viewId) return {};
+      toast(e.message, true);
+      return {error:e.message};
+    }
     if (r.code) showCode(r.code_key, r.code);
     if (r.lines?.length) say(r.lines);
     for (const g of r.eggs || []) say([{ name: '数据图鉴', title: '新发现', color: C.gold, text: `点亮「${g.name}」：${g.desc}` }], 'egg');
     if (r.notice) sys(r.notice);
     setState(r.state);
-    if (r.error) { toast(r.error, true); sys(r.error); }
     if (viewId !== S.viewId) return {};
+    if (r.error) {
+      if (!r.limitation) toast(r.error, true);
+      sys(r.error);
+    }
     showOperation(name, r, params, s);
     return r;
+  }
+  function explainConstraint(node, r) {
+    node.innerHTML = `<div role="status" class="kf-note"><b>本店有零销量日 · 已记录这次尝试</b>
+      <p>${esc(r.error)}</p><button type="button" class="kf-mini">改用加性${S.tool === 'decomp' ? '分解' : '季节模型'}</button></div>`;
+    node.querySelector('button').onclick = () => {
+      if (S.tool === 'decomp') {
+        $('[data-seg="model"] [data-v="additive"]').click();
+        $('#btnDec').click();
+      } else $('#mcards [data-fit="hw_add"]').click();
+    };
+    node.scrollIntoView({block:'nearest'});
   }
   async function getData(s) {
     if (!S.data[s] || S.data[s]._stale) S.data[s] = await API(`/api/kafei/data?xh=${encodeURIComponent(S.xh)}&s=${s}`);
@@ -557,7 +587,8 @@
       const model = segVal(v, 'model'), period = +segVal(v, 'period');
       $('#decOut').innerHTML = '<div class="kf-note">正在分解……</div>';
       const r = await op('decompose', { model, period }, 'sales');
-      if (!$('#decOut')) return;
+      if (!$('#decOut') || (!r.result && !r.error)) return;
+      if (r.limitation) return explainConstraint($('#decOut'), r);
       if (!r.result) { $('#decOut').innerHTML = `<div class="kf-note bad">${esc(r.error || '分解失败')}</div>`; return; }
       const x = r.result; (S.results.decomp = S.results.decomp || {})[model + period] = x; cmp();
       $('#decOut').innerHTML = `<div class="kf-panel"><h3>${model === 'additive' ? '加性' : '乘性'}分解 · 周期 ${period}</h3>
@@ -657,7 +688,8 @@
       <div class="kf-panel" id="cmp"></div>`;
     bindSeg(v, 'series', (x) => { S.series = x; openTool('model'); });
     const changeProtocol = async (name) => {
-      await op('protocol', {name});
+      const r = await op('protocol', {name});
+      if (!r.state || r.error) return;
       if (S.tool === 'model' && S.series === s) openTool('model');
     };
     $$('[data-seg="proto"] button', v).forEach(button => { button.onclick = () => {
@@ -698,7 +730,12 @@
       { name: '预测', type: 'line', data: f.pred, showSymbol: false, lineStyle: { width: 1.6, color: C.gold } }]));
   }
   async function runFit(spec, quiet) {
+    clearTimeout(S.manualTimer);
     const r = await op('fit', { spec }, S.series);
+    if (r.limitation) {
+      disposeCharts();
+      explainConstraint($('#fitOut'), r);
+    }
     if (r.result) {
       if (!quiet) { const sc = $('#view').scrollTop; disposeCharts(); VIEWS.model($('#view')); $('#view').scrollTop = sc; }
       drawFit(r.result); renderCmp();
@@ -733,10 +770,13 @@
     $('#manual').innerHTML = `<div class="kf-panel"><h3>手动调参 · ${M.name}<small>拖动滑块，预测线会跟着变。调好的组合会自动记入对比表</small></h3>
       ${M.manual.map((k) => `<label class="kf-slider"><span>${GREEK[k]}</span><input type="range" min="0.01" max="${k === 'alpha' ? 0.99 : 0.6}" step="0.01" value="${init[k]}" data-p="${k}"><span class="num" data-pv="${k}">${init[k]}</span></label>`).join('')}
       <small>${m === 'ses' ? 'α 越大越相信最近几天。' : 'α 管水平，β 管趋势，γ 管季节。值越大，越快跟上最近的变化。'}</small></div>`;
-    let t;
     const go = () => {
       const params = {}; $$('#manual [data-p]').forEach((i) => { params[i.dataset.p] = +(+i.value).toFixed(2); $(`[data-pv="${i.dataset.p}"]`).textContent = (+i.value).toFixed(2); });
-      clearTimeout(t); t = setTimeout(() => runFit({ model: m, params }, true), 350);
+      clearTimeout(S.manualTimer);
+      const panel = $('#manual'), series = S.series;
+      S.manualTimer = setTimeout(() => {
+        if (panel.isConnected && S.tool === 'model' && S.series === series) runFit({ model: m, params }, true);
+      }, 350);
     };
     $$('#manual [data-p]').forEach((i) => { i.oninput = go; });
     go();
@@ -793,9 +833,14 @@
       <div class="kf-actions"><button class="kf-btn" data-close>再想想</button>${untried.length ? '<button class="kf-btn" id="backToModels">回建模台</button>' : ''}<button class="kf-btn warn" id="okOpen">签字并开箱</button></div>`, (m) => {
       if ($('#backToModels',m)) $('#backToModels',m).onclick = () => { $('#modal').hidden = true; openTool('model'); };
       $('#okOpen', m).onclick = async () => {
-        $('#modal').hidden = true; $('#dial').classList.add('spin');
-        await new Promise((r) => setTimeout(r, 1300));
+        $('#modal').hidden = true;
+        const dial = $('#dial');
+        $('#btnOpen').disabled = true;
+        dial.classList.add('spin');
         const r = await op('vault', {}, s);
+        if (!dial.isConnected) return;
+        dial.classList.remove('spin');
+        $('#btnOpen').disabled = false;
         if (r.result) { if (S.data[s]) S.data[s]._stale = true; openTool('vault'); }
       };
     });
@@ -1029,7 +1074,7 @@
       <div class="kf-eggs">${S.st.all_eggs.map((e) => { const g = S.st.eggs.find((x) => x.id === e.id); return `<div class="kf-egg ${got.has(e.id) ? 'got' : ''}"><b>${got.has(e.id) ? esc(e.name) : '？？？'}</b>${g ? `<small>${esc(g.desc)}</small>` : ''}</div>`; }).join('')}</div>
       <div class="kf-actions"><button class="kf-btn" data-close>关上</button></div>`);
   };
-  $('#btnExport').onclick = (e) => { e.preventDefault(); window.location.href = `${XZ}/api/kafei/export?xh=${encodeURIComponent(S.xh)}`; toast('正在打包：笔记本、代码、数据和报告草稿'); };
+  $('#btnExport').onclick = (e) => { e.preventDefault(); window.location.href = withStore(`${XZ}/api/kafei/export?xh=${encodeURIComponent(S.xh)}`); toast('正在打包：笔记本、代码、数据和报告草稿'); };
   $('#btnHint').onclick = async () => {
     const task = S.curTask || 't1';
     try { const r = await API('/api/kafei/hint', { xh: S.xh, task }); say(r.lines); $('#hintInfo').textContent = r.total ? `这一项已求助 ${r.used} 次（会记录，但不扣分）` : ''; } catch (e) { toast(e.message, true); }
@@ -1052,8 +1097,11 @@
     S.curTask = first ? first.id : 't1'; renderChecklist();
     if (S.curTask === 't5') S.series = 'bean';
     const story = $('#btnStory');
-    if (story) story.href = XZ + '/shiyan/kafei/juqing?xh=' + encodeURIComponent(st.xh);
-    openTool(st.sim || st.future ? 'memo' : st.fresh ? 'trend' : (TOOL_OF_TASK[S.curTask] || 'trend'));
+    if (story) story.href = withStore(XZ + '/shiyan/kafei/juqing?xh=' + encodeURIComponent(st.xh));
+    if (new URLSearchParams(location.search).get('tool') === 'lab') {
+      S.series = 'sales';
+      openTool('lab');
+    } else openTool(st.sim || st.future ? 'memo' : st.fresh ? 'trend' : (TOOL_OF_TASK[S.curTask] || 'trend'));
   }
   $('#gateForm').onsubmit = async (e) => {
     e.preventDefault();
@@ -1068,11 +1116,38 @@
     if (me && me.xh) enter(me.xh, me.name || '').catch((e) => { $('#gateErr').textContent = e.message; });
   }).catch(() => {});
 
-  // 窄屏：右栏抽屉
-  function setSideOpen(open) {
-    $('#app').classList.toggle('show-right', open);
-    $('#btnSide').setAttribute('aria-expanded', String(open));
-    if (open) $('#btnSide').classList.remove('unread');
+  // 只调整布局，避免重建正在编辑的表单或图表。窄屏抽屉与桌面分栏分别记住展开状态。
+  const narrow = matchMedia('(max-width: 760px)'), compact = matchMedia('(max-width: 1180px)');
+  const panels = { left: $('#btnTasks'), right: $('#btnSide') };
+  const docked = { left: true, right: true };
+  let drawer = null;
+  const floating = side => side === 'left' ? narrow.matches : compact.matches;
+  function updatePanels() {
+    for (const [side, button] of Object.entries(panels)) {
+      const open = floating(side) ? drawer === side : docked[side];
+      $('#' + side).hidden = !open;
+      $('#app').classList.toggle('show-' + side, open);
+      button.setAttribute('aria-expanded', String(open));
+      button.title = (open ? '收起' : '展开') + button.textContent;
+      if (open) button.classList.remove('unread');
+    }
   }
-  $('#btnSide').onclick = () => setSideOpen(!$('#app').classList.contains('show-right'));
+  function setPanel(side, open) {
+    if (floating(side)) drawer = open ? side : null;
+    else docked[side] = open;
+    updatePanels();
+  }
+  for (const [side, button] of Object.entries(panels)) {
+    button.onclick = () => setPanel(side, $('#' + side).hidden);
+  }
+  for (const media of [narrow, compact]) media.addEventListener('change', () => { drawer = null; updatePanels(); });
+  document.addEventListener('pointerdown', e => {
+    if (drawer && !e.target.closest('#' + drawer + ', .kf-switch, #modal')) setPanel(drawer, false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!$('#modal').hidden) { $('#modal').hidden = true; return; }
+    if (drawer) { panels[drawer].focus(); setPanel(drawer, false); }
+  });
+  updatePanels();
 })();

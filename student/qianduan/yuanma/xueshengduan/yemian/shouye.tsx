@@ -128,7 +128,7 @@ export default function Home() {
           </div>
         </section>}
         <Link to="/geren/jilu" className="shouye-jilu"><Clock3 size={21} /><span><strong>学习记录</strong><small>查看进度与最近阅读</small></span><ArrowRight size={17} /></Link>
-        {!selected && <Link to="/geren?tab=shezhi" className="shouye-jilu shouye-shezhi"><Settings2 size={21} /><span><strong>学习设置</strong><small>选择助教形象与动效</small></span><ArrowRight size={17} /></Link>}
+        {!selected && <Link to="/geren?tab=shezhi" className="shouye-jilu shouye-shezhi"><Settings2 size={21} /><span><strong>学习设置</strong><small>选择智能助教形象与动效</small></span><ArrowRight size={17} /></Link>}
       </aside>
     </div>
   </div>;

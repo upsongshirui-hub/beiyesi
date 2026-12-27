@@ -40,7 +40,8 @@
 .wr-decided dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 12px;font-size:13px}
 .wr-decided dt{color:var(--muted)}
 .wr-decided dd{margin:0}
-.btn.danger{color:#963e29;border-color:#e7cdbf}
-.btn.danger:hover{background:#fff3ee}
+.btn.danger{background:#bf3b32;border-color:#bf3b32;color:#fff;font-weight:600}
+.btn.danger:hover{background:#a33028;border-color:#a33028;color:#fff}
+.btn.danger:active{background:#8a261f;border-color:#8a261f;color:#fff}
 @media(max-width:1200px){.wr-body{grid-template-columns:1fr}}
 @media(max-width:900px){.wr-layout{grid-template-columns:1fr}.wr-list{position:static;max-height:none}.wr-toolbar select{width:100%}.wr-head{flex-direction:column}.wr-frame iframe{height:60vh}}

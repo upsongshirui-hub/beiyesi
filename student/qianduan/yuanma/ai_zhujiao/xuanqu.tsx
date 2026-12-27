@@ -35,7 +35,7 @@ function pick(source: Document): Picked | null {
 }
 
 /**
- * 选中课件文字后浮出“问老师”。同源 iframe 里的已发布课件也支持。
+ * 选中课件文字后浮出“问智能助教”。同源 iframe 里的已发布课件也支持。
  */
 export function SelectionAsk({ onAsk }: { onAsk: (text: string) => void }) {
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -71,10 +71,10 @@ export function SelectionAsk({ onAsk }: { onAsk: (text: string) => void }) {
   }, []);
   if (!picked) return null;
   return createPortal(
-    <button type="button" className="aiz-xuanqu" style={{ left: Math.max(60, Math.min(window.innerWidth - 60, picked.x)), top: Math.max(80, picked.y - 46) }}
+    <button type="button" className="aiz-xuanqu" style={{ left: Math.max(68, Math.min(window.innerWidth - 68, picked.x)), top: Math.max(80, picked.y - 46) }}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => { onAsk(picked.text); setPicked(null); }}>
-      <MessageCircleQuestion size={15} />问老师
+      <MessageCircleQuestion size={15} />问智能助教
     </button>,
     document.body,
   );

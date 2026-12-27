@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | [textbook-confirmation](textbook-confirmation.md) | 教材导入 → 核对目录和教学对象 | 只生成确认范围；确认前不开始模型制作 |
 | [word-authoring](word-authoring.md) | DSH 制作 → 审核 → 暂停、重试或修订 | 真实任务状态、检查点、单文件下载入口收敛为完整资源包 |
+| [luo-chapters](luo-chapters.md) | 私有八章包 → 教师班级发布 → 学生书架 | 仅目标教师有效班级、原网页快照、重复不覆盖 |
 | [course-preview](course-preview.md) | 制作完成 → 预览配套网页、下载 | 完整样式和资源；Python、讲解浮窗；隔离与权限 |
 | [narration-publication](narration-publication.md) | 讲解演示 → 按需制作视频 → 预览与发布 | 可直接发布；讲解仅挂到所选小节；修订不丢失已有视频 |
 | [student-analytics](student-analytics.md) | 学生读课件 → 标记已读 → 教师查看班级学情 | 学生版本和样式、朗读协议、版本与班级隔离、分页筛选 |

@@ -236,3 +236,4 @@ RELATION_NOTES = {
     ("money", "demand"): "不同宏观框架从货币、支出和预期等渠道解释经济活动变化。",
     ("institutions", "innovation"): "产权、准入与竞争条件会改变创新收益和研发激励。",
 }
+

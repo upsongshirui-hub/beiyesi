@@ -1,7 +1,7 @@
 // 智慧讲解工作室：选课程 → 勾选小节 → 生成 → 预览 / 改稿 / 重配音 / 确认。
-import {renderNarrationPlayer,mountNarrationPlayer,narrationDuration,formatClock} from './narration-player.js?v=20261031-bayes-phase1';
-import {renderLessonPreview,mountLessonPreview} from './lesson-preview.js?v=20261218-assessment-analytics';
-import {renderWordCoursePreview,mountWordCoursePreview} from './word-course-preview.js?v=20261217-release-preview';
+import {renderNarrationPlayer,mountNarrationPlayer,narrationDuration,formatClock} from './narration-player.js?v=20261224-video-opt2';
+import {renderLessonPreview,mountLessonPreview} from './lesson-preview.js?v=20261224-video-opt2';
+import {renderWordCoursePreview,mountWordCoursePreview} from './word-course-preview.js?v=20261224-video-opt2';
 import {createDisclosureState} from './disclosure-state.js';
 import {renderWaiting,renderTaskProgress} from './request-feedback.js';
 
@@ -9,9 +9,6 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const LAYOUT_LABELS={question:'开场提问',formula:'公式拆解',points:'要点卡',compare:'对比',steps:'步骤',figure:'教材原图',table:'例题表',summary:'小结'};
 const STATUS_LABEL={ready:'已确认',review_required:'待确认',draft:'草稿',generating:'生成中',stale:'教材已修改，待复核',failed:'生成失败'};
 const STATUS_KINDS={ready:'ok',review_required:'wait',draft:'wait',generating:'busy',stale:'warn',failed:'bad'};
-
-// Same stepper markup as course-flow so the optional narration step reads as part of one workflow.
-const stepper=()=>`<div class="course-stepper">${['上传教材','确认目录','生成与编辑','智慧讲解','预览与发布'].map((name,index)=>`${index?'<span class="course-step-line"></span>':''}<div class="course-step ${index===3?'active':index<3?'done':''}"><span>${index<3?'✓':index+1}</span>${name}${index===3?'<small class="course-step-optional">可选</small>':''}</div>`).join('')}</div>`;
 
 // 哪些小节还需要做讲解（T5.1）：缺讲稿的、还没确认的、以及正文改动后过期的。
 // 抽成纯函数导出，便于直接测试这条判定规则。畸形条目（缺小节 id）直接忽略——
@@ -96,7 +93,7 @@ export function summarizeAutoRedo(ledger){
   };
 }
 
-// 同一门课里出现过几种音色（T5.5）：讲解与助教共用音色，课件内部也不该出现两种嗓音。
+// 同一门课里出现过几种音色（T5.5）：讲解与智能助教共用音色，课件内部也不该出现两种嗓音。
 // 纯函数导出，便于直接测。
 export function voiceUsage(entries){
   const voices=new Set();
@@ -107,9 +104,24 @@ export function voiceUsage(entries){
   return {voices:[...voices],mixed:voices.size>1};
 }
 
-export function createNarrationStudio({api,content,notify,openDialog,dialog,dialogBody,icon,esc}){
+// 讲解工作室里的“学生视角预览”要让教师在点“确认无误”前就看到当前小节在网页里的
+// 灯泡入口与左侧栏“讲解”标识，因此把当前正在审核的小节合并进已确认播放清单中；
+// 已发布与“预览与发布”页面仍严格只读已确认清单，不把未确认内容放进学生端。
+export function previewNarrationsForStudio(playbackNarrations,record){
+  const list=(Array.isArray(playbackNarrations)?playbackNarrations:[])
+    .filter(item=>item&&typeof item==='object'&&typeof item.section_block_id==='string'&&item.section_block_id&&Array.isArray(item.scenes)&&item.scenes.length)
+    .map(item=>({section_block_id:item.section_block_id,section_title:item.section_title||'',scenes:item.scenes}));
+  if(record&&typeof record==='object'&&typeof record.section_block_id==='string'&&record.section_block_id&&Array.isArray(record.scenes)&&record.scenes.length){
+    const current={section_block_id:record.section_block_id,section_title:record.section_title||'',scenes:record.scenes};
+    const index=list.findIndex(item=>item.section_block_id===current.section_block_id);
+    if(index>=0)list[index]=current;else list.push(current);
+  }
+  return list;
+}
+
+export function createNarrationStudio({api,content,notify,openDialog,dialog,dialogBody,icon,esc,loadPublication}){
   const disclosures=createDisclosureState(content);
-  const state={sources:[],sourceId:'',sections:[],selected:new Set(),style:'concept',minutes:3,voice:'',
+  const state={sources:[],sourceId:'',publication:null,sections:[],selected:new Set(),style:'concept',minutes:3,voice:'',
                speechRate:1,ttsReady:true,voiceOptions:[],jobId:'',poll:null,narrationId:'',record:null,
                view:'list',busy:'',error:'',estimate:null,estimating:false,playing:null,confirmReport:null,
                autoRedo:null,sharedVoice:null,jobProgress:null,videoJobs:{},videoBusy:'',videoError:'',insertedVideos:new Set()};
@@ -120,24 +132,19 @@ export function createNarrationStudio({api,content,notify,openDialog,dialog,dial
   async function mount(preferred){
     disclosures.leave();
     active=true;const epoch=++mountEpoch;
-    content.innerHTML='<div class="loading-state"><span class="loading-dot"></span>正在打开智慧讲解工作室…</div>';
+    content.innerHTML='<div class="loading-state"><span class="loading-dot"></span>正在打开智慧讲解agent…</div>';
     const listing=await api('/source-documents');
     if(!active||epoch!==mountEpoch)return;
     // Word 成果经过审核即可接入现有小节讲解；准备索引不会再次生成教案。
     const narratable=['qmd_ready','resources_ready','resources_review_draft'];
-    state.sources=(listing.items||[]).filter(item=>narratable.includes(item.status)||item.latest_word_authoring_job?.status==='succeeded');
+    const isNarratable=item=>Boolean(item&&(narratable.includes(item.status)||item.latest_word_authoring_job?.status==='succeeded'));
+    state.sources=(listing.items||[]).filter(isNarratable);
     if(!state.sources.length){
-      state.sourceId='';
-      content.innerHTML=`<div class="empty-state"><h3>还没有可制作讲解的课程</h3><p>教材生成后会自动保存；如果这里仍为空，请回到课程编辑确认生成已完成，再回来制作智慧讲解。</p><a class="btn primary" href="#editor">${icon('book')}前往课程编辑</a></div>`;
+      state.sourceId='';state.publication=null;
+      content.innerHTML=`<div class="empty-state tg-studio-empty"><span class="empty-icon">${icon('mic')}</span><h3>还没有可制作讲解的课程</h3><p>先在「制作教学网页」中完成一份教学网页（或从「教学网页库」打开已有课程），即可在这里选择它制作小节讲解与教学视频；也可以切换到上方「自主教学视频」按主题直接创作。</p><div class="row tg-studio-empty-actions"><a class="btn primary" href="#upload">${icon('upload')}前往制作教学网页</a><a class="btn" href="#lessons">${icon('webpage')}查看教学网页库</a></div></div>`;
       return;
     }
-    // 从课程编辑跳过来时带上正在编辑的教材；它若不在列表里（例如已被其它筛选排除），
-    // 也要把它补进来，否则会静默落到别的课程上，教师会以为讲解做在了当前教案里。
     const wanted=preferred||state.sourceId;
-    if(wanted&&!state.sources.some(item=>item.source_document_id===wanted)){
-      const picked=(listing.items||[]).find(item=>item.source_document_id===wanted);
-      if(picked)state.sources=[picked,...state.sources];
-    }
     const nextSource=state.sources.some(item=>item.source_document_id===wanted)?wanted:state.sources[0].source_document_id;
     if(nextSource!==state.sourceId){state.view='list';state.record=null;state.selected.clear();}
     state.sourceId=nextSource;
@@ -148,18 +155,22 @@ export function createNarrationStudio({api,content,notify,openDialog,dialog,dial
     const sourceId=state.sourceId,epoch=++sectionEpoch;
     clearTimeout(videoTimer);videoTimer=null;
     state.videoBusy='';
+    state.publication=null;
     const source=state.sources.find(item=>item.source_document_id===sourceId);
     const wordJob=source?.latest_word_authoring_job;
     if(wordJob?.status==='succeeded'){
       await api(`/word-authoring/jobs/${encodeURIComponent(wordJob.job_id)}/prepare-course`,{method:'POST',body:{}});
       if(!active||epoch!==sectionEpoch||sourceId!==state.sourceId)return;
     }
-    const [data,ledger,videos]=await Promise.all([
+    const pubPromise=typeof loadPublication==='function'?loadPublication(sourceId).catch(()=>null):Promise.resolve(null);
+    const [data,ledger,videos,publication]=await Promise.all([
       api(`/source-documents/${encodeURIComponent(sourceId)}/narration-sections`),
       api('/narration-auto-redo').catch(()=>state.autoRedo),
       api(`/source-documents/${encodeURIComponent(sourceId)}/teaching-video-jobs`).catch(()=>({items:[]})),
+      pubPromise,
     ]);
     if(!active||epoch!==sectionEpoch||sourceId!==state.sourceId)return;
+    state.publication=publication||null;
     state.autoRedo=ledger;
     state.sharedVoice=data.shared_voice||null;
     state.sections=data.items||[];
@@ -176,8 +187,11 @@ export function createNarrationStudio({api,content,notify,openDialog,dialog,dial
     scheduleVideoPoll();
   }
 
+  function sourceLabel(item){
+    return item?.chapter_title||item?.chapters?.[0]?.title||item?.filename||'未命名教学网页';
+  }
   function sourceSelector(){
-    return `<select id="narration-source" aria-label="选择课程">${state.sources.map(item=>`<option value="${esc(item.source_document_id)}"${item.source_document_id===state.sourceId?' selected':''}>${esc(item.chapter_title||item.filename||'未命名教材')}</option>`).join('')}</select>`;
+    return `<select id="narration-source" aria-label="选择教学网页">${state.sources.map(item=>`<option value="${esc(item.source_document_id)}"${item.source_document_id===state.sourceId?' selected':''}>${esc(sourceLabel(item))}</option>`).join('')}</select>`;
   }
 
   function sectionRow(entry){
@@ -275,8 +289,8 @@ export function createNarrationStudio({api,content,notify,openDialog,dialog,dial
     const usage=voiceUsage(state.sections);
     const parts=[];
     if(shared&&shared.voice){
-      parts.push(`讲解与助教共用音色：<strong>${esc(String(shared.voice))}</strong>${
-        shared.shared_with_tutor?'':`（助教当前是 ${esc(String(shared.tutor_voice||'未配置'))}）`}。`);
+      parts.push(`讲解与智能助教共用音色：<strong>${esc(String(shared.voice))}</strong>${
+        shared.shared_with_tutor?'':`（智能助教当前是 ${esc(String(shared.tutor_voice||'未配置'))}）`}。`);
     }
     if(usage.mixed){
       parts.push(`本课程已出现 ${usage.voices.length} 种音色（${usage.voices.map(item=>esc(item)).join('、')}），同一课件的讲解听起来会不一致。`);
@@ -388,21 +402,46 @@ export function createNarrationStudio({api,content,notify,openDialog,dialog,dial
     const playable=state.sections.filter(entry=>entry.narration&&(entry.narration.dubbed||0)>0).length;
     const chosen=[...state.selected];
     const source=state.sources.find(item=>item.source_document_id===state.sourceId);
-    const header=`<div class="page-head"><div><h2>课件小节讲解</h2><p>${esc(source?.filename||'')}</p></div><div class="row"><a class="btn" href="#editor">返回课程编辑</a><a class="btn primary" href="#review">下一步：预览与发布</a></div></div>`;
-    return `${header}${stepper()}<div class="workflow-note"><strong>这里负责制作讲解</strong><span>勾选需要讲解的小节并生成，试听确认后会随课件发布。不需要讲解可以直接点“下一步：预览与发布”。</span></div>
-    <section class="panel nar-panel">
-      <div class="nar-toolbar">${sourceSelector()}<button type="button" class="btn small" data-nar-refresh>${icon('refresh')}刷新</button>
-        <button type="button" class="btn small" data-nar-select-pending${todo?'':' disabled'}>全选待制作（${todo}）</button>
-        <button type="button" class="btn small" data-nar-select-none${chosen.length?'':' disabled'}>清空选择</button>
-        <button type="button" class="btn small" data-nar-play-all${playable?'':' disabled'}>连续试听（${playable}）</button>
-        <button type="button" class="btn small" data-nar-confirm-all${confirmPlan.confirmable.length?'':' disabled'}>确认全部可确认（${confirmPlan.confirmable.length}）</button>
-        <span class="nar-summary">${state.sections.length} 个小节 · 已确认 ${ready} 个${pending?` · 待确认 ${pending} 个`:''}${notStarted?` · 未制作 ${notStarted} 个`:''}</span></div>
+    const pub=state.publication;
+    const pubTag=pub?.status==='published'
+      ?`<span class="tg-studio-pub-pill is-published">已发布${pub.version?` · ${esc(String(pub.version).slice(0,12))}`:''}</span>`
+      :pub?.status==='withdrawn'
+        ?'<span class="tg-studio-pub-pill is-withdrawn">已撤回</span>'
+        :(typeof loadPublication==='function'?'<span class="tg-studio-pub-pill is-draft">未发布草稿</span>':'');
+    const sourceMeta=source?.filename&&source.filename!==sourceLabel(source)?`来源文件：${source.filename}`:'';
+    const publishLabel=pub?.status==='published'?'下一步：预览与发布（更新版本）':'下一步：预览与发布';
+    return `<section class="panel nar-panel tg-studio-course-bar" aria-label="选择目标教学网页">
+      <div class="tg-studio-course-main">
+        <span class="tg-studio-course-icon" aria-hidden="true">${icon('webpage')}</span>
+        <div class="tg-studio-course-picker">
+          <div class="tg-studio-course-label"><span>目标教学网页</span>${pubTag}<span class="tg-studio-course-count">共 ${state.sources.length} 份可选</span></div>
+          <div class="tg-studio-course-controls">${sourceSelector()}<button type="button" class="btn small" data-nar-refresh>${icon('refresh')}刷新</button><a class="btn small" href="#review">${publishLabel}</a></div>
+          ${sourceMeta?`<p class="tg-studio-course-meta">${esc(sourceMeta)}</p>`:''}
+        </div>
+      </div>
+      <div class="tg-studio-stats" aria-label="小节讲解概览">
+        <span class="tg-studio-stat"><b>${state.sections.length}</b><small>全部小节</small></span>
+        <span class="tg-studio-stat is-ok"><b>${ready}</b><small>已确认</small></span>
+        <span class="tg-studio-stat is-wait"><b>${pending}</b><small>待确认</small></span>
+        <span class="tg-studio-stat"><b>${notStarted}</b><small>未制作</small></span>
+      </div>
+    </section>
+    <section class="panel nar-panel tg-studio-card">
+      <div class="nar-toolbar">
+        <div class="tg-studio-toolbar-title"><h2>小节讲解与教学视频</h2><span class="nar-summary">${state.sections.length} 个小节 · 已确认 ${ready} 个${pending?` · 待确认 ${pending} 个`:''}${notStarted?` · 未制作 ${notStarted} 个`:''}</span></div>
+        <div class="tg-studio-toolbar-actions">
+          <button type="button" class="btn small" data-nar-select-pending${todo?'':' disabled'}>全选待制作（${todo}）</button>
+          <button type="button" class="btn small" data-nar-select-none${chosen.length?'':' disabled'}>清空选择</button>
+          <button type="button" class="btn small" data-nar-play-all${playable?'':' disabled'}>连续试听（${playable}）</button>
+          <button type="button" class="btn small" data-nar-confirm-all${confirmPlan.confirmable.length?'':' disabled'}>确认全部可确认（${confirmPlan.confirmable.length}）</button>
+        </div>
+      </div>
       ${state.playing?`<p class="nar-busy" role="status">${icon('clock')}连续试听：第 ${state.playing.index}/${state.playing.total} 句${state.playing.title?` · ${esc(state.playing.title)}`:''} <button type="button" class="btn small" data-nar-stop-play>停止试听</button></p>`:''}
       ${state.playing?'':state.confirmReport?`<div class="nar-confirm-report"><p>已确认 ${state.confirmReport.confirmed_count} 个讲解${state.confirmReport.blocked.length?`；${state.confirmReport.blocked.length} 个未能确认`:''}。</p>${state.confirmReport.blocked.length?`<ul>${state.confirmReport.blocked.map(item=>`<li>${esc(String(item.title||''))}：${esc(String(item.message||item.reason||''))}</li>`).join('')}</ul>`:''}</div>`:''}
       ${state.ttsReady?'':`<p class="nar-warning">尚未配置语音服务（服务器 DASHSCOPE_API_KEY），可以先生成讲稿，配音稍后补做。</p>`}
-      <ol class="nar-section-list">${state.sections.map(sectionRow).join('')||'<li class="nar-empty">当前课程还没有可制作讲解的小节，请返回课程编辑检查课程成果。</li>'}</ol>
+      <ol class="nar-section-list">${state.sections.map(sectionRow).join('')||'<li class="nar-empty">当前教学网页还没有可制作讲解的小节，请返回课程编辑检查课程成果。</li>'}</ol>
     </section>
-    <section class="panel nar-panel">
+    <section class="panel nar-panel tg-studio-card">
       <div class="panel-heading"><h2>生成设置</h2><span class="tag">已选 ${chosen.length} 个小节</span></div>
       <div class="panel-body">
       <div class="nar-settings">
@@ -411,7 +450,7 @@ export function createNarrationStudio({api,content,notify,openDialog,dialog,dial
         <label>音色<select data-nar-voice${state.voiceOptions.length?'':' disabled'}>${state.voiceOptions.length?state.voiceOptions.map(item=>`<option value="${esc(item.id)}"${state.voice===item.id?' selected':''}>${esc(item.label)}</option>`).join(''):'<option>语音服务未配置</option>'}</select></label>
         <label class="nar-rate-control"><span>语速 <output data-nar-rate-out>${state.speechRate.toFixed(2)}×</output></span><input type="range" data-nar-rate min="0.7" max="1.3" step="0.05" value="${state.speechRate}"></label>
       </div>
-      <p class="nar-hint">${chosen.length?`已选 ${chosen.length} 个小节。`:'请先在上方勾选要讲解的小节。'}生成按小节推进：先写讲稿，再逐句配音，完成后进入预览审核，确认无误再发布。</p>
+      <p class="nar-hint">${chosen.length?`已选 ${chosen.length} 个小节。`:'请先在上方勾选要讲解的小节。'}生成按小节推进：先写讲稿，再逐句配音，完成后进入预览审核，确认无误后可制作教学视频并发布。</p>
       ${voiceNote()}
       <div class="nar-actions"><button type="button" class="btn primary" data-nar-generate${chosen.length?'':' disabled'}>${icon('mic')}生成智慧讲解</button>
         <label class="nar-check"><input type="checkbox" data-nar-regenerate><span>重新生成已有讲解</span></label></div>
@@ -430,11 +469,11 @@ export function createNarrationStudio({api,content,notify,openDialog,dialog,dial
     const view=state.sectionView||{};
     const undubbed=scenes.reduce((sum,scene)=>sum+(scene.sentences||[]).filter(sentence=>!sentence.audio_hash).length,0);
     const ready=record.status==='ready';
-    return `${stepper()}<div class="nar-studio-head"><button type="button" class="btn small" data-nar-back>${icon('arrow')}返回小节列表</button>
+    return `<div class="nar-studio-head tg-studio-bar"><button type="button" class="btn small" data-nar-back>${icon('arrow')}返回小节列表</button>
       <div><strong>${esc(record.section_title)}</strong><span class="muted">${scenes.length} 个场景 · ${formatClock(narrationDuration(scenes))} · ${esc(STATUS_LABEL[record.status]||'')}</span></div>
       <div class="nar-head-actions"><button type="button" class="btn small" data-nar-lesson-preview>学生视角预览</button>${undubbed?`<button type="button" class="btn small" data-nar-dub>${icon('mic')}配音（${undubbed} 句待补）</button>`:''}
         ${ready?`<button type="button" class="btn small" data-nar-video="${esc(record.section_block_id)}"${state.videoBusy?' disabled':''}>制作教学视频</button><a class="btn small primary" href="#review">下一步：预览与发布</a>`:`<button type="button" class="btn small primary" data-nar-confirm${undubbed?' disabled':''}>确认无误</button>`}</div></div>
-    <div class="workflow-note nar-review-note"><strong>${ready?'讲解已确认':'请审核后确认'}</strong><span>${ready?'这段讲解会随下次发布给学生。之后再修改会回到“待确认”。':'先在下方播放完整讲解，检查字幕、读音、画面和思考题；有问题在右侧逐句修改，或让 AI 重写场景。点“学生视角预览”可以看到它在课件里的样子。确认无误后点“确认无误”。'}</span></div>
+    <div class="workflow-note nar-review-note"><strong>${ready?'讲解已确认':'请审核后确认'}</strong><span>${ready?'这段讲解会随下次发布或更新版本同步给学生。之后再修改会回到“待确认”。':'先在下方播放完整讲解，检查字幕、读音、画面和思考题；有问题在右侧逐句修改，或让 AI 重写场景。点“学生视角预览”可以看到它在教学网页里的样子。确认无误后点“确认无误”。'}</span></div>
     ${view.stale?`<p class="nar-warning">教材内容已修改，请复核讲稿后再确认。</p>`:''}
     ${state.busy?`<p class="nar-busy" role="status">${renderWaiting(state.busy,esc)}</p>`:''}
     ${state.error?`<p class="nar-error" role="alert">${esc(state.error)}</p>`:''}
@@ -496,12 +535,11 @@ export function createNarrationStudio({api,content,notify,openDialog,dialog,dial
     try{
       const sourceId=encodeURIComponent(record.source_document_id);
       const source=await api(`/source-documents/${sourceId}`);
-      // 用发布前的播放清单接口（T5.6）：与发布会发出去的内容同源，且一次请求拿到全部，
-      // 不必再逐个 /narrations/{id} 拉。
+      // 用发布前的播放清单接口（T5.6）取已确认小节，并合并当前正在审核的小节（含待确认），
+      // 这样教师在点击“确认无误”前就能在学生视角里看到灯泡入口与左侧栏“讲解”标识。
       const playback=await api(`/source-documents/${sourceId}/narration-playback`);
-      const narrations=(playback.narrations||[]).map(item=>({section_block_id:item.section_block_id,
-        section_title:item.section_title,scenes:item.scenes}));
-      if(record.status!=='ready')notify('本节讲解尚未确认，学生视角预览里不会播放它。');
+      const narrations=previewNarrationsForStudio(playback.narrations,record);
+      if(record.status!=='ready')notify('当前正在预览待确认的本节讲解；点“确认无误”并发布后，学生端才会看到。');
       const qmd=source.qmd||{};
       const preview={chapterTitle:qmd.chapter_title||'',courseTitle:qmd.course_title||'',blocks:qmd.blocks||[],
         prerequisiteBlocks:source.prerequisite_blocks||[],resources:source.resources||[],learningObjectives:qmd.learning_objectives||[],
@@ -512,9 +550,21 @@ export function createNarrationStudio({api,content,notify,openDialog,dialog,dial
         if(!output.wordSite?.url)throw new Error('完整网页预览暂时不可用，请稍后重试。');
         preview.wordSite=output.wordSite;
         if(Array.isArray(output.blocks))preview.blocks=output.blocks;
+        preview.onOpenExperimentLab=()=>{
+          const match=/第\s*([1-8一二三四五六七八])\s*章/.exec(String(preview.chapterTitle||preview.courseTitle||''));
+          const zhMap={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8};
+          const chNo=match?(zhMap[match[1]]||Number(match[1])||0):0;
+          const query=new URLSearchParams({scene:'teacher-preview',portal:'teacher',return:'/teacher/#studio'});
+          if(chNo)query.set('chapter_no',String(chNo));
+          const url=`/lab/?${query.toString()}`;
+          const opened=window.open(url,'_blank');
+          if(opened){try{opened.opener=null;}catch(_){}}
+          else window.location.assign(url);
+        };
       }
       state.busy='';render();
-      openDialog('学生视角 · 含智慧讲解',preview.wordSite?renderWordCoursePreview(preview):renderLessonPreview(preview));
+      const dialogTitle=record.status==='ready'?'学生视角 · 含智慧讲解':'学生视角 · 含智慧讲解（当前小节待确认）';
+      openDialog(dialogTitle,preview.wordSite?renderWordCoursePreview(preview):renderLessonPreview(preview));
       dialog.classList.add('course-preview-dialog');
       const cleanup=preview.wordSite?mountWordCoursePreview(dialogBody,preview):mountLessonPreview(dialogBody,preview.resources);
       if(preview.wordSite)cleanup.jump?.(record.section_block_id);

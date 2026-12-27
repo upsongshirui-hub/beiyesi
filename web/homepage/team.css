@@ -1,4 +1,4 @@
-/* 团队介绍: editorial portrait of Yangzhou University Business School & the Bayes teaching team.
+/* 团队介绍: editorial portrait of Yangzhou University Business School & the Smart Business teaching team.
    Uses the homepage celadon/rice-paper palette and staggered entrance fade-up transitions. */
 .team-page{--ink:#173b30;--forest:#1d493b;--accent:#37715d;--sage:#5a7564;--paper:#f7f5ed;--line:#cfdacb;--gold:#a3814d;--serif:Georgia,"Songti SC","STSong","SimSun",serif;--mono:"SFMono-Regular",Consolas,monospace;--ease:cubic-bezier(.22,.7,.2,1);position:relative;color:var(--ink);background:linear-gradient(175deg,#dceadf 0,#f1f6ec 24%,#f8f8f2 58%,#ffffff 100%);overflow-x:clip}
 .team-page svg{width:auto;height:auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}

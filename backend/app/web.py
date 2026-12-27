@@ -70,7 +70,7 @@ def attach_web(app):
         before = before.replace('href="/home" aria-current="page"', 'href="/home"').replace(
             f'<a href="/{slug}">', f'<a href="/{slug}" aria-current="page">')
         title = {'classrooms': '课程选择', 'assignments': '作业展示', 'team': '团队介绍'}[slug]
-        before = before.replace('<title>贝叶斯 · 项目主页</title>', f'<title>贝叶斯 · {title}</title>')
+        before = before.replace('<title>智商博学 · 项目主页</title>', f'<title>智商博学 · {title}</title>')
         return HTMLResponse(before + fragment + after)
 
     @app.get('/login', include_in_schema=False)
@@ -85,6 +85,11 @@ def attach_web(app):
     @app.get('/teacher/', include_in_schema=False)
     def teacher():
         return portal_page('teacher.html')
+
+    @app.get('/lab', include_in_schema=False)
+    @app.get('/lab/', include_in_schema=False)
+    def experiment_lab():
+        return FileResponse(web_root / 'jupyter-lab.html')
 
     @app.get('/student/{asset_path:path}', include_in_schema=False)
     def student(asset_path: str):

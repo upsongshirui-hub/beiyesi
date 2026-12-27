@@ -91,7 +91,9 @@ html:has(.course-library){scrollbar-gutter:stable}
 .sheet-note{font-size:16px;line-height:1.75;color:#4b5e4f;max-width:30em;padding-top:4px}
 .role-label{margin-top:14px;font-size:12px;color:#516550;letter-spacing:.06em}
 .role-links>span{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px}
+.role-links>span.is-single{grid-template-columns:minmax(220px,280px)}
 .subject-role{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border:1px solid #809379;border-radius:4px;font-size:15px;font-weight:600;color:#24493a;background:#fbf9f0}
+.subject-role[hidden]{display:none!important}
 .subject-role.primary,.subject-role:hover{background:#264e3d;color:#fffdeb;border-color:#264e3d}
 .subject-role:focus-visible{outline:2px solid #a3814d;outline-offset:3px}
 .specimen{display:grid;justify-items:center;align-content:center;gap:18px;height:100%;min-height:0}
@@ -119,7 +121,7 @@ html:has(.course-library){scrollbar-gutter:stable}
 .sheet-en{font-size:18px;margin-top:-4px}
 .sheet-note{font-size:14.5px}
 .role-label{margin-top:6px}
-.role-links>span{grid-template-columns:1fr}
+.role-links>span,.role-links>span.is-single{grid-template-columns:1fr}
 }
 
 @media(max-width:650px){.course-library{padding:137px 0 38px;justify-content:flex-start}

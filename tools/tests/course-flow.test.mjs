@@ -146,7 +146,7 @@ test('Word review optimization revises the linked completed job with findings, n
 
 test('Word teacher feedback uses the same existing-artifact revision endpoint and preserves the custom request',async t=>{
   const h=wordReviewHarness(t);await h.flow.open('source','review');await h.click('discuss-course');
-  assert.match(h.dialogs.at(-1).title,/DSH/);assert.match(h.dialogBodyHtml,/当前生成的 Word 教案/);
+  assert.match(h.dialogs.at(-1).title,/教学智能体/);assert.doesNotMatch(h.dialogs.at(-1).title,/DSH/i);assert.match(h.dialogBodyHtml,/当前生成的 Word 教案/);assert.doesNotMatch(h.dialogBodyHtml,/DSH/i);
   assert(!h.requests.some(row=>row.method==='POST'&&row.path==='/word-authoring/jobs'));
   h.setImprovementRequest('只修正目录链接，保留实验算法');await h.submitResource();
   const create=h.requests.find(row=>row.method==='POST'&&row.path==='/word-authoring/jobs');
@@ -186,13 +186,24 @@ test('Word revision instructions fit the server limit and retain the complete te
 test('an approved Word result prepares the same course before entering narration without regeneration',async t=>{
   const h=harness(t,{source:wordSource,apiOverride:path=>path==='/source-documents/source/word-authoring'?{job:completedWordJob}:path==='/word-authoring/jobs/wa_completed/prepare-course'?wordCourse:undefined});
   h.flow.mount('editor');await h.flow.restore();
-  assert.match(h.content.innerHTML,/下一步：讲解演示/);
+  assert.match(h.content.innerHTML,/直接预览与发布/);
+  assert.match(h.content.innerHTML,/进入智慧讲解agent/);
   await h.click('go-narration');
   assert.equal(h.hash,'studio');
   const prepared=h.requests.filter(request=>request.path.endsWith('/prepare-course'));
   assert.equal(prepared.length,1);assert.equal(prepared[0].method,'POST');
   assert(!h.requests.some(request=>request.path==='/generation-jobs'||request.path==='/word-authoring/jobs'));
   assert.equal(h.flow.currentSource(),'source');
+});
+
+test('an approved Word result can go directly from authoring completion to preview and publication',async t=>{
+  const h=harness(t,{source:wordSource,apiOverride:path=>path==='/source-documents/source/word-authoring'?{job:completedWordJob}:path==='/word-authoring/jobs/wa_completed/prepare-course'?wordCourse:path==='/source-documents/source/narration-sections'?{items:[]}:path==='/source-documents/source/publication/versions'?{items:[]}:undefined});
+  h.flow.mount('editor');await h.flow.restore();
+  await h.click('go-review');
+  assert.equal(h.hash,'review');
+  assert.match(h.content.innerHTML,/发布到学生端/);
+  assert.match(h.content.innerHTML,/前往智慧讲解agent/);
+  assert.equal(h.requests.filter(request=>request.path.endsWith('/prepare-course')).length,1);
 });
 
 test('an approved Word course can go from narration to publication without making a video',async t=>{
@@ -225,7 +236,7 @@ test('a failed Word course preparation preserves the result and does not navigat
     if(path==='/word-authoring/jobs/wa_completed/prepare-course')throw Object.assign(new Error('当前课程成果已更新，请刷新'),{status:409});
   }});
   h.flow.mount('editor');await h.flow.restore();await h.click('go-narration');
-  assert.equal(h.hash,'editor');assert.match(h.content.innerHTML,/下一步：讲解演示/);
+  assert.equal(h.hash,'editor');assert.match(h.content.innerHTML,/进入智慧讲解agent/);
   assert(h.notices.some(notice=>notice.error&&notice.message.includes('成果已更新')));
 });
 
@@ -759,9 +770,9 @@ test('review page uses the real saved draft and source prerequisites with the co
 test('editor states its next step clearly and advancing does not save again',async t=>{
   const h=harness(t,{source:baseSource,job:{status:'failed',operation:'qmd_to_resources'}});
   h.flow.mount('editor');await h.flow.restore();
-  // 冻结的 5 步流程：③编辑之后是④智慧讲解；⑤预览与发布在④之后，也可以跳过。
-  assert(h.content.innerHTML.includes('下一步：智慧讲解'));
-  assert(h.content.innerHTML.includes('跳过讲解直接预览与发布'));
+  // 编辑完成后可直接发布，也可进入独立的智慧讲解agent再发布。
+  assert(h.content.innerHTML.includes('直接预览与发布'));
+  assert(h.content.innerHTML.includes('进入智慧讲解agent'));
   const saves=h.requests.filter(request=>request.path==='/resource-revisions/source').length;
   await h.click('go-narration');
   assert.equal(h.hash,'studio');

@@ -57,7 +57,7 @@ export function renderWordReviewAcceptance(evidence,{esc}){
     const check=byId.get(id)||{},detail=check.summary||check.message||'',proof=evidenceText(check.evidence);
     return `<li><strong>${esc(WORD_CHECK_LABELS[id])}</strong>：${esc(CHECK_STATUS_LABELS[check.status]||'尚未记录')}${detail?`<p>${esc(detail)}</p>`:''}${proof?`<p class="muted">核验依据：${esc(proof)}</p>`:''}${check.evidence_path?`<p class="muted">记录文件：<code>${esc(check.evidence_path)}</code></p>`:''}</li>`;
   }).join('');
-  return `<details class="panel interaction-acceptance word-review-acceptance"><summary>Word 制作与验收 <span class="tag">${passed} / ${expected.length} 项检查通过</span></summary><div class="panel-body"><p class="muted">${changed?'教师已修改，以下为生成时的历史审核记录；请对修改后的成果重新复核。':'以下记录对应 DSH 本次生成的 Word 教案、完整网页与 Python 实验；后续修改需要重新复核。'}</p><p><strong>质量审核</strong> ${esc(verdict)}</p>${review.summary||review.message?`<p>${esc(review.summary||review.message)}</p>`:''}<ul class="word-review-checks">${rows}</ul><p class="muted">制作记录：<code>${esc(evidence.word_authoring_job_id)}</code></p></div></details>`;
+  return `<details class="panel interaction-acceptance word-review-acceptance"><summary>Word 制作与验收 <span class="tag">${passed} / ${expected.length} 项检查通过</span></summary><div class="panel-body"><p class="muted">${changed?'教师已修改，以下为生成时的历史审核记录；请对修改后的成果重新复核。':'以下记录对应教学智能体本次生成的 Word 教案、完整网页与 Python 实验；后续修改需要重新复核。'}</p><p><strong>质量审核</strong> ${esc(verdict)}</p>${review.summary||review.message?`<p>${esc(review.summary||review.message)}</p>`:''}<ul class="word-review-checks">${rows}</ul><p class="muted">制作记录：<code>${esc(evidence.word_authoring_job_id)}</code></p></div></details>`;
 }
 
 export function renderReviewFeedback(evidence,{blocks=[],resources=[],esc}){

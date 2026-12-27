@@ -1,5 +1,5 @@
 /**
- * 贝叶斯官网首页 · 功能插图纵深隧道 + 插图点开展开动效
+ * 智商博学官网首页 · 功能插图纵深隧道 + 插图点开展开动效
  *
  * 隧道：照片沿四周“墙面”带角度摆放，自动由远及近循环穿过镜头；
  *       鼠标停在照片上整体减速，方便点击；滚轮 / 触摸可临时加速或倒退。
@@ -372,10 +372,12 @@ import { FEATURE_CARDS, TUNNEL_MOTION } from './data/feature-cards.js?v=open-mot
 
   function hasBlockingModal() {
     if (document.querySelector('dialog[open]')) return true;
-    const langMenu = document.querySelector('#language-menu');
-    try {
-      if (langMenu && langMenu.matches(':popover-open')) return true;
-    } catch (_) { /* 旧浏览器不支持 :popover-open */ }
+    for (const sel of ['#language-menu', '#nav-account-menu']) {
+      const pop = document.querySelector(sel);
+      try {
+        if (pop && pop.matches(':popover-open')) return true;
+      } catch (_) { /* 旧浏览器不支持 :popover-open */ }
+    }
     return false;
   }
 

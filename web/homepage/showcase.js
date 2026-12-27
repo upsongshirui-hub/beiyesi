@@ -25,7 +25,7 @@
     if (!item) return;
     video.pause();
     currentId = id;
-    document.querySelector('#demo-kicker').textContent = `BAYES / ${t(item.role)}`;
+    document.querySelector('#demo-kicker').textContent = `SMART BUSINESS / ${t(item.role)}`;
     document.querySelector('#demo-title').textContent = t(item.title);
     document.querySelector('#demo-description').textContent = t(item.description);
     const points = document.querySelector('#demo-points');

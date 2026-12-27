@@ -6,9 +6,9 @@
   'use strict';
   const XZ = window.__XZ_BASE__ ?? '/xiaozhen';
   const $ = (s) => document.querySelector(s);
+  const setText = (el, value) => { if (el.textContent !== value) el.textContent = value; };
   const escapeText = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const API = (p, body) => fetch((p.startsWith('/') && !p.startsWith(XZ + '/') ? XZ + p : p), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}).then(r => r.json());
-  const SEASON_CN = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' };
   const HW = 32, HH = 16;
   // 顺序对应人物图集的八行，顺时针从正右开始。
   const FACINGS = ['right', 'downRight', 'down', 'downLeft', 'left', 'upLeft', 'up', 'upRight'];
@@ -18,7 +18,7 @@
   const S = {
     receipts: {},
     world: null, season: 'summer', player: null, pid: null, mode: 'guide', lookIdx: 0, state: null,
-    npcSprites: {}, otherSprites: {}, forageSprites: {}, follow: null, chatNpc: null, fishing: null,
+    npcSprites: {}, forageSprites: {}, follow: null, chatNpc: null, fishing: null,
     keys: null, routeVersion: 0, roamPath: [], moveSync: Promise.resolve(), hour: 12,
   };
 
@@ -294,7 +294,7 @@
       const mapTarget = el => el instanceof Element && el.closest('#game, .xz-roof');
       window.addEventListener('pointerdown', e => {
         if (!mapTarget(e.target) || !e.isPrimary || e.button !== 0 || !S.me || busy() || S.fishing) return;
-        $('#bagPanel').hidden = true;
+        if (!$('#bagPanel').hidden) closeAll();
         stop();
         drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp };
         this.dragMoved = false;
@@ -441,7 +441,7 @@
       const cam = this.cameras.main;
       this.coastCamera(delta);
       const renderAt = performance.now() - SNAPSHOT_DELAY;
-      for (const s of [...Object.values(S.npcSprites), ...Object.values(S.otherSprites)]) {
+      for (const s of Object.values(S.npcSprites)) {
         if (!s.visible) continue;
         renderNetworkActor(s, renderAt);
         if (s.lastDrawX === s.x && s.lastDrawY === s.y && !s.bubbleBox) continue;
@@ -537,7 +537,7 @@
       const active = !S.fishing && !busy();
       const h = active ? Number(keys.D.isDown || keys.RIGHT.isDown) - Number(keys.A.isDown || keys.LEFT.isDown) : 0;
       const v = active ? Number(keys.S.isDown || keys.DOWN.isDown) - Number(keys.W.isDown || keys.UP.isDown) : 0;
-      if (h || v) $('#bagPanel').hidden = true;
+      if ((h || v) && !$('#bagPanel').hidden) closeAll();
       if ((h || v) && (this.lastH !== h || this.lastV !== v)) setMode('roam');
       this.lastH = h; this.lastV = v;
       const wasRouting = S.roamPath.length > 0;
@@ -604,7 +604,7 @@
           S.moveSync = S.moveSync.then(() => API('/api/move', { pid: S.pid, i, j, dir })).catch(() => toast('位置同步中断，请重新进入小镇'));
           updateRegion(i,j);
           if (!S.arrive && !S.roamPath.length) checkDoor(i,j);
-          updateHint();
+          updateRoamActions();
           if (busy()) { me.speed = 0; me.keyboardMotion = null; break; }
         }
         budget -= routing ? travel / scale : step;
@@ -644,7 +644,7 @@
 
   function busy() {
     return !$('#welcome').hidden || !$('#exp').hidden || !$('#run').hidden || !$('#chat').hidden ||
-      !$('#hutPanel').hidden ||
+      !$('#hutPanel').hidden || !$('#fishShop').hidden ||
       document.activeElement?.matches('input, textarea');
   }
 
@@ -716,11 +716,14 @@
     const c = st.clock;
     S.hour = c.hour;
     const period = c.phase;
-    const setText = (el, value) => { if (el.textContent !== value) el.textContent = value; };
     setText($('#clockPeriod'), `周${c.weekday_cn} · ${period}`);
     setText($('#clockSeason'), c.season_cn + '季');
     setText($('#clockWeather'), c.weather);
-    setText($('#phaseIcon'), periodIcon[period]);
+    const phase = $('#phaseIcon');
+    if (phase.dataset.period !== period) {
+      phase.dataset.period = period;
+      setText(phase, periodIcon[period] || '☀');
+    }
     if (c.season !== S.season && !S.loadingSeason && performance.now() >= (scene.seasonRetryAt || 0)) {
       S.loadingSeason = true;
       scene.loadSeason(c.season);
@@ -752,16 +755,7 @@
       if (s.emo.text !== emoji) s.emo.setText(emoji);
       s.data_ = n;
     }
-    // 其他玩家
-    const seen = new Set();
-    for (const p of st.players) {
-      if (p.id === S.player?.public_id) continue;
-      seen.add(p.id);
-      let s = S.otherSprites[p.id];
-      if (!s) { const idx = S.looksIndex(p.look); s = S.otherSprites[p.id] = makeChar(scene, 'c_player_' + idx, p.name, p.i, p.j, false); }
-      networkMotion(s, p.i, p.j, sampleTime);
-    }
-    for (const [id, s] of Object.entries(S.otherSprites)) if (!seen.has(id)) { s.label.destroy(); s.destroy(); delete S.otherSprites[id]; }
+    // 单人地图：自己的角色由 join 创建；心跳只同步环境和居民。
     // 采集物
     const fseen = new Set();
     for (const f of st.forage) {
@@ -775,7 +769,7 @@
       }
     }
     for (const [id, s] of Object.entries(S.forageSprites)) if (!fseen.has(id)) { s.glow.destroy(); s.destroy(); delete S.forageSprites[id]; }
-    if (S.mode === 'roam' && !S._toast) updateHint();
+    if (S.mode === 'roam') updateRoamActions();
     if (!$('#npcPanel').hidden && S.panelNpc) {
       const n = S.npcSprites[S.panelNpc]?.data_;
       const now = $('#npcNow .now span');
@@ -816,7 +810,7 @@
     document.querySelector('.xz-tabs [data-tab="now"]').click();
     show('npcPanel');
     let d;
-    try { d = await API('/api/npc/' + id); } catch { /* 由当前面板显示失败状态 */ }
+    try { d = await API('/api/npc/' + id + (S.pid ? '?pid=' + encodeURIComponent(S.pid) : '')); } catch { /* 由当前面板显示失败状态 */ }
     if (S.panelSession !== session || S.panelNpc !== id) return;
     if (!d?.name) { $('#npcJob').textContent = '资料暂时未载入，请重新点击居民'; return; }
     $('#npcName').textContent = d.name;
@@ -927,7 +921,7 @@
         { id: 'story', tag: '推荐 · 约 30 分钟', title: '剧情模式：林晓的两周', url: `${XZ}/shiyan/kafei/juqing`, rec: true,
           desc: '元旦前，林晓等你签鲜奶单和班表。翻小票找客流规律，试试哪种预测能赢过“照上周同一天订”，两周后一起算剩奶和少卖的账。' },
         { id: 'bench', tag: '完整实验 · 4 学时', title: '工作台模式：日销量预测', url: `${XZ}/shiyan/kafei`,
-          desc: '用分配到的门店账本比较预测模型，留下独立测试期验收。把每天的预测换成订货量和人手，再导出代码、经营结果和实验报告草稿。' },
+          desc: '用本店账本比较预测模型，留下独立测试期验收。把每天的预测换成订货量和人手，再导出代码、经营结果和实验报告草稿。' },
       ],
     },
   };
@@ -948,6 +942,10 @@
       el.className = 'xz-roof' + (live || hut ? '' : ' soonc');
       el.innerHTML = `<div class="k"><span>${ROOF_ICON[b.id] || '◆'} ${b.interaction.kind}</span><em class="${live || hut ? '' : 'soon'}">${hut ? '可领具' : live ? '可进入' : '筹备中'}</em></div>
         <b>${b.interaction.title.split('·').pop()}</b><p>${b.interaction.desc}</p><div class="res"></div><div class="go">${live ? '点击卡片或房子进入 ▸' : '点击了解 ▸'}</div>`;
+      if (hut) {
+        el.querySelector('.k span').textContent = '港湾 · 渔具补给';
+        el.querySelector('.go').textContent = '步行去领竿或换饵';
+      }
       el.onclick = e => {
         e.stopPropagation();
         if (!e.detail || !S.scene?.dragMoved) visitMapPlace(b);
@@ -991,7 +989,8 @@
     const near = i != null ? nearestDoor(i, j, 3) : null;
     for (const r of scene.roofs || []) {
       const [sx, sy, sw, sh] = r.b.sprite;
-      const mini = !r.live && near?.id !== r.b.id;
+      const mini = !r.live && !r.el.dataset.project && near?.id !== r.b.id;
+      r.el.classList.toggle('mini', mini);
       // 小按钮落在自己的屋面上，避免遮住后排房屋的门牌。
       const wx = sx + sw / 2, wy = sy + (mini ? sh * .4 : 6);
       const x = (wx - left) * z, y = (wy - top) * z;
@@ -999,7 +998,6 @@
       if (r.visible !== vis) { r.visible = vis; r.el.style.display = vis ? '' : 'none'; }
       if (!vis) continue;
       r.el.style.translate = Math.round(x) + 'px ' + Math.round(y) + 'px';
-      r.el.classList.toggle('mini', mini);
       r.el.classList.toggle('near', !!near && near.id === r.b.id);
     }
   }
@@ -1028,7 +1026,8 @@
     const b = nearestDoor(i, j, 1);
     if (b && S.lastDoor !== b.id) {
       S.lastDoor = b.id;
-      if ((EXP_LIVE[b.id] || b.id === 'fishing_hut') && !S.chatNpc) openExp(b);
+      if (S.market?.place(b) && b.id !== 'fishmarket') toast(`${b.name} · 按 E 进入实验`);
+      else if ((EXP_LIVE[b.id] || b.id === 'fishing_hut' || S.market?.place(b)) && !S.chatNpc) openExp(b);
       else toast(`${b.name}：${b.interaction.title.split('·').pop()}（筹备中）`);
     }
     if (!b) S.lastDoor = null;
@@ -1036,9 +1035,10 @@
 
   function openExp(b) {
     if (S.fishing) return;
-    if (b.id === 'fishing_hut') return openFishingHut();
+    if (b.id === 'fishing_hut') return fishing.openHut();
     cancelRoute();
     closeAll();
+    if (S.market?.enter(b)) return;
     const it = b.interaction, live = EXP_LIVE[b.id];
     $('#exp').dataset.building = b.id;
     $('#expKind').textContent = `${b.region_name} · ${it.kind}`;
@@ -1099,23 +1099,120 @@
     S.xh = xh;
     runExp(`${mode.dataset.u}?xh=${encodeURIComponent(xh)}&name=${encodeURIComponent(S.player?.name || '')}`);
   };
-  function runExp(url) {
+  const embedded = window.parent !== window;
+  const returnToStudent = () => window.parent.postMessage({ source: 'xiaozhen', type: 'return' }, location.origin);
+  const btnBack = $('#btnBack');
+  if (btnBack) {
+    const embedQs = new URLSearchParams(location.search);
+    if (embedded) {
+      const label = embedQs.get('back') === 'home' ? '返回学习首页' : '返回上一页';
+      const backText = $('#btnBackText');
+      if (backText) backText.textContent = label;
+      btnBack.title = label;
+      btnBack.setAttribute('aria-label', label);
+      btnBack.hidden = false;
+      btnBack.onclick = returnToStudent;
+    }
+  }
+  S.openPractice = view => {
+    if (S.fishing) return toast('请先收竿');
+    if (!S.me || S.experimentOpen) return;
+    cancelRoute();
+    runExp(`/student/shijian?view=${encodeURIComponent(view)}`, true);
+  };
+  $('#marketHall').onclick = () => S.openPractice('hall');
+  $('#runClose').onclick = () => closeRun();
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && S.experimentOpen && $('#run').classList.contains('is-practice')) closeRun();
+  });
+  let priorFocus, pendingPage, loadTimer;
+  function pageFailed() {
+    $('#runStatus').textContent = '实验页面暂未打开，请检查连接后重试。';
+    $('#runRetry').hidden = false;
+  }
+  $('#runFrame').addEventListener('load', () => {
+    if (!S.experimentOpen || !pendingPage) return;
+    const doc = $('#runFrame').contentDocument;
+    if (doc?.URL === 'about:blank') return;
+    clearTimeout(loadTimer);
+    if (!doc || !doc.querySelector('script')) return pageFailed();
+    pendingPage = null;
+    $('#runWait').hidden = true;
+    $('#runFrame').inert = false;
+  });
+  $('#runRetry').onclick = () => { if (pendingPage) runExp(pendingPage.url, pendingPage.practice); };
+  $('#waitClose').onclick = () => closeRun();
+  function runExp(url, practice = false) {
+    if (!S.experimentOpen) priorFocus = document.activeElement;
+    $('#run').classList.toggle('is-practice', practice);
+    $('.town-run-tools').hidden = !practice;
     closeAll();
     S.experimentOpen = true;
     S.game.loop.sleep();
-    $('#runFrame').src = url;
     $('#run').hidden = false;
+    pendingPage = { url, practice };
+    $('#runFrame').inert = true;
+    $('#runStatus').textContent = '正在打开实验…';
+    $('#runRetry').hidden = true;
+    $('#waitClose').hidden = practice;
+    $('#runWait').hidden = false;
+    clearTimeout(loadTimer);
+    loadTimer = setTimeout(pageFailed, 15000);
+    $('#runFrame').contentWindow.location.replace(url);
+    for (const node of document.body.children) if (node !== $('#run') && !node.inert) {
+      node.inert = true;
+      node.dataset.townPaused = 'yes';
+    }
+    if (practice) $('#runClose').focus();
   }
   function closeRun() {
-    $('#run').hidden = true; $('#runFrame').src = 'about:blank';
+    if (!S.experimentOpen) return;
+    clearTimeout(loadTimer);
+    pendingPage = null;
+    $('#runWait').hidden = true;
+    $('#run').hidden = true;
+    $('#runFrame').contentWindow.location.replace('about:blank');
+    document.querySelectorAll('[data-town-paused]').forEach(node => {
+      node.inert = false;
+      delete node.dataset.townPaused;
+    });
+    priorFocus?.focus({preventScroll:true});
+    S.market?.refresh();
     S.experimentOpen = false;
     S.game.loop.wake();
     if (S.state) onState(S.state);
     refreshRoofResults();
   }
   window.addEventListener('message', (e) => {
-    if (e.origin !== location.origin || e.source !== $('#runFrame').contentWindow) return;
+    if (e.origin !== location.origin) return;
+    if (embedded && e.source === window.parent && e.data?.type === 'town-show-map') {
+      closeRun();
+      closeAll();
+      return;
+    }
+    if (embedded && e.source === window.parent && e.data?.type === 'town-init') {
+      const label = e.data.previous ? '返回上一页' : '返回学习首页';
+      const backText = $('#btnBackText');
+      if (backText) backText.textContent = label;
+      if (btnBack) {
+        btnBack.title = label;
+        btnBack.setAttribute('aria-label', label);
+      }
+      if (S.market && e.data.view && typeof e.data.view === 'string') S.openPractice(e.data.view);
+      return;
+    }
+    if (!S.experimentOpen || e.source !== $('#runFrame').contentWindow) return;
     const m = e.data || {};
+    if (m.type === 'town-close') return closeRun();
+    if (m.type === 'town-legacy') {
+      const mode = [...EXP_LIVE.cafe.modes, ...EXP_LIVE.bank.modes].find(x => x.id === m.mode);
+      if (mode && S.xh) {
+        const tool = mode.id === 'bench' && m.tool === 'lab' ? '&tool=lab' : '';
+        const store = mode.id !== 'credit' && ['A','B','C'].includes(m.store) ? `&store=${m.store}` : '';
+        runExp(`${mode.url}?xh=${encodeURIComponent(S.xh)}&name=${encodeURIComponent(S.player.name)}${store}${tool}`);
+      }
+      return;
+    }
     if (m.type === 'kafei-close' || m.type === 'bank-close') closeRun();
     if (m.type === 'kafei-story-end') {
       refreshRoofResults();
@@ -1176,36 +1273,25 @@
     }
     return best;
   }
-  const nearWater = () => fishing.nearWater();
   function nearForage() {
     for (const s of Object.values(S.forageSprites)) if (Math.abs(s.f.i - S.me.gi) + Math.abs(s.f.j - S.me.gj) <= 1) return s.f;
     return null;
   }
-  function updateHint() {
+  function updateRoamActions() {
     const actions = $('#roamActions');
-    actions.hidden = S.mode !== 'roam' || !S.me || !!S.fishing || busy();
-    if (!actions.hidden) {
-      const item = nearForage(), door = nearestDoor(S.me.gi, S.me.gj, 1), npc = nearestNpc();
-      const label = item ? '采集' + item.name : door ? '进入' + door.name : npc ? '和' + npc.name + '聊天' : '';
-      const btn = actions.querySelector('[data-action="E"]');
-      btn.hidden = !label;
-      if (label && btn.textContent !== label) btn.textContent = label;
-      const cast = actions.querySelector('[data-action="F"]');
-      cast.hidden = !nearWater();
-      actions.hidden = !label && cast.hidden;
+    if (S.mode !== 'roam' || !S.me || S.fishing || busy()) {
+      actions.hidden = true;
+      return;
     }
-    if (S._toast) return;
-    if (S.mode !== 'roam' || !S.me) { $('#hint').innerHTML = '拖动浏览　点地面寻路　点卡片进入实验　<kbd>WASD</kbd> 行走'; return; }
-    const parts = [];
-    const f = nearForage(), dB = nearestDoor(S.me.gi, S.me.gj, 1), n = nearestNpc();
-    if (f) parts.push(`<kbd>E</kbd> 采集${f.name}`);
-    else if (dB) parts.push(`<kbd>E</kbd> 进入${dB.name}`);
-    else if (n) parts.push(`<kbd>E</kbd> 和${n.name}聊天`);
-    if (nearWater()) parts.push('<kbd>F</kbd> 钓鱼');
-    const { grid, edge } = S.world;
-    if (Math.min(S.me.gi, S.me.gj, grid - 1 - S.me.gi, grid - 1 - S.me.gj) <= edge + 1) parts.push('已到小镇边界');
-    const hint = $('#hint'), content = parts.length ? parts.join('　') : '<kbd>WASD</kbd> 行走　<kbd>Shift</kbd> 跑　点击地面寻路';
-    if (hint.innerHTML !== content) hint.innerHTML = content;
+    const item = nearForage(), door = !item && nearestDoor(S.me.gi, S.me.gj, 1);
+    const npc = !item && !door && nearestNpc();
+    const label = item ? '采集' + item.name : door ? '进入' + door.name : npc ? '和' + npc.name + '聊天' : '';
+    const btn = actions.querySelector('[data-action="E"]');
+    const cast = actions.querySelector('[data-action="F"]');
+    btn.hidden = !label;
+    if (label) setText(btn, label + ' · E');
+    cast.hidden = !fishing.nearWater();
+    actions.hidden = btn.hidden && cast.hidden;
   }
   async function roamAction(k) {
     if (S.mode !== 'roam' || !S.me || busy() || S.fishing) return;
@@ -1216,11 +1302,10 @@
       const dB = nearestDoor(S.me.gi, S.me.gj, 1); if (dB) return openExp(dB);
       const n = nearestNpc(); if (n) openChat(n.id);
     }
-    if (k === 'F' && nearWater()) fishing.startFishing();
+    if (k === 'F') fishing.startFishing();
   }
 
-  const fishing = createTownFishing({S, $, API, iso, drawGait, cancelRoute, closeAll, roamTo, setMode, toast, updateHint});
-  const openFishingHut = () => fishing.openHut();
+  const fishing = createTownFishing({S, $, API, iso, drawGait, cancelRoute, closeAll, roamTo, setMode, toast, updateRoamActions});
   $('#roamActions').onclick = e => {
     const action = e.target.closest('[data-action]')?.dataset.action;
     if (action) roamAction(action);
@@ -1229,7 +1314,8 @@
   // ------------------------------------------------------------ 面板与模式
   function show(id) { $('#' + id).hidden = false; }
   function closeAll() {
-    ['chat', 'npcPanel', 'feedPanel', 'bagPanel', 'hutPanel', 'debugPanel', 'exp'].forEach(id => $('#' + id).hidden = true);
+    ['chat', 'npcPanel', 'feedPanel', 'fishShop', 'bagPanel', 'hutPanel', 'debugPanel', 'exp', 'townWallet', 'catchNote'].forEach(id => $('#' + id).hidden = true);
+    for (const control of document.querySelectorAll('.xz-top [aria-expanded]')) control.setAttribute('aria-expanded', 'false');
     setPlaceMenu(false);
     S.chatNpc = null; S.chatSession = null; S.panelNpc = null; S.panelSession = null;
   }
@@ -1237,6 +1323,7 @@
     const id = e.target.closest('[data-close]')?.dataset.close;
     if (!id) return;
     $('#' + id).hidden = true;
+    document.querySelector(`.xz-top [aria-controls="${id}"]`)?.setAttribute('aria-expanded', 'false');
     if (id === 'chat') { S.chatNpc = null; S.chatSession = null; }
     if (id === 'npcPanel') { S.panelNpc = null; S.panelSession = null; }
   });
@@ -1265,17 +1352,31 @@
         else scene.modePan = { x, y, elapsed: 0, duration: Math.min(650, 190 + distance * .18) };
       }
     }
-    updateHint();
+    updateRoamActions();
   }
   $('#btnFeed').onclick = async () => {
+    if (S.fishing) return;
+    if (!$('#feedPanel').hidden) return closeAll();
     closeAll();
-    const f = await API('/api/feed');
+    $('#btnFeed').setAttribute('aria-expanded','true');
+    show('feedPanel');
+    $('#feedList').textContent = '正在读取动态…';
+    const f = await API('/api/feed').catch(() => null);
+    if (!f) { $('#feedList').textContent = '暂时无法读取小镇动态。'; return; }
     $('#feedList').innerHTML = f.length ? f.map(x => `<div class="feed-item"><header><b>${x.who.join(' × ')}</b><span>${x.t} · ${x.place} <span class="feed-src ${x.source === '大模型' ? 'llm' : ''}">${x.source}</span></span></header>
       ${x.lines.map(l => `<p><em>${l.name}</em>${escapeText(l.text)}</p>`).join('')}</div>`).join('') : '<p class="xz-muted">还没有人聊天，等居民在路上相遇吧。</p>';
-    show('feedPanel');
   };
-  $('#btnBag').onclick = () => fishing.openBag();
-  $('#btnDebug').onclick = () => { closeAll(); show('debugPanel'); };
+  $('#btnBag').onclick = () => {
+    if (S.fishing) return;
+    if (!$('#bagPanel').hidden) return closeAll();
+    fishing.openBag();
+    $('#btnBag').setAttribute('aria-expanded','true');
+  };
+  $('#btnDebug').onclick = () => {
+    const open = $('#debugPanel').hidden;
+    closeAll();
+    if (open) { show('debugPanel'); $('#btnDebug').setAttribute('aria-expanded','true'); }
+  };
   const seg = (sel, fn) => document.querySelectorAll(sel + ' button').forEach(b => b.onclick = () => {
     document.querySelectorAll(sel + ' button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v);
   });
@@ -1283,13 +1384,20 @@
   seg('#segTime', v => API('/api/debug', { hour: +v }));
   seg('#segWeather', v => API('/api/debug', { weather: v }));
 
-  function toast(t) { const h = $('#hint'); h.textContent = t; clearTimeout(S._toast); S._toast = setTimeout(() => { S._toast = null; updateHint(); }, 2600); }
+  // 提示只由事件触发，移动和心跳只更新附近可用的按钮。
+  let hintTimer;
+  function toast(text, duration = 2600) {
+    const hint = $('#hint');
+    clearTimeout(hintTimer);
+    hint.textContent = text;
+    hintTimer = setTimeout(() => { hint.textContent = ''; }, duration);
+  }
 
   // ------------------------------------------------------------ 小地图
   function visitMapPlace(b) {
     setPlaceMenu(false);
     if (!S.me || S.fishing || busy()) return;
-    if (b.id !== 'fishing_hut') return openExp(b);
+    if (b.id !== 'fishing_hut' && !(S.market && b.id === 'fishmarket')) return openExp(b);
     setMode('roam');
     if (nearestDoor(S.me.gi, S.me.gj, 1)?.id === b.id) return openExp(b);
     closeAll();
@@ -1306,17 +1414,23 @@
     for (const b of S.destinations) {
       const button = document.createElement('button');
       button.type = 'button';
+      button.dataset.place = b.id;
       const name = document.createElement('strong');
       const detail = document.createElement('small');
       name.textContent = b.name;
       detail.textContent = EXP_LIVE[b.id] ? EXP_LIVE[b.id].modes.map(m => m.title.split('：').pop()).join(' / ') : '领取渔具 · 港口';
       const action = document.createElement('span');
       action.textContent = EXP_LIVE[b.id] ? '打开实验' : '走过去';
+      S.market?.label(b, name, detail, action);
       button.append(name, detail, action);
       button.onclick = () => visitMapPlace(b);
       list.append(button);
     }
   }
+  $('#visitFishHut').onclick = () => {
+    const hut = S.world.buildings.find(b => b.id === 'fishing_hut');
+    if (hut) { closeAll(); visitMapPlace(hut); }
+  };
   $('#findLab').onclick = () => {
     if (S.me && !S.fishing && !busy()) setPlaceMenu($('#mapPlaces').hidden);
   };
@@ -1327,13 +1441,35 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('#mapPlaces').hidden) $('#closePlaces').click();
   });
-  $('#mini').onclick = e => {
-    if (!S.me || S.fishing || busy()) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left, y = e.clientY - rect.top;
-    const hit = S.miniPins?.find(pin => Math.abs(x - pin.x) <= 17 && Math.abs(y - pin.y) <= 12);
-    if (hit) visitMapPlace(hit.b);
-    else setPlaceMenu(true);
+  // 六个目的地的门口集中在图心。将操作区固定到外圈，中心只保留引线、门口和玩家。
+  const miniSlots = {
+    warehouse: ['采购', 14, 24], cafe: ['咖啡', 47, 15], academy: ['数据', 86, 24],
+    fishmarket: ['渔市', 14, 76], grocery: ['竞争', 47, 85], bank: ['银行', 86, 76],
+  };
+  function setupMiniPins() {
+    const group = $('#miniPins');
+    group.replaceChildren();
+    S.miniPins = [];
+    for (const b of S.destinations) {
+      if (!Object.hasOwn(miniSlots, b.id)) continue;
+      const [label, x, y] = miniSlots[b.id];
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.place = b.id;
+      button.textContent = label;
+      button.title = S.market?.title(b) || b.name;
+      button.setAttribute('aria-label', button.title + ' · ' + b.name);
+      button.style.left = x + '%';
+      button.style.top = y + '%';
+      button.onclick = () => visitMapPlace(b);
+      group.appendChild(button);
+      S.miniPins.push({ door: iso(b.door[0] + .5, b.door[1] + .5), x: x / 100, y: y / 100,
+        color: b.id === 'fishmarket' ? '#a7f1e5' : '#ffe7a1' });
+    }
+    drawMinimapDots();
+  }
+  $('#mini').onclick = () => {
+    if (S.me && !S.fishing && !busy()) setPlaceMenu(true);
   };
   function buildMinimap() {
     const img = new Image(), season = S.season;
@@ -1367,18 +1503,13 @@
     for (const s of Object.values(S.npcSprites)) { if (!s.visible) continue; g.fillStyle = '#fbf8f0'; g.fillRect(s.x * sx - 1.5, s.y * sy - 1.5, 3, 3); }
     const cam = S.scene?.cameras.main;
     if (cam) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(cam.worldView.x * sx, cam.worldView.y * sy, cam.worldView.width * sx, cam.worldView.height * sy); }
-    S.miniPins = [];
-    for (const b of S.destinations.filter(b => EXP_LIVE[b.id])) {
-      const p = iso(b.door[0] + .5, b.door[1] + .5);
-      const tx = p.x * sx, ty = p.y * sy;
-      // 标签分居地图中轴两侧，中央街区的两个门口仍能分别点选。
-      const x = tx + (tx < width / 2 ? -18 : 18), y = ty - 10;
-      g.strokeStyle = '#fff0ad'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(tx, ty); g.lineTo(x, y); g.stroke();
-      g.fillStyle = '#fff0ad'; g.fillRect(x - 15, y - 8, 30, 16);
-      g.fillStyle = '#263f33'; g.textAlign = 'center'; g.font = 'bold 12px Microsoft YaHei, sans-serif';
-      g.fillText(b.name.slice(-2), x, y + 4);
-      S.miniPins.push({ b, x, y });
+    for (const pin of S.miniPins || []) {
+      const tx = pin.door.x * sx, ty = pin.door.y * sy;
+      g.beginPath(); g.moveTo(tx, ty); g.lineTo(pin.x * width, pin.y * height);
+      g.strokeStyle = '#244333b8'; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = pin.color; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = pin.color; g.strokeStyle = '#244333'; g.lineWidth = 1;
+      g.beginPath(); g.arc(tx, ty, 2, 0, Math.PI * 2); g.fill(); g.stroke();
     }
     if (S.me) {
       g.fillStyle = '#174d77'; g.strokeStyle = 'white'; g.lineWidth = 1.5;
@@ -1411,7 +1542,6 @@
     S.world = world; S.season = info.clock.season; S.hour = info.clock.hour; S.npcList = info.npcs;
     S.destinations = world.buildings.filter(b => EXP_LIVE[b.id] || b.id === 'fishing_hut');
     S.npcName = (id) => info.npcs.find(n => n.id === id)?.name || id;
-    S.looksIndex = (look) => Math.max(0, info.looks.findIndex(l => JSON.stringify(l) === JSON.stringify(look)));
     // 开场形象选择
     $('#wLooks').innerHTML = info.looks.map((l, k) => `<button data-k="${k}" class="${k ? '' : 'on'}"><img src="${XZ}/static/assets/chars/player_${k}_portrait.png"></button>`).join('');
     $('#wLooks').querySelectorAll('button').forEach(b => b.onclick = () => { S.lookIdx = +b.dataset.k; $('#wLooks').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
@@ -1439,14 +1569,36 @@
       }
       try { storage?.setItem(saveKey, r.resume); } catch {}
       S.pid = r.player.id; S.player = r.player;
-      S.bait = r.bait; fishing.renderBag(r.inventory);
+      S.bait = r.bait; fishing.renderBag(r.inventory, r.discovered);
       S.xh = ($('#wXh').value || '').trim() || null;
       refreshRoofResults();
       $('#welcome').hidden = true;
       const sc = S.scene || game.scene.getScene('town');
       S.me = makeChar(sc, 'c_player_' + r.look_idx, r.player.name + '（我）', r.player.i, r.player.j, false);
       setMode('guide');
-      updateHint();
+      $('#btnDebug').hidden = meInfo.role === 'student';
+      if (meInfo.jingji && window.createTownMarket) {
+        const retry = $('#marketRetry');
+        async function connectMarket() {
+          if (retry.disabled || S.market) return;
+          retry.disabled = true;
+          try { await window.createTownMarket({S, $, fishing, toast, visitMapPlace, closeAll}); }
+          finally { retry.hidden = !!S.market; retry.disabled = false; }
+        }
+        retry.onclick = async () => { await connectMarket(); setupMiniPins(); };
+        await connectMarket();
+      }
+      setupMiniPins();
+      if (S.market && !$('#hint').textContent) {
+        const guideKey = 'town:guide:' + student;
+        try {
+          if (!storage?.getItem(guideKey)) {
+            toast('点击地面移动，在小地图选实验。', 3000);
+            storage?.setItem(guideKey, '1');
+          }
+        } catch { /* 浏览器禁用存储时仍可进入地图。 */ }
+      }
+      if (embedded) window.parent.postMessage({type:'town-ready'}, location.origin);
     }
     const wait = setInterval(() => {
       const sc = game.scene.getScene('town');

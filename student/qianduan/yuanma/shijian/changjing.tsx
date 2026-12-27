@@ -1,6 +1,7 @@
-/** 实践场景渲染器：剧情、概念题、计算、复盘、经营决策、凭证、交易、数据操作。每种场景只负责收集作答，判定在服务端。 */
+import { useDraft } from "./caogao";
+/** 实践场景渲染器：剧情、概念题、计算、复盘、经营决策、凭证、交易、数据操作、价格拨杆。每种场景只负责收集作答，判定在服务端。 */
 import { ChevronDown, Minus, Plus, Send } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CountUp } from "@/gongxiang/sheji/zujian";
 import { actOn, type ActResult, type MarketResult, type Role, type SceneView, type SimReport } from "./shuju";
 import { CostStack, Decomposition, MarketChart, ProfitHistory, SupplyDemand, VizView } from "./tubiao";
@@ -282,6 +283,90 @@ export function LabScene({ scene, busy, locked, submit }: SceneProps) {
   </div>;
 }
 
+/* ---------------------------------------------------------------- 价格拨杆（算法定价） */
+type PriceTable = Record<string, number>;
+type PriceEstimate = { revenue: number; cups: number };
+
+export function PriceLeverScene({ scene, busy, locked, submit, attemptId }: SceneProps) {
+  const estimate = useMemo(() => async (prices: PriceTable) => {
+    const response = await actOn(attemptId, scene.id, { prices, preview: true });
+    return response.result.detail?.preview ?? null;
+  }, [attemptId, scene.id]);
+  return <PriceLever key={scene.id} scene={scene} busy={busy} locked={locked} estimate={estimate}
+    submit={(prices, reason) => submit({prices, reason})} />;
+}
+
+export function PriceLever({ scene, busy, locked, estimate, submit, draft="" }: {
+  draft?:string;
+  scene: Pick<SceneView, "slots" | "weathers" | "price_min" | "price_max" | "policy_cap" | "price_grid" | "prompt" | "demand_heatmap">;
+  busy: boolean; locked: boolean; estimate: (prices: PriceTable) => Promise<PriceEstimate | null>;
+  submit: (prices: PriceTable, reason: string) => void;
+}) {
+  const slots = scene.slots ?? [];
+  const weathers = scene.weathers ?? [];
+  const min = scene.price_min ?? 12, max = scene.price_max ?? 28;
+  const cap = scene.policy_cap;
+  const [grid, setGrid] = useDraft<Record<string,number>>(draft,{...(scene.price_grid??{})});
+  const [reason, setReason] = useDraft(draft?draft+":reason":"","");
+  const [preview, setPreview] = useState<PriceEstimate | null>(null);
+  const [failed, setFailed] = useState(false);
+  const values = Object.values(grid);
+  const exceeds = cap !== undefined && Math.max(...values) > Math.min(...values) * (1 + cap) + 1e-8;
+  useEffect(() => {
+    setPreview(null); setFailed(false);
+    if (locked || exceeds || !Object.keys(grid).length) return;
+    let live = true;
+    const t = window.setTimeout(() => {
+      estimate(grid).then(r => { if (live) setPreview(r); }).catch(() => { if (live) setFailed(true); });
+    }, 250);
+    return () => { live = false; window.clearTimeout(t); };
+  }, [grid, estimate, exceeds, locked]);
+  const slotKey = (s: string, w: string) => s + "|" + w;
+  const filled = slots.length * weathers.length > 0
+    && slots.every(s => weathers.every(w => grid[slotKey(s, w)] !== undefined));
+  return <form className="sj-lever" onSubmit={e => {
+    e.preventDefault();
+    if (filled && !exceeds && reason.trim().length >= 15) submit(grid, reason);
+  }}>
+    <p className="sj-question">{scene.prompt ?? "为每个时段 × 天气组合设定一杯价格，提交前可反复试算。"}</p>
+    {!!scene.demand_heatmap?.length && <table className="sj-table sj-lever-heat">
+      <caption>基准需求热度（颜色越深需求越高）</caption>
+      <thead><tr><th scope="col">需求</th>{weathers.map(w => <th key={w} scope="col">{w}</th>)}</tr></thead>
+      <tbody>{scene.demand_heatmap.map((row, i) => {
+        const hi = Math.max(1, ...(scene.demand_heatmap?.flat() ?? []));
+        return <tr key={slots[i]}><th scope="row">{slots[i]}</th>{row.map((v, j) =>
+          <td key={j} style={{ background: `color-mix(in srgb, var(--bx-copper) ${Math.round(v / hi * 55)}%, transparent)` }}>{v}</td>)}</tr>;
+      })}</tbody>
+    </table>}
+    <div className="sj-lever-grid">
+      {slots.map(s => <div key={s} className="sj-lever-slot">
+        <b>{s}</b>
+        {weathers.map(w => {
+          const k = slotKey(s, w), v = grid[k];
+          return <label key={w} className="sj-lever-cell">
+            <small>{w}</small>
+            <input type="range" className="bx-range" min={min} max={max} step={1} value={v ?? Math.round((min + max) / 2)}
+              disabled={locked} style={{ ["--p" as string]: ((v ?? (min + max) / 2) - min) / ((max - min) || 1) * 100 + "%" }}
+              onChange={e => setGrid({ ...grid, [k]: Number(e.target.value) })}
+              aria-label={`${s}·${w} 价格`} />
+            <span className="bx-num">{v ?? Math.round((min + max) / 2)}<em>小镇币</em></span>
+          </label>;
+        })}
+      </div>)}
+    </div>
+    {cap !== undefined && <p className={exceeds ? "jj-risk" : "sj-rule"}>政策约束：最高价不超过最低价的 {Math.round((1 + cap) * 100)}%。{exceeds && "请缩小价格差后再提交。"}</p>}
+    <div className="sj-lever-preview" aria-live="polite">
+      {preview ? <><span>试算 · 未封存</span>
+      <div><small>预计总收入</small><b><CountUp value={preview?.revenue ?? 0} /></b><small>小镇币</small></div>
+      <div><small>预计总销量</small><b><CountUp value={preview?.cups ?? 0} /></b><small>杯</small></div></> : <span>{exceeds ? "价格超出政策限制" : failed ? "试算暂不可用，请调整后重试" : "正在试算…"}</span>}
+    </div>
+    <label className="bx-label sj-reason">定价理由（至少 15 字，复盘时对照模拟结果）
+      <textarea className="bx-textarea" rows={2} value={reason} onChange={e => setReason(e.target.value)} maxLength={180} disabled={locked} /></label>
+    <div className="sj-actions"><span className="sj-count bx-num">{reason.trim().length}/15</span>
+      <button className="bx-btn" data-kind="primary" data-size="lg" disabled={busy || locked || exceeds || !filled || reason.trim().length < 15}>提交价格表</button></div>
+  </form>;
+}
+
 export function sceneFor(type: string): ((p: SceneProps) => ReactNode) | null {
   switch (type) {
     case "story": return StoryScene;
@@ -292,12 +377,7 @@ export function sceneFor(type: string): ((p: SceneProps) => ReactNode) | null {
     case "ledger": return LedgerScene;
     case "market": return MarketScene;
     case "lab": return LabScene;
+    case "price-lever": return PriceLeverScene;
     default: return null;
   }
-}
-
-export function useAutoFocus<T extends HTMLElement>(dep: unknown) {
-  const ref = useRef<T>(null);
-  useEffect(() => { ref.current?.focus({ preventScroll: false }); }, [dep]);
-  return ref;
 }

@@ -20,8 +20,7 @@ import { useLesson } from "@/xueshengduan/shuju/kecheng";
 import { useResumeSave } from "@/xueshengduan/shuju/weizhi";
 import { useAutoReading } from "@/xueshengduan/shuju/yuedu";
 import { useClassroom } from "@/xueshengduan/xuexi/ketang";
-import { useNarration } from "@/xueshengduan/xuexi/langdu";
-import { useSession } from "@/yingyong/huihua";
+import { canNarrate, useNarration } from "@/xueshengduan/xuexi/langdu";
 import { CourseActivities, ActivityUnavailable } from "../zujian/kecheng_huodong";
 import { availableActivities, readingPercent } from "../xuexi/liucheng";
 import { useAiWidth } from "@/ai_zhujiao/kuandu";
@@ -81,14 +80,13 @@ function ClassroomContent({
   expanded: boolean;
   context: ReturnType<typeof useLesson>;
 }) {
-  const { environment } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
   const { link, progress, scene, key } = context;
   const lessonKey = JSON.stringify([...key, lesson.version]);
   const state = useClassroom();
   const tutorWidth = useAiWidth();
-  const narration = useNarration(lesson, environment);
+  const narration = useNarration(lesson);
   const [videoError, setVideoError] = useState(false);
   const [readingCollapsed, setReadingCollapsed] = useState(false);
   const initialized = useRef(false),
@@ -364,13 +362,11 @@ function ClassroomContent({
                         state.playing &&
                         "zhengzai-langdu",
                     )}
-                    onClick={() => {
-                      if (
-                        b.type === "text" ||
-                        b.type === "formula" ||
-                        b.type === "callout"
-                      )
-                        state.select(b.id);
+                    onClick={(event) => {
+                      if (!canNarrate(b) || event.defaultPrevented || window.getSelection()?.toString().trim()) return;
+                      if ((event.target as Element).closest('button,a,input,select,textarea,[contenteditable],[role="button"]')) return;
+                      manualScroll.current = false;
+                      state.resume(b.id);
                     }}
                   >
                     <ContentRenderer
@@ -402,7 +398,7 @@ function ClassroomContent({
             ))}
             <div className="ketang-jieshu">
               <h2>{lesson.course.capabilities?.assessment ? "把理解，变成自己的答案" : "这一章，哪些地方还想再想一想？"}</h2>
-              <p>{lesson.course.capabilities?.assessment ? "完成本章练习，检查自己的理解。" : "可以向助教复述你的理解，或回到目录重读关键段落。"}</p>
+              <p>{lesson.course.capabilities?.assessment ? "完成本章练习，检查自己的理解。" : "可以向智能助教复述你的理解，或回到目录重读关键段落。"}</p>
               <Button asChild size="lg">
                 <Link to={lesson.course.capabilities?.assessment ? link("ceshi") : "/wode"}>
                   {lesson.course.capabilities?.assessment ? "进入章末测试" : "返回我的课程"}
@@ -470,7 +466,7 @@ function ClassroomContent({
               variant="ghost"
               size="icon-sm"
               aria-label="下一段"
-              disabled={narration.index === narration.blocks.length - 1}
+              disabled={narration.index >= narration.blocks.length - 1}
               onClick={() => jump(narration.blocks[narration.index + 1].id)}
             >
               <ChevronRight />

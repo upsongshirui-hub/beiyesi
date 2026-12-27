@@ -104,7 +104,7 @@ def account_checks(page, app, origin: str, output: Path, report: dict, teacher_p
     page.on('request', lambda request: registration_requests.append(request.url)
             if '/auth/registration-code' in request.url else None)
     page.goto(origin + '/login?mode=register', wait_until='networkidle')
-    assert '贝叶斯' in page.title()
+    assert '智商博学' in page.title()
     assert page.locator('.auth-brand img').evaluate('(img) => img.complete && img.naturalWidth > 0')
     page.locator('#toggle').click()
     page.locator('#registration-dialog').wait_for(state='visible')
@@ -279,7 +279,7 @@ def account_checks(page, app, origin: str, output: Path, report: dict, teacher_p
     }""")
     assert palette == {'green': '#37715d', 'paper': '#f6f7f2', 'body': 'rgb(246, 247, 242)', 'active': 'rgb(43, 90, 74)'}, palette
     assert page.locator('.brand-mark img').evaluate('(img) => img.complete && img.naturalWidth > 0')
-    assert '贝叶斯教师空间' in page.title()
+    assert '智商博学教师空间' in page.title()
     page.screenshot(path=str(output / 'teacher-celadon-desktop.png'), full_page=True, animations='disabled')
     page.set_viewport_size({'width': 390, 'height': 844})
     page.evaluate('window.scrollTo(0, 0)')

@@ -279,6 +279,29 @@ def mock_api(rest, query, state):
             row['status'] = wid[5:]
             row['id'] = wid
         return 200, row
+    if method_path.startswith('/source-documents/') and method_path.endswith('/narration-sections'):
+        sid = method_path.split('/')[2]
+        return 200, {
+            'items': [
+                {'section_block_id': 'sec-1', 'title': '1.1 面板数据结构与固定效应', 'level': 2, 'characters': 1420, 'formulas': 3, 'figures': 1, 'tables': 1, 'experiments': 1,
+                 'narration': {'narration_id': f'nar-{sid}-1', 'status': 'ready', 'status_label': '已确认', 'sentence_count': 6, 'dubbed': 6, 'stale': False}},
+                {'section_block_id': 'sec-2', 'title': '1.2 双重差分模型与平行趋势检验', 'level': 2, 'characters': 1680, 'formulas': 4, 'figures': 2, 'tables': 0, 'experiments': 1,
+                 'narration': {'narration_id': f'nar-{sid}-2', 'status': 'review_required', 'status_label': '待确认', 'sentence_count': 5, 'dubbed': 5, 'stale': False}},
+                {'section_block_id': 'sec-3', 'title': '1.3 政策评估实证案例拆解', 'level': 3, 'characters': 980, 'formulas': 0, 'figures': 1, 'tables': 1, 'experiments': 0,
+                 'narration': None},
+            ],
+            'voice_options': [{'id': 'longxiaochun_v2', 'label': '晓春（温和女声）'}, {'id': 'longcheng_v2', 'label': '程师（沉稳男声）'}],
+            'tts_ready': True,
+            'shared_voice': {'voice': 'longxiaochun_v2', 'shared_with_tutor': True},
+        }
+    if method_path == '/narration-auto-redo':
+        return 200, {'auto_redo': True, 'this_month': {'events': 1, 'sections': 2}, 'warning': None, 'events': []}
+    if method_path.startswith('/source-documents/') and method_path.endswith('/teaching-video-jobs'):
+        return 200, {'items': []}
+    if method_path == '/teaching-video-capability':
+        return 200, {'ready': True, 'judge': True, 'default_voice': 'longxiaochun_v2', 'voices': [{'id': 'longxiaochun_v2', 'label': '晓春（温和女声）'}]}
+    if method_path == '/teaching-video-jobs':
+        return 200, {'items': []}
     if method_path == '/generation-capabilities':
         return 200, {}
     return None
@@ -546,8 +569,8 @@ def main() -> int:
                     check(metrics['bodyBg'] == 'rgb(246, 247, 242)', 'body 原底色保留：#F6F7F2 → rgb(246, 247, 242)')
                     check(metrics['rootGreen'] == '#37715d', 'theme-jinke.css 原始 --green 青瓷令牌保留 #37715d')
                     check(metrics['glassSheet'], 'teacher-glass.css 已在教师页加载')
-                    check(metrics['teachCount'] == 2 and metrics['manageCount'] == 6 and metrics['accountNavCount'] == 0, '侧栏导航精简：教学 2 项 + 管理 6 项（已移除重复的账号设置导航项）')
-                    check(len({n['svg'] for n in metrics['navItems'] if n['svg']}) == len(metrics['navItems']), '左侧栏 8 个导航项图标互不重复')
+                    check(metrics['teachCount'] == 3 and metrics['manageCount'] == 6 and metrics['accountNavCount'] == 0, '侧栏导航结构：教学 3 项（含「智慧讲解agent」）+ 管理 6 项（已移除重复的账号设置导航项）')
+                    check(len({n['svg'] for n in metrics['navItems'] if n['svg']}) == len(metrics['navItems']), '左侧栏 9 个导航项图标互不重复')
                     check(metrics['helpCount'] == 0, '左侧栏底部「使用说明」按钮已移除')
                     check(abs(metrics['itemH'] - 44) <= 1 and abs(metrics['itemW'] - metrics['sidebarWidth']) < 40, '导航项为 44px 高胶囊')
                     check(metrics['radius'] == '999px' and '255, 255, 255' in metrics['itemBg'], '当前激活导航胶囊为半圆纯白底')
@@ -555,7 +578,7 @@ def main() -> int:
                     idle_nav = [n for n in metrics['navItems'] if not n['active']]
                     report['nav_style_diag'] = {'active': active_nav, 'idle': [{k: n[k] for k in ('id', 'text', 'bg', 'color', 'weight', 'shadow')} for n in idle_nav]}
                     check(len(active_nav) == 1 and '教学工作台' in active_nav[0]['text'] and active_nav[0]['bg'] == 'rgba(255, 255, 255, 0.96)' and active_nav[0]['color'] == 'rgb(43, 90, 74)' and active_nav[0]['weight'] == '650' and active_nav[0]['shadow'] != 'none', '展开侧栏：仅当前导航项 .active 为 96% 悬浮纯白胶囊、青瓷墨字、650 字重与胶囊阴影')
-                    check(len(idle_nav) == 7 and all(n['bg'] == 'rgba(0, 0, 0, 0)' and n['color'] == 'rgb(54, 74, 65)' and n['weight'] == '500' and n['shadow'] == 'none' for n in idle_nav), '展开侧栏：其余 7 个未选中 .nav-item 全部透明底、--tg-ink-2、500 字重、无阴影')
+                    check(len(idle_nav) == 8 and all(n['bg'] == 'rgba(0, 0, 0, 0)' and n['color'] == 'rgb(54, 74, 65)' and n['weight'] == '500' and n['shadow'] == 'none' for n in idle_nav), '展开侧栏：其余 8 个未选中 .nav-item 全部透明底、--tg-ink-2、500 字重、无阴影')
                     check(metrics['sidebarBg'] == 'rgb(188, 223, 203)' and metrics['sidebarBgImg'] == 'none', '左侧导航栏为纯色 #BCDFCB（无渐变）')
                     check(metrics['shellBg'] == 'rgb(255, 255, 255)' and metrics['shellBgImg'] == 'none' and metrics['stageBg'] == 'rgb(255, 255, 255)' and metrics['stageBgImg'] == 'none', '右侧工作台为纯白底色（无渐变）')
                     check('grid-template-columns' in metrics['shellTrans'], '左侧栏展开/收起启用 grid-template-columns 平滑动效')
@@ -600,14 +623,14 @@ def main() -> int:
                         overflow:document.documentElement.scrollWidth-window.innerWidth,
                         sidebarW:document.querySelector('#sidebar').getBoundingClientRect().width};
                     }""")
-                    check(all(abs(w - h) <= 1 and abs(w - 44) <= 1 for w, h in collapsed['sizes']) and collapsed['count'] == 8, '折叠侧栏：全部 8 个导航项成为 44×44 正圆徽章')
+                    check(all(abs(w - h) <= 1 and abs(w - 44) <= 1 for w, h in collapsed['sizes']) and collapsed['count'] == 9, '折叠侧栏：全部 9 个导航项成为 44×44 正圆徽章')
                     check(collapsed['hiddenTexts'] == collapsed['count'], '折叠侧栏：文字标签平滑隐去、仅保留图标徽章')
                     check(collapsed['toggleTrans'] != 'none', '折叠侧栏：收起/展开箭头平滑旋转动效生效')
                     active_collapsed = [n for n in collapsed['states'] if n['active']]
                     idle_collapsed = [n for n in collapsed['states'] if not n['active']]
                     report['collapsed_nav_diag'] = {'active': active_collapsed, 'idle': [{k: n[k] for k in ('bg', 'color', 'weight', 'shadow', 'radius')} for n in idle_collapsed]}
                     check(len(active_collapsed) == 1 and active_collapsed[0]['bg'] == 'rgba(255, 255, 255, 0.96)' and active_collapsed[0]['shadow'] != 'none' and active_collapsed[0]['weight'] == '650' and active_collapsed[0]['radius'] == '999px', '折叠侧栏：仅当前 .active 为 96% 白圆底（带阴影、650 字重、全圆角）')
-                    check(len(idle_collapsed) == 7 and all(n['bg'] == 'rgba(0, 0, 0, 0)' and n['shadow'] == 'none' and n['weight'] == '500' for n in idle_collapsed), '折叠侧栏：其余 7 个未选中图标透明无阴影（不再全部白圆底）')
+                    check(len(idle_collapsed) == 8 and all(n['bg'] == 'rgba(0, 0, 0, 0)' and n['shadow'] == 'none' and n['weight'] == '500' for n in idle_collapsed), '折叠侧栏：其余 8 个未选中图标透明无阴影（不再全部白圆底）')
                     check(collapsed['overflow'] <= 1, '折叠态无横向溢出')
                     shot('dashboard-1440-collapsed.png')
                     report['checks'].append('截图 dashboard-1440-collapsed.png（1440×900，折叠态正圆徽章）')
@@ -676,7 +699,7 @@ def main() -> int:
                         check(drawer['scrimVisible'] and drawer['expanded'] == 'true' and not drawer['inert'], f'{width}px 抽屉打开：遮罩可见、aria-expanded=true、链接可聚焦')
                         report.setdefault('drawer_geometry', {})[str(width)] = {k: drawer[k] for k in ('sidebarZ', 'scrimZ', 'topbarZ', 'cmdkZ', 'brandTop', 'brandH', 'topbarBottom', 'brandInSidebar', 'brandInTopbar', 'probeTag')}
                         check(drawer['sidebarZ'] == 42 and drawer['scrimZ'] == 41 and drawer['topbarZ'] == 30 and drawer['sidebarZ'] > drawer['topbarZ'] and drawer['scrimZ'] > drawer['topbarZ'] and drawer['sidebarZ'] > drawer['scrimZ'] and drawer['sidebarZ'] < drawer['cmdkZ'], f'{width}px 抽屉层叠：遮罩 z-index 41 / 侧栏 42 均高于顶栏 30，且低于命令面板 {drawer["cmdkZ"]}')
-                        check(drawer['brandTop'] is not None and drawer['brandTop'] >= 0 and drawer['brandInSidebar'] and not drawer['brandInTopbar'], f'{width}px 抽屉顶部贝叶斯品牌标识位于 .topbar 之上，顶部未被遮挡（brandTop={drawer["brandTop"]:.1f}，命中 {drawer["probeTag"]} ∈ #sidebar）')
+                        check(drawer['brandTop'] is not None and drawer['brandTop'] >= 0 and drawer['brandInSidebar'] and not drawer['brandInTopbar'], f'{width}px 抽屉顶部智商博学品牌标识位于 .topbar 之上，顶部未被遮挡（brandTop={drawer["brandTop"]:.1f}，命中 {drawer["probeTag"]} ∈ #sidebar）')
                         shot(f'sidebar-open-{width}.png')
                         if width == 390:
                             js("() => { const a=document.activeElement; if(a&&a.blur)a.blur(); }")
@@ -797,6 +820,39 @@ def main() -> int:
                       return {active:lab(active), idle:lab(idle)};
                     }""")
                     check(label_state['active']['opacity'] == '1' and label_state['active']['cols'] not in ('', '0px') and label_state['idle']['opacity'] == '0', '选中标签展开显示文字（opacity 1 / 非 0fr），未选中只显示图标')
+
+                    # ---------- 5b. standalone 智慧讲解agent page ----------
+                    page.click('#sidebar a[href="#studio"]')
+                    page.wait_for_selector('.tg-studio #narration-source')
+                    settle(450)
+                    studio_diag = js("""() => {
+                      const activeNav=[...document.querySelectorAll('#sidebar .nav-item.active')].map(i=>i.getAttribute('href'));
+                      const teachOrder=[...document.querySelectorAll('#teaching-nav .nav-item')].map(i=>({href:i.getAttribute('href'),text:i.querySelector('.nav-text')?.textContent?.trim()||''}));
+                      const opts=[...document.querySelectorAll('#narration-source option')].map(o=>({value:o.value,text:o.textContent.trim()}));
+                      return {activeNav, teachOrder, opts, h1:document.querySelector('.tg-studio h1')?.textContent?.trim()||'',
+                        breadcrumb:document.querySelector('#breadcrumb-page')?.textContent?.trim()||'',
+                        sections:document.querySelectorAll('.nar-section-list .nar-section').length,
+                        pubText:document.querySelector('.tg-studio-course-bar')?.innerText||'',
+                        overflow:document.documentElement.scrollWidth-window.innerWidth};
+                    }""")
+                    report['studio_diag'] = studio_diag
+                    check(studio_diag['teachOrder'] == [{'href': '#dashboard', 'text': '教学工作台'}, {'href': '#upload', 'text': '制作教学网页'}, {'href': '#studio', 'text': '智慧讲解agent'}], '教学空间侧栏顺序为：教学工作台 → 制作教学网页 → 智慧讲解agent')
+                    check(studio_diag['activeNav'] == ['#studio'] and studio_diag['h1'] == '智慧讲解agent' and studio_diag['breadcrumb'] == '智慧讲解agent', '独立进入「智慧讲解agent」时高亮独立导航项并展示统一标题与面包屑')
+                    check(len(studio_diag['opts']) >= 3 and studio_diag['sections'] == 3 and '未发布草稿' in studio_diag['pubText'] and studio_diag['overflow'] <= 1, '「智慧讲解agent」列出已完成/已发布教学网页与小节，无横向溢出')
+                    page.select_option('#narration-source', 's-ready1')
+                    wait_for_js("document.querySelector('.tg-studio-course-bar')?.innerText.includes('已发布')", timeout=8000)
+                    settle(350)
+                    pub_switched = js("() => ({text: document.querySelector('.tg-studio-course-bar')?.innerText || '', overflow: document.documentElement.scrollWidth - window.innerWidth})")
+                    check('已发布' in pub_switched['text'] and '更新版本' in pub_switched['text'] and pub_switched['overflow'] <= 1, '「智慧讲解agent」切换至已发布教学网页后展示已发布状态与更新版本入口，无横向溢出')
+                    shot('studio-narration-1440.png')
+                    page.click('#studio-mode-video')
+                    page.wait_for_selector('#studio-pane-video:not([hidden]) #video-brief')
+                    settle(350)
+                    check(overflow()['doc'] <= 1, '「智慧讲解agent」自主教学视频标签无横向溢出')
+                    shot('studio-video-1440.png')
+                    page.click('#studio-mode-narration')
+                    page.wait_for_selector('#studio-pane-narration:not([hidden]) #narration-source')
+                    settle(250)
 
                     # ---------- 6. work review tabs local refresh ----------
                     page.click('#sidebar a[href="#works"]')

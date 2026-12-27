@@ -14,7 +14,7 @@ type Classroom = {
   select: (id: string) => void;
   pause: (reason: string) => void;
   leave: () => void;
-  resume: () => void;
+  resume: (from?: string) => void;
   block: (id: Blocker, on: boolean, reason: string) => void;
   setRate: (rate: number) => void;
   showAssistant: (open: boolean) => void;
@@ -56,8 +56,9 @@ export const useClassroom = create<Classroom>((set, get) => ({
       blockers: [],
       pausedReason: "已离开当前课堂",
     }),
-  resume: () => {
-    if (!get().blockers.length) set({ playing: true, pausedReason: "" });
+  resume: (from) => {
+    const { current, blockers } = get();
+    if (!blockers.length) set({ current: from ?? current, playing: true, pausedReason: "" });
   },
   block: (id, on, reason) =>
     set((s) => ({

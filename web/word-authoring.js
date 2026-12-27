@@ -6,6 +6,19 @@ const STATUS_LABELS={submitting:'正在提交任务',queued:'任务已排队',ru
 const RUNNING_LABELS={making:'制作进行中',reviewing:'正在质量审核',revising:'正在修订',rechecking:'正在复核'};
 const CHECK_LABELS={source_coverage:'教材内容覆盖',formulas:'公式保真与一致性',word_render:'Word 排版与可编辑性',web_runtime:'网页交互与运行',labs_runtime:'Python 实验运行'};
 const encode=encodeURIComponent;
+function displayAgentText(value){
+  if(typeof value!=='string')return value;
+  return value.replace(/([ \t]*)(?<![A-Za-z0-9_./-])DSH(?![A-Za-z0-9_./-])([ \t]*)/gi,(match,lead,trail,offset,source)=>{
+    const before=offset>0?source[offset-1]:'';
+    const after=source[offset+match.length]||'';
+    const keepLead=/[A-Za-z0-9/]/.test(before)&&lead?' ':'';
+    const keepTrail=/[A-Za-z0-9/]/.test(after)&&trail?' ':'';
+    return `${keepLead}教学智能体${keepTrail}`;
+  });
+}
+function statusHeading(job){
+  return job.status==='running'&&!job.pause_requested?'教学智能体':jobStatusLabel(job);
+}
 function pendingReviewCount(job={}){
   if(Number.isFinite(job.pending_review_items)&&job.pending_review_items>=0)return Math.floor(job.pending_review_items);
   const review=job.review;
@@ -70,14 +83,14 @@ function progressPanel(job,esc){
 function activityPanel(job,esc){
   const activity=job.runtime_activity;if(!activity||typeof activity!=='object')return '';
   const active=wordAuthoringIsActive(job),stopped=STOPPED_STATUSES.has(job.status);
-  const label=typeof activity.label==='string'?activity.label.trim():'';
+  const label=typeof activity.label==='string'?displayAgentText(activity.label.trim()):'';
   const action=active?label:label.replace(/^正在\s*/, '');
   const parts=[];
   const count=value=>Number.isFinite(value)&&value>=0?Math.floor(value):null;
   const responses=count(activity.model_response_count),calls=count(activity.tool_call_count),completed=count(activity.tool_completed_count);
-  if(responses!==null)parts.push(`模型响应 ${responses} 次`);
-  if(completed!==null)parts.push(`工具已完成 ${completed} 次${calls!==null?`（已发起 ${calls} 次）`:''}`);
-  else if(calls!==null)parts.push(`工具已发起 ${calls} 次`);
+  if(responses!==null)parts.push(`智能体响应 ${responses} 次`);
+  if(completed!==null)parts.push(`智能体已完成 ${completed} 次${calls!==null?`（已发起 ${calls} 次）`:''}`);
+  else if(calls!==null)parts.push(`智能体已发起 ${calls} 次`);
   const date=typeof activity.last_activity_at==='string'?new Date(activity.last_activity_at):null;
   const time=date&&Number.isFinite(date.getTime())?date.toLocaleTimeString('zh-CN',{hour12:false}):'';
   if(!action&&!parts.length&&!time)return '';
@@ -113,8 +126,8 @@ function previewUrl(value){
   return typeof value==='string'&&/^\/api\/v1\/word-authoring\/preview\/[A-Za-z0-9_-]+\//.test(value)&&!value.includes('\\')&&!value.includes('..')?value:'';
 }
 function reviewText(value){
-  if(typeof value==='string')return value;
-  return value?.message||value?.description||value?.detail||value?.issue||value?.summary||JSON.stringify(value??'');
+  if(typeof value==='string')return displayAgentText(value);
+  return displayAgentText(value?.message||value?.description||value?.detail||value?.issue||value?.summary||JSON.stringify(value??''));
 }
 function evidenceText(value){
   if(typeof value==='string')return value;
@@ -128,7 +141,7 @@ function evidenceText(value){
 function reviewPanel(job,esc){
   const review=job.review;if(!review)return '';
   const items=Array.isArray(review)?review:review.issues||review.findings||review.blockers||[],checks=Array.isArray(review.checks)?review.checks:[];
-  const summary=typeof review==='string'?review:review.summary||review.message||'';
+  const summary=displayAgentText(typeof review==='string'?review:review.summary||review.message||'');
   return `<details class="word-authoring-review"${job.status==='needs_revision'?' open':''}><summary>质量审核记录${Array.isArray(items)&&items.length?` · ${items.length} 项待处理`:''}</summary>${summary?`<p>${esc(summary)}</p>`:''}${Array.isArray(items)&&items.length?`<ul>${items.map(item=>`<li>${esc(reviewText(item))}</li>`).join('')}</ul>`:''}${checks.length?`<ul>${checks.map(check=>`<li>${esc(CHECK_LABELS[check.id]||check.name||check.label||check.id||'检查项')}：${esc(({passed:'已通过',failed:'未通过',not_verified:'未验证',skipped:'未执行'})[check.status]||'未验证')}${check.summary||check.message?' · '+esc(check.summary||check.message):''}${evidenceText(check.evidence)?`<br><span class="muted">核验依据：${esc(evidenceText(check.evidence))}</span>`:''}</li>`).join('')}</ul>`:''}${!summary&&(!Array.isArray(items)||!items.length)&&!checks.length?'<p class="muted">审核记录已保存，可下载验收报告查看具体证据。</p>':''}</details>`;
 }
 function usagePanel(job,esc){
@@ -143,7 +156,7 @@ function usagePanel(job,esc){
   if(Number.isFinite(input))parts.push(`输入 ${input.toLocaleString('zh-CN')}`);
   if(Number.isFinite(output))parts.push(`输出 ${output.toLocaleString('zh-CN')}`);
   if(!parts.length&&Number.isFinite(total))parts.push(`共 ${total.toLocaleString('zh-CN')}`);
-  return parts.length?`<p class="muted word-authoring-usage">本次 DSH 用量：${esc(parts.join(' / '))} tokens</p>`:'';
+  return parts.length?`<p class="muted word-authoring-usage">本次教学智能体用量：${esc(parts.join(' / '))} tokens</p>`:'';
 }
 
 function actionsPanel(job,{active,busy,lastCheckedAt,hasPreview,bundle,esc}){
@@ -167,7 +180,7 @@ export function renderWordAuthoring(job,{esc,title='',revisionRequest='',pollErr
   const createdAtText=formatMinuteTime(job.created_at),finishedAtText=job.status==='succeeded'?formatMinuteTime(job.updated_at):'';
   const timeSummary=createdAtText?`<p class="muted word-authoring-time">制作时间：${esc(createdAtText)}${finishedAtText&&finishedAtText!==createdAtText?` · 完成于 ${esc(finishedAtText)}`:''}</p>`:'';
   const unconfirmedNotice=job.execution_unconfirmed&&STOPPED_STATUSES.has(job.status)?'<div class="word-authoring-error" role="alert">执行器租约已超时且旧进程状态未确认；已生成成果与检查点已保留，平台不会自动重放付费请求。请确认旧执行器已停止并解锁后再手动继续。</div>':'';
-  return `<section class="panel word-authoring" aria-label="Word 教案制作"><div class="word-authoring-inner"><div class="word-authoring-mark${active?' is-working':''}" aria-hidden="true">${job.status==='succeeded'?'✓':'↻'}</div><h2>${esc(titleText)}</h2>${title?`<p class="muted word-authoring-title">${esc(title)}</p>`:''}${timeSummary}<ol class="word-authoring-stages" aria-label="制作阶段">${stages.map((stage,index)=>`<li class="is-${stage.status}"${stage.status==='active'?' aria-current="step"':''}><span class="word-stage-number">${stage.status==='done'?'✓':index+1}</span><strong>${stage.label}</strong><small>${esc(stage.detail)}</small></li>`).join('')}</ol><div class="word-authoring-status" role="status"><strong>${esc(jobStatusLabel(job))}</strong><p>${esc(job.detail||'DSH 将依据已确认的 Word 范围和 v12 规则制作、审核并按需修订。')}</p>${activityPanel(job,esc)}${job.status==='succeeded'?'<p class="muted">可以预览、下载成果；如有新的教学要求，可在下方提出修改并重新复核。</p>':''}</div>${job.error_message?`<div class="word-authoring-error" role="alert">${esc(job.error_message)}</div>`:''}${unconfirmedNotice}${pollError?`<div class="word-authoring-poll-notice" role="status" aria-live="polite" style="margin:10px 0;padding:10px 14px;border:1px solid #e2c08d;border-radius:10px;background:#fdf6ea;color:#7a4b12;font-size:13.5px">${esc(pollError)}</div>`:''}${progressPanel(job,esc)}${usagePanel(job,esc)}${actionsPanel(job,{active,busy,lastCheckedAt,hasPreview,bundle,esc})}${reviewPanel(job,esc)}${artifacts.length&&job.status!=='succeeded'?`<section class="word-authoring-results" aria-label="制作成果"><div class="between"><div><h3>${job.status==='succeeded'?'制作成果':'已保留的成果'}</h3>${job.status!=='succeeded'?'<p class="muted">当前成果尚未通过本轮审核。</p>':''}</div>${hasPreview?'<button type="button" class="btn primary" data-word-action="preview">预览配套网页</button>':''}</div><ul class="word-authoring-files">${downloads.map(item=>`<li><span><strong>${esc(item.name||item.path||'成果文件')}</strong><small>${esc(({lesson:'可编辑 Word 教案',site:'交互网页',labs:'Python 实验',readme:'使用说明',report:'验收报告'})[item.kind]||'成果文件')}</small></span><a class="btn small" href="${esc(jobFileUrl(job,item,true))}" download>下载</a></li>`).join('')}</ul>${extraFiles?`<p class="muted">另有 ${extraFiles} 个配套文件，请下载完整资源包。</p>`:''}<a class="btn" href="${esc(bundle)}" download>下载完整资源包</a></section>`:''}${job.status==='succeeded'?'<div class="editor-next-paths"><div class="editor-next-path primary-path"><div><strong>继续讲解演示与发布</strong><p>可为需要的小节制作讲解和教学视频，也可进入后直接预览并发布。</p></div><button type="button" class="btn primary" data-course-action="go-narration">下一步：讲解演示</button></div></div>':''}${!active&&job.status!=='paused'&&job.job_id?`<section class="word-authoring-revision"><h3>按需修订与复核</h3><label for="word-revision-request">告诉 DSH 需要怎样修改</label><textarea id="word-revision-request" rows="4" maxlength="5000" placeholder="例如：把案例换为本地企业，并为移动平均法补充一个可操作的对照实验。">${esc(revisionRequest)}</textarea><p class="muted">将基于当前成果修改，并重新进行质量审核。</p><button type="button" class="btn primary" data-word-action="revise"${busy?' disabled':''}>提交修改并复核</button></section>`:''}</div></section>`;
+  return `<section class="panel word-authoring" aria-label="Word 教案制作"><div class="word-authoring-inner"><div class="word-authoring-mark${active?' is-working':''}" aria-hidden="true">${job.status==='succeeded'?'✓':'↻'}</div><h2>${esc(titleText)}</h2>${title?`<p class="muted word-authoring-title">${esc(title)}</p>`:''}${timeSummary}<ol class="word-authoring-stages" aria-label="制作阶段">${stages.map((stage,index)=>`<li class="is-${stage.status}"${stage.status==='active'?' aria-current="step"':''}><span class="word-stage-number">${stage.status==='done'?'✓':index+1}</span><strong>${stage.label}</strong><small>${esc(stage.detail)}</small></li>`).join('')}</ol><div class="word-authoring-status" role="status"><strong>${esc(statusHeading(job))}</strong><p>${esc(displayAgentText(job.detail||'教学智能体将依据已确认的 Word 范围和 v12 规则制作、审核并按需修订。'))}</p>${activityPanel(job,esc)}${job.status==='succeeded'?'<p class="muted">可以预览、下载成果；如有新的教学要求，可在下方提出修改并重新复核。</p>':''}</div>${job.error_message?`<div class="word-authoring-error" role="alert">${esc(displayAgentText(job.error_message))}</div>`:''}${unconfirmedNotice}${pollError?`<div class="word-authoring-poll-notice" role="status" aria-live="polite" style="margin:10px 0;padding:10px 14px;border:1px solid #e2c08d;border-radius:10px;background:#fdf6ea;color:#7a4b12;font-size:13.5px">${esc(displayAgentText(pollError))}</div>`:''}${progressPanel(job,esc)}${usagePanel(job,esc)}${actionsPanel(job,{active,busy,lastCheckedAt,hasPreview,bundle,esc})}${reviewPanel(job,esc)}${artifacts.length&&job.status!=='succeeded'?`<section class="word-authoring-results" aria-label="制作成果"><div class="between"><div><h3>${job.status==='succeeded'?'制作成果':'已保留的成果'}</h3>${job.status!=='succeeded'?'<p class="muted">当前成果尚未通过本轮审核。</p>':''}</div>${hasPreview?'<button type="button" class="btn primary" data-word-action="preview">预览配套网页</button>':''}</div><ul class="word-authoring-files">${downloads.map(item=>`<li><span><strong>${esc(item.name||item.path||'成果文件')}</strong><small>${esc(({lesson:'可编辑 Word 教案',site:'交互网页',labs:'Python 实验',readme:'使用说明',report:'验收报告'})[item.kind]||'成果文件')}</small></span><a class="btn small" href="${esc(jobFileUrl(job,item,true))}" download>下载</a></li>`).join('')}</ul>${extraFiles?`<p class="muted">另有 ${extraFiles} 个配套文件，请下载完整资源包。</p>`:''}<a class="btn" href="${esc(bundle)}" download>下载完整资源包</a></section>`:''}${job.status==='succeeded'?'<div class="editor-next-paths"><div class="editor-next-path primary-path"><div><strong>直接预览与发布</strong><p>教学网页与配套实验已审核通过，可直接检查学生视角并发布到公开课程或班级。</p></div><button type="button" class="btn primary" data-course-action="go-review">直接预览与发布</button></div><div class="editor-next-path"><div><strong>制作智慧讲解与视频（可选）</strong><p>前往「智慧讲解agent」为需要的小节制作语音讲解或教学视频，完成后再一并发布。</p></div><button type="button" class="btn" data-course-action="go-narration">进入智慧讲解agent</button></div></div>':''}${!active&&job.status!=='paused'&&job.job_id?`<section class="word-authoring-revision"><h3>按需修订与复核</h3><label for="word-revision-request">告诉教学智能体需要怎样修改</label><textarea id="word-revision-request" rows="4" maxlength="5000" placeholder="例如：把案例换为本地企业，并为移动平均法补充一个可操作的对照实验。">${esc(revisionRequest)}</textarea><p class="muted">将基于当前成果修改，并重新进行质量审核。</p><button type="button" class="btn primary" data-word-action="revise"${busy?' disabled':''}>提交修改并复核</button></section>`:''}</div></section>`;
 }
 
 export function wordReadinessMessage(capability) {
@@ -182,8 +195,8 @@ export function wordReadinessMessage(capability) {
     if (labelIndex >= 0) missing[labelIndex] = detail;
     else missing.unshift(detail);
   }
-  if (missing.length) return 'Word 教案制作服务尚未就绪，请管理员处理：' + [...new Set(missing)].join('；') + '。';
-  return capability.message || capability.detail || 'Word 教案制作服务尚未就绪，请管理员检查制作运行环境。';
+  if (missing.length) return 'Word 教案制作服务尚未就绪，请管理员处理：' + [...new Set(missing.map(displayAgentText))].join('；') + '。';
+  return displayAgentText(capability.message || capability.detail || 'Word 教案制作服务尚未就绪，请管理员检查制作运行环境。');
 }
 
 export function createWordAuthoring({api,content,esc,notify,openDialog,dialog,getContext,update,onScope,onPreview}){

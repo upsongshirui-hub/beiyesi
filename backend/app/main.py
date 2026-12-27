@@ -7,7 +7,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
 from . import (audit_pack, skill_api, auth, assessments, classes, roster, phone_auth, qmd, lesson_export, lesson_review, model_config,
-               generation_capabilities, courses, course_publication, narration, narration_auto, usage, site_feedback, student_works, work_social)
+               generation_capabilities, courses, course_publication, narration, narration_auto, usage, site_feedback, student_works, work_social,
+               homepage_video, experiments)
 from .config import Settings
 from .core import AppError
 from .db import configure_database
@@ -51,7 +52,7 @@ def create_app(settings: Settings | None = None):
     settings = settings or Settings()
     from .site_archive import guard_startup
     guard_startup(settings)
-    app = FastAPI(title="贝叶斯教学平台", version="0.1.0")
+    app = FastAPI(title="智商博学教学平台", version="0.1.0")
     app.state.settings = settings
     configure_database(app, settings)
     from .generation_queue import JobRepository, enabled
@@ -191,6 +192,7 @@ def create_app(settings: Settings | None = None):
     app.include_router(classes.router, prefix="/api/v1")
     app.include_router(courses.router, prefix="/api/v1")
     app.include_router(assessments.router, prefix="/api/v1")
+    app.include_router(experiments.router, prefix="/api/v1")
     app.include_router(academy_router, prefix="/api/v1")
     app.include_router(academy_admin_router, prefix="/api/v1")
     app.include_router(academy_class_router, prefix="/api/v1")
@@ -211,6 +213,7 @@ def create_app(settings: Settings | None = None):
     app.include_router(model_config.router, prefix="/api/v1")
     app.include_router(skill_api.router, prefix="/api/v1")
     app.include_router(site_feedback.router, prefix="/api/v1")
+    app.include_router(homepage_video.router, prefix="/api/v1")
     from . import work_bundles
     app.include_router(work_bundles.static)
     app.include_router(work_bundles.router,prefix="/api/v1")

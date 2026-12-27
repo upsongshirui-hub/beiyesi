@@ -4,7 +4,7 @@ import "./yangshi.css";
 
 export function ExploreCards() {
   return <section aria-labelledby="academy-entry">
-    <div className="qukuai-tou"><h2 id="academy-entry">探索专区</h2><span>贝叶斯学苑空间</span></div>
+    <div className="qukuai-tou"><h2 id="academy-entry">探索专区</h2><span>智商博学学苑空间</span></div>
     <article className="xy-explore-card xy-explore-library">
       <div className="xy-card-art xy-book-art" aria-hidden="true">
         <div className="xy-mini-shelf">{["国富论", "通论", "利率与价格"].map((title,i) => <span key={title} className={"xy-spine tone-" + i}>{title}</span>)}</div>

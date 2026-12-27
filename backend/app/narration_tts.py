@@ -70,7 +70,40 @@ class DshSpeechProvider:
         except ProviderError as exc:
             raise TTSError(str(exc), exc.code, exc.retryable) from exc
         except (KeyError, ValueError) as exc:
-            raise TTSError("DSH 未返回有效配音文件") from exc
+            raise TTSError("教学智能体未返回有效配音文件") from exc
+
+    async def synthesize_batch(self, items: list[dict[str, str]], voice: VoiceSettings,
+                               work_dir: Path, output_dir: Path, *, concurrency: int = 5) -> dict:
+        from .dsh_runtime import ROOT, run
+        from .qmd import ProviderError
+        work_dir = Path(work_dir)
+        work_dir.mkdir(parents=True, exist_ok=True)
+        batch_path = work_dir / "tts-batch.json"
+        spec = {
+            "model": self.model,
+            "voice": voice.voice or self.default_voice,
+            "rate": voice.speech_rate,
+            "output_dir": str(Path(output_dir).resolve()),
+            "concurrency": max(1, min(6, int(concurrency or 5))),
+            "items": items,
+        }
+        batch_path.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+        try:
+            payload = await run(
+                {
+                    "operation": "tool",
+                    "server": str(ROOT / "tools/mcp/media_server.mjs"),
+                    "tool": "synthesize_audio_batch",
+                    "arguments": {"batch_path": str(batch_path.resolve())},
+                },
+                timeout=300,
+            )
+            result = payload.get("result")
+            if not isinstance(result, dict):
+                raise TTSError("教学智能体未返回有效批量配音结果")
+            return result
+        except ProviderError as exc:
+            raise TTSError(str(exc), exc.code, exc.retryable) from exc
 
 
 # Voices are suggestions shown to teachers; any provider voice id is accepted.
@@ -273,9 +306,88 @@ class AudioCache:
                 await asyncio.sleep(2 ** attempt)
         duration = mp3_duration_ms(audio)
         target = self.path(digest)
-        temporary = target.with_suffix(".tmp")
+        temporary = target.with_name(f"{target.name}.{os.getpid()}.{threading.get_ident()}.tmp")
         temporary.write_bytes(audio)
         os.replace(temporary, target)
-        (self.directory / f"{digest}.json").write_text(
-            json.dumps({"duration_ms": duration, "chars": len(text), "words": words}), encoding="utf-8")
+        meta_path = self.directory / f"{digest}.json"
+        meta_tmp = meta_path.with_name(f"{meta_path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        meta_tmp.write_text(json.dumps({"duration_ms": duration, "chars": len(text), "words": words}), encoding="utf-8")
+        os.replace(meta_tmp, meta_path)
         return digest, duration, True, words
+
+    async def ensure_batch(self, provider: SpeechProvider, voice: VoiceSettings, texts: list[str],
+                           work_dir: Path, *, concurrency: int = 5, on_done=None,
+                           check_cancel=None) -> dict[str, tuple[str, int, bool, list[dict]]]:
+        """Synthesize multiple unique texts with cache reuse and single-session DSH batching."""
+        results: dict[str, tuple[str, int, bool, list[dict]]] = {}
+        wants_words = hasattr(provider, "synthesize_with_words")
+        missing: list[tuple[str, str]] = []
+        for text in texts:
+            if check_cancel:
+                check_cancel()
+            digest = self.key(provider, voice, text)
+            meta = self.meta(digest) if self.exists(digest) else None
+            if meta is not None and (not wants_words or "words" in meta):
+                results[text] = (digest, int(meta["duration_ms"]), False, meta.get("words") or [])
+                if on_done:
+                    on_done(text, results[text])
+            else:
+                missing.append((text, digest))
+
+        if not missing:
+            return results
+
+        if hasattr(provider, "synthesize_batch") and len(missing) >= 2:
+            if check_cancel:
+                check_cancel()
+            batch_items = [{"id": digest, "text": text, "filename": f"{digest}.mp3"} for text, digest in missing]
+            batch_res = await provider.synthesize_batch(
+                batch_items, voice, work_dir, self.directory, concurrency=concurrency
+            )
+            failed_map = {
+                str(item.get("id") or ""): (str(item.get("error") or "语音合成失败"), str(item.get("code") or "TTS_FAILED"))
+                for item in (batch_res.get("failed") or []) if isinstance(item, dict)
+            }
+            if len(failed_map) >= len(missing) and not (batch_res.get("completed") or []):
+                first_msg, first_code = next(iter(failed_map.values()), ("语音合成失败", "TTS_FAILED"))
+                raise TTSError(first_msg, first_code)
+            for text, digest in missing:
+                if check_cancel:
+                    check_cancel()
+                target = self.path(digest)
+                if digest in failed_map or not target.is_file():
+                    # Retry isolated failed item once via standard ensure path.
+                    item_res = await self.ensure(provider, voice, text)
+                    results[text] = item_res
+                    if on_done:
+                        on_done(text, item_res)
+                    continue
+                audio_bytes = target.read_bytes()
+                duration = mp3_duration_ms(audio_bytes)
+                meta_path = self.directory / f"{digest}.json"
+                meta_tmp = meta_path.with_name(f"{meta_path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+                meta_tmp.write_text(json.dumps({"duration_ms": duration, "chars": len(text), "words": []}), encoding="utf-8")
+                os.replace(meta_tmp, meta_path)
+                results[text] = (digest, duration, True, [])
+                if on_done:
+                    on_done(text, results[text])
+            return results
+
+        gate = asyncio.Semaphore(max(1, int(concurrency or 5)))
+
+        async def run_one(text: str):
+            if check_cancel:
+                check_cancel()
+            async with gate:
+                if check_cancel:
+                    check_cancel()
+                res = await self.ensure(provider, voice, text)
+                results[text] = res
+                if on_done:
+                    on_done(text, res)
+
+        outcomes = await asyncio.gather(*(run_one(text) for text, _ in missing), return_exceptions=True)
+        failure = next((r for r in outcomes if isinstance(r, BaseException)), None)
+        if failure:
+            raise failure
+        return results

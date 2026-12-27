@@ -31,7 +31,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from . import shuju, suanfa as S
-from .luyou import data_of
+from .luyou import Store, data_of, selected_store, state_path
 
 ROOT = Path(__file__).resolve().parents[4] / "xiaozhen"
 SAVE = Path(os.environ.get("KAFEI_STORY_SAVE") or ROOT / "data" / "shiyan" / "kafei_story")
@@ -72,17 +72,17 @@ def _safe(xh):
     return xh
 
 
-def load(xh):
-    f = SAVE / f"{xh}.json"
+def load(xh, store: Store | None = None):
+    f = state_path(SAVE, xh, store)
     if not f.exists():
         raise HTTPException(404, "还没有开始剧情")
     return json.loads(f.read_text(encoding="utf-8"))
 
 
 def save(st):
-    SAVE.mkdir(parents=True, exist_ok=True)
     st["updated"] = time.strftime("%Y-%m-%d %H:%M:%S")
-    path = SAVE / f"{st['xh']}.json"
+    path = state_path(SAVE, st["xh"], st["store"])
+    path.parent.mkdir(parents=True, exist_ok=True)
     draft = path.with_suffix(".tmp")
     draft.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
     draft.replace(path)
@@ -168,7 +168,7 @@ def _handover(store, sales):
 
 
 def chapter_payload(st, ch):
-    D = data_of(st["xh"])
+    D = data_of(st["xh"], st["store"])
     store = st["store"]
     info = shuju.STORES[store]
     y, tr, va, te, tv = D.parts("sales")
@@ -304,7 +304,7 @@ def _acf_cards(D):
 
 
 def _future(st):
-    D = data_of(st["xh"])
+    D = data_of(st["xh"], st["store"])
     spec = st.get("audition", {}).get("main_spec") or dict(model="snaive")
     try:
         f = S.op_future(D, spec, "rolling")
@@ -318,7 +318,7 @@ def _future(st):
 
 # ============================================================ 每章的判定
 def judge(st, ch, ans):
-    D = data_of(st["xh"])
+    D = data_of(st["xh"], st["store"])
     store = st["store"]
     y, tr, va, te, tv = D.parts("sales")
     out = dict(lines=[], score=0)
@@ -550,7 +550,7 @@ def judge(st, ch, ans):
 
 # ============================================================ 终章：营业 → 结局 → 评价
 def finale(st):
-    D = data_of(st["xh"])
+    D = data_of(st["xh"], st["store"])
     o = st["orders"]
     fut = st.get("future") or _future(st)
     booking = fut.get("booking")
@@ -674,15 +674,15 @@ def _view(st):
 
 
 @router.post("/api/kafei/story/start")
-def start(r: StartReq):
+def start(r: StartReq, store: Store | None = None):
     xh = _safe(r.xuehao)
     with _lock:
-        f = SAVE / f"{xh}.json"
+        f = state_path(SAVE, xh, store)
         if f.exists() and not r.restart:
-            st = load(xh)
+            st = load(xh, store)
         else:
-            hist = load(xh).get("history", []) if f.exists() else []
-            D = data_of(xh)
+            hist = load(xh, store).get("history", []) if f.exists() else []
+            D = data_of(xh, store)
             st = dict(xh=xh, name=r.name.strip()[:16], store=D.store, chapter="prologue", scores={}, answers={},
                       history=hist, created=time.strftime("%Y-%m-%d %H:%M:%S"))
         if r.name.strip():
@@ -692,10 +692,10 @@ def start(r: StartReq):
 
 
 @router.get("/api/kafei/story/chapter")
-def chapter(xh: str, ch: str):
+def chapter(xh: str, ch: str, store: Store | None = None):
     xh = _safe(xh)
     with _lock:
-        st = load(xh)
+        st = load(xh, store)
         if ch not in CHAPTERS:
             raise HTTPException(400, "未知章节")
         if ch != st.get("chapter", "prologue"):
@@ -712,10 +712,10 @@ def chapter(xh: str, ch: str):
 
 
 @router.post("/api/kafei/story/answer")
-def answer(r: AnsReq):
+def answer(r: AnsReq, store: Store | None = None):
     xh = _safe(r.xh)
     with _lock:
-        st = load(xh)
+        st = load(xh, store)
         parent = {"audition_main": "audition", "order_quote": "orders"}.get(r.ch, r.ch)
         if parent != st.get("chapter", "prologue") or parent not in CHAPTERS[:-1]:
             raise HTTPException(409, "该步骤已封存或尚未开始，请刷新交班页")
@@ -730,18 +730,18 @@ def answer(r: AnsReq):
 
 
 @router.get("/api/kafei/story/ses")
-def ses_line(xh: str, alpha: float):
+def ses_line(xh: str, alpha: float, store: Store | None = None):
     """α 调音台：返回某个 α 下 SES 在验证集上的走线与 RMSE（实时拖动用）。"""
-    D = data_of(_safe(xh))
+    D = data_of(_safe(xh), store)
     a = round(min(.98, max(.02, round(alpha / .02) * .02)), 2)
     f = S.op_fit(D, dict(model="ses", params=dict(alpha=a)), "rolling")
     return dict(alpha=a, pred=f["pred"], rmse=f["score"]["RMSE"])
 
 
 @router.get("/api/kafei/story/summary")
-def summary(xh: str):
+def summary(xh: str, store: Store | None = None):
     """小镇侧用：取该学生的最近结局，用于回流（店门口排队、林晓台词）。"""
-    f = SAVE / f"{_safe(xh)}.json"
+    f = state_path(SAVE, xh, store if store is not None else selected_store(xh))
     if not f.exists():
         return dict(started=False)
     st = json.loads(f.read_text(encoding="utf-8"))

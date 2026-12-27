@@ -171,13 +171,28 @@
       `;
       (document.head || document.documentElement).appendChild(style);
     };
+    const headingFor = target => {
+      if (!target) return null;
+      if (target.matches(headingSelector)) return target;
+      const inner = target.querySelector(headingSelector);
+      if (inner) return inner;
+      if (!target.textContent.trim() && target.nextElementSibling?.matches(headingSelector)) {
+        return target.nextElementSibling;
+      }
+      return null;
+    };
     const linkAnchor = link => {
-      try {
-        const url = new URL(link.getAttribute('href'), document.baseURI);
-        const current = new URL(document.URL);
-        if (url.origin !== current.origin || url.pathname !== current.pathname || url.search !== current.search) return '';
-        return decodeURIComponent(url.hash.slice(1));
-      } catch (_) { return ''; }
+      const href = link.getAttribute('href');
+      if (href && href !== '#' && !/^javascript:/i.test(href.trim())) {
+        try {
+          const url = new URL(href, document.baseURI);
+          const current = new URL(document.URL);
+          if (url.origin !== current.origin || url.pathname !== current.pathname || url.search !== current.search) return '';
+          if (url.hash.length > 1) return decodeURIComponent(url.hash.slice(1));
+        } catch (_) { return ''; }
+      }
+      const target = link.getAttribute('data-target') || link.getAttribute('data-section') || '';
+      return target.replace(/^#/, '');
     };
     const applyExplanations = () => {
       if (!explanationDomReady) return;
@@ -188,10 +203,11 @@
       document.querySelectorAll('[data-jinke-explain-badge]').forEach(badge => badge.remove());
       if (!explanationSections.size) return;
       installExplanationStyles();
+      const explanationHeadings = new Map();
       for (const [anchor, title] of explanationSections) {
         const target = document.getElementById(anchor);
-        const heading = target?.matches(headingSelector) ? target : target?.querySelector(headingSelector);
-        if (!heading) continue;
+        const heading = headingFor(target);
+        if (!heading || explanationHeadings.has(heading)) continue;
         const button = document.createElement('button');
         button.type = 'button';
         button.setAttribute('data-jinke-explain', anchor);
@@ -210,14 +226,23 @@
         });
         heading.appendChild(button);
         explanationButtons.set(anchor, button);
+        explanationHeadings.set(heading, anchor);
       }
-      const navLinks = document.querySelectorAll('nav a[href], [role="navigation"] a[href], aside a[href], .toc a[href], #toc a[href], #nav a[href], .sidebar a[href]');
+      const navLinks = document.querySelectorAll('nav a[href], [role="navigation"] a[href], aside a[href], .toc a[href], #toc a[href], #nav a[href], .sidebar a[href], #sidebar a[href], .side-nav a[href], .sidenav a[href]');
       for (const link of navLinks) {
-        const anchor = linkAnchor(link);
-        if (!explanationButtons.has(anchor)) continue;
+        const rawAnchor = linkAnchor(link);
+        if (!rawAnchor) continue;
+        let matchedAnchor = explanationButtons.has(rawAnchor) ? rawAnchor : '';
+        if (!matchedAnchor) {
+          const linkHeading = headingFor(document.getElementById(rawAnchor));
+          if (linkHeading && explanationHeadings.has(linkHeading)) {
+            matchedAnchor = explanationHeadings.get(linkHeading);
+          }
+        }
+        if (!matchedAnchor || link.querySelector('[data-jinke-explain-badge]')) continue;
         const badge = document.createElement('span');
         badge.className = 'nav-tag nav-tag--jinke-explain';
-        badge.setAttribute('data-jinke-explain-badge', anchor);
+        badge.setAttribute('data-jinke-explain-badge', matchedAnchor);
         badge.textContent = '讲解';
         (link.querySelector('.nav-tags') || link).appendChild(badge);
       }
@@ -279,8 +304,81 @@
         requestAnimationFrame(publishPosition);
       }
     };
+    const installStudentChromeStyles = () => {
+      if (document.querySelector('[data-jinke-student-topbar-styles]')) return;
+      const style = document.createElement('style');
+      style.setAttribute('data-jinke-student-topbar-styles', '1');
+      style.textContent = `
+        html[data-jinke-student-topbar-hidden="1"] { --top: 0px !important; }
+        html[data-jinke-student-topbar-hidden="1"] header.topbar { display: none !important; }
+      `;
+      (document.head || document.documentElement).appendChild(style);
+    };
+    const hideCourseTopbar = () => {
+      const topbars = [...document.querySelectorAll('header.topbar')].filter(el => !el.closest('.kg-overlay,.graph-overlay'));
+      if (!topbars.length) return;
+      const compact = topbars.some(el => {
+        const style = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        return (style.position === 'fixed' || style.position === 'sticky')
+          && rect.top <= 8 && rect.height <= 120;
+      });
+      if (!compact) return;
+      installStudentChromeStyles();
+      document.documentElement.setAttribute('data-jinke-student-topbar-hidden', '1');
+    };
+    const findKnowledgeGraphTrigger = () => {
+      const inTopbar = document.querySelector('header.topbar [data-open-graph], header.topbar .graph-btn');
+      if (inTopbar) return inTopbar;
+      for (const control of document.querySelectorAll('header.topbar a[href^="#"], header.topbar button')) {
+        if ((control.textContent || '').includes('知识图谱')) return control;
+      }
+      return document.querySelector('[data-open-graph], .graph-btn');
+    };
+    const findKnowledgeGraphSection = () => document.querySelector('#kg, #graph, #knowledge-graph, .mk-kg');
+    const hasKnowledgeGraph = () => Boolean(findKnowledgeGraphTrigger() || findKnowledgeGraphSection() || typeof globalThis.DSH?.openGraph === 'function');
+    const publishKnowledgeGraph = () => {
+      sendToParent({ type: 'knowledge-graph', available: hasKnowledgeGraph() });
+    };
+    const openKnowledgeGraph = () => {
+      const openOverlay = document.querySelector('.kg-overlay.is-open, .graph-overlay.is-open');
+      if (openOverlay) {
+        const closeBtn = openOverlay.querySelector('.kg-close, [data-kg-close], [aria-label*="关闭知识图谱"]');
+        if (closeBtn instanceof HTMLElement) { closeBtn.click(); return; }
+      }
+      const trigger = findKnowledgeGraphTrigger();
+      if (trigger instanceof HTMLElement) {
+        if (trigger.tagName === 'A') {
+          const href = trigger.getAttribute('href') || '';
+          if (href.startsWith('#') && href.length > 1) {
+            let targetId = href.slice(1);
+            try { targetId = decodeURIComponent(targetId); } catch (_) {}
+            const target = document.getElementById(targetId);
+            if (target) { target.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+          }
+        }
+        trigger.click();
+        return;
+      }
+      if (typeof globalThis.DSH?.openGraph === 'function') {
+        globalThis.DSH.openGraph(null);
+        return;
+      }
+      const section = findKnowledgeGraphSection();
+      if (section instanceof HTMLElement) {
+        section.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    };
     addEventListener('message', event => {
       if (event.source !== parent || event.origin !== root.origin || !event.data) return;
+      if (event.data.type === 'jinke-word-course-query-graph') {
+        publishKnowledgeGraph();
+        return;
+      }
+      if (event.data.type === 'jinke-word-course-open-graph') {
+        openKnowledgeGraph();
+        return;
+      }
       if (event.data.type === 'jinke-word-course-explanations') {
         if (!Array.isArray(event.data.sections) || event.data.sections.length > 1000) return;
         explanationSections = new Map(event.data.sections.filter(section =>
@@ -306,8 +404,205 @@
       // Keep the last destination until the initial page scripts finish.
       if (explanationDomReady) requestAnimationFrame(jumpToSection);
     });
+    const installExperimentLabStyles = () => {
+      if (document.querySelector('[data-jinke-open-lab-styles]')) return;
+      const style = document.createElement('style');
+      style.setAttribute('data-jinke-open-lab-styles', '1');
+      style.textContent = `
+        .jinke-lab-head-editorial {
+          grid-template-columns: 92px minmax(0, 1fr) auto !important;
+          align-items: start !important;
+        }
+        .jinke-lab-head-editorial > .jinke-open-lab-wrap {
+          justify-self: end;
+          align-self: start;
+          margin-top: 24px;
+        }
+        .jinke-lab-head-dark {
+          flex-wrap: wrap !important;
+          align-items: flex-start !important;
+          opacity: 1 !important;
+          visibility: visible !important;
+          transform: none !important;
+        }
+        .jinke-lab-head-dark > .jinke-open-lab-wrap {
+          margin-left: auto;
+          align-self: center;
+          flex: 0 0 auto;
+        }
+        .jinke-lab-head-ch8 {
+          max-width: 100% !important;
+          position: relative !important;
+          opacity: 1 !important;
+          visibility: visible !important;
+          transform: none !important;
+        }
+        .jinke-lab-head-ch8 > .sec-title,
+        .jinke-lab-head-ch8 > .sec-lede {
+          max-width: min(740px, calc(100% - 216px));
+        }
+        .jinke-lab-head-ch8 > .jinke-open-lab-wrap {
+          position: absolute;
+          top: 26px;
+          right: 0;
+        }
+        .jinke-open-lab-fallback {
+          margin: 12px 0 18px;
+          display: flex;
+          justify-content: flex-start;
+        }
+        [data-jinke-open-lab] {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          padding: 11px 18px;
+          border-radius: 12px;
+          border: 1px solid rgba(25, 86, 68, 0.28);
+          background: linear-gradient(135deg, #1f5c49 0%, #287a61 100%);
+          color: #faf8f2 !important;
+          font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+          font-size: 14px;
+          font-weight: 700;
+          line-height: 1.25;
+          letter-spacing: 0.02em;
+          cursor: pointer;
+          white-space: nowrap;
+          box-shadow: 0 10px 24px -12px rgba(20, 62, 48, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+          transition: transform 0.16s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+        }
+        [data-jinke-open-lab]:hover {
+          transform: translateY(-1px);
+          background: linear-gradient(135deg, #194d3d 0%, #236c55 100%);
+          box-shadow: 0 14px 28px -12px rgba(20, 62, 48, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+        }
+        [data-jinke-open-lab]:active { transform: translateY(0) scale(0.985); }
+        [data-jinke-open-lab]:focus-visible { outline: 3px solid #f37626; outline-offset: 3px; }
+        [data-jinke-open-lab] .jinke-open-lab-ic {
+          display: inline-grid;
+          place-items: center;
+          width: 26px;
+          height: 26px;
+          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.16);
+          flex: none;
+        }
+        [data-jinke-open-lab] .jinke-open-lab-ic svg { width: 16px; height: 16px; display: block; }
+        [data-jinke-open-lab] .jinke-open-lab-copy { display: grid; text-align: left; gap: 1px; }
+        [data-jinke-open-lab] .jinke-open-lab-sub {
+          font-size: 10.5px;
+          font-weight: 600;
+          opacity: 0.84;
+          letter-spacing: 0.03em;
+        }
+        [data-jinke-open-lab][data-theme="dark"] {
+          border-color: rgba(45, 212, 191, 0.55);
+          background: linear-gradient(135deg, rgba(16, 61, 68, 0.94) 0%, rgba(15, 42, 54, 0.98) 100%);
+          color: #ecfeff !important;
+          box-shadow: 0 10px 26px -10px rgba(45, 212, 191, 0.35), inset 0 1px 0 rgba(45, 212, 191, 0.25);
+        }
+        [data-jinke-open-lab][data-theme="dark"]:hover {
+          border-color: #2dd4bf;
+          background: linear-gradient(135deg, rgba(20, 78, 86, 0.98) 0%, rgba(16, 52, 66, 1) 100%);
+          box-shadow: 0 14px 30px -10px rgba(45, 212, 191, 0.48);
+        }
+        [data-jinke-open-lab][data-theme="dark"] .jinke-open-lab-ic {
+          background: rgba(45, 212, 191, 0.18);
+          color: #5eead4;
+        }
+        [data-jinke-open-lab][data-theme="ch8"] {
+          border-color: rgba(23, 33, 31, 0.26);
+          background: linear-gradient(135deg, #17211f 0%, #245748 100%);
+          color: #f4f0e6 !important;
+        }
+        @media (max-width: 860px) {
+          .jinke-lab-head-editorial {
+            grid-template-columns: 1fr !important;
+          }
+          .jinke-lab-head-editorial > .jinke-open-lab-wrap {
+            justify-self: start;
+            margin-top: 8px;
+          }
+          .jinke-lab-head-dark > .jinke-open-lab-wrap {
+            margin-left: 0;
+            margin-top: 10px;
+          }
+          .jinke-lab-head-ch8 > .sec-title,
+          .jinke-lab-head-ch8 > .sec-lede {
+            max-width: 100%;
+          }
+          .jinke-lab-head-ch8 > .jinke-open-lab-wrap {
+            position: static;
+            margin-top: 14px;
+          }
+        }
+      `;
+      (document.head || document.documentElement).appendChild(style);
+    };
+    const findExperimentSection = () => {
+      for (const id of ['lab', 'slab', 'mlab', 'experiment', 'shiyan']) {
+        const found = document.getElementById(id);
+        if (found && found.matches('section, article, div')) return found;
+      }
+      for (const sec of document.querySelectorAll('main section[id], section[id]')) {
+        const heading = sec.querySelector('h1, h2');
+        const text = `${sec.getAttribute('data-title') || ''} ${heading?.textContent || ''}`;
+        if (/本章实验|综合实验|实验工坊|Capstone\s*Lab/i.test(text)) return sec;
+      }
+      return null;
+    };
+    const injectExperimentLabButton = () => {
+      const section = findExperimentSection();
+      if (!section || section.querySelector('[data-jinke-open-lab]')) return;
+      installExperimentLabStyles();
+      const wrap = document.createElement('div');
+      wrap.className = 'jinke-open-lab-wrap';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-jinke-open-lab', section.id || 'lab');
+      btn.setAttribute('aria-label', '打开 Jupyter 实验台运行本章实验代码');
+      btn.setAttribute('title', '打开本章 Jupyter Notebook 实验台');
+      btn.innerHTML = '<span class="jinke-open-lab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span class="jinke-open-lab-copy"><span>打开实验台</span><span class="jinke-open-lab-sub">Jupyter Notebook</span></span>';
+      btn.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        sendToParent({ type: 'open-experiment-lab', anchor: section.id || 'lab' });
+      });
+      wrap.appendChild(btn);
+
+      // Adapt placement precisely to each chapter's experiment header layout
+      const editorialHead = section.querySelector(':scope > .wrap > header.section-head, :scope > header.section-head');
+      const darkHead = section.querySelector(':scope > .v2-head, :scope > .wrap > .v2-head');
+      const ch8Head = section.querySelector(':scope > .wrap > header.sec-head, :scope > header.sec-head');
+      if (editorialHead) {
+        editorialHead.classList.add('jinke-lab-head-editorial');
+        btn.setAttribute('data-theme', 'editorial');
+        editorialHead.appendChild(wrap);
+      } else if (darkHead) {
+        darkHead.classList.add('jinke-lab-head-dark');
+        btn.setAttribute('data-theme', 'dark');
+        darkHead.appendChild(wrap);
+      } else if (ch8Head) {
+        ch8Head.classList.add('jinke-lab-head-ch8');
+        btn.setAttribute('data-theme', 'ch8');
+        ch8Head.appendChild(wrap);
+      } else {
+        wrap.classList.add('jinke-open-lab-fallback');
+        const bg = getComputedStyle(section).backgroundColor || '';
+        const rgb = bg.match(/\d+/g);
+        if (rgb && rgb.length >= 3 && (Number(rgb[0]) * 0.299 + Number(rgb[1]) * 0.587 + Number(rgb[2]) * 0.114) < 90) {
+          btn.setAttribute('data-theme', 'dark');
+        } else {
+          btn.setAttribute('data-theme', 'editorial');
+        }
+        const firstHead = section.querySelector('header, h2, h1');
+        if (firstHead && firstHead.parentNode) firstHead.insertAdjacentElement('afterend', wrap);
+        else section.prepend(wrap);
+      }
+    };
     const startPositions = () => {
       explanationDomReady = true;
+      hideCourseTopbar();
+      injectExperimentLabButton();
       requestAnimationFrame(jumpToSection);
       applyExplanations();
       const body = document.querySelector('main') || document.body;
@@ -316,8 +611,9 @@
       })).filter(heading => heading.anchor);
       document.addEventListener('scroll', schedulePosition, { passive: true, capture: true });
       addEventListener('resize', schedulePosition, { passive: true });
-      addEventListener('load', schedulePosition, { once: true });
+      addEventListener('load', () => { hideCourseTopbar(); injectExperimentLabButton(); publishKnowledgeGraph(); schedulePosition(); }, { once: true });
       schedulePosition();
+      publishKnowledgeGraph();
       // The parent may render after the child; request its current metadata.
       sendToParent({ type: 'ready' });
     };
@@ -327,7 +623,7 @@
     // Read the delivered webpage in place. Its opaque origin prevents the
     // platform reader from inspecting this DOM, so only paragraph text and
     // stable reading IDs cross this separately validated message channel.
-    const readerSkip = 'script,style,noscript,template,nav,aside,[role="navigation"],footer,pre,code,math,mjx-container,.katex,.MathJax,.formula,.lesson-formula,table,svg,canvas,iframe,video,audio,button,input,select,textarea,[role="button"],[contenteditable="true"],.cm-editor,.monaco-editor,.teaching-demo,.interaction,.interactive,.experiment,.lab,[data-interactive-resource],[data-experiment],[data-notebook],[data-python-notebook],[data-computed-lab],.lesson-exercises,[data-lesson-answer],[data-jinke-explain],[data-jinke-explain-badge]';
+    const readerSkip = 'script,style,noscript,template,nav,aside,[role="navigation"],footer,pre,code,math,mjx-container,.katex,.MathJax,.formula,.lesson-formula,table,svg,canvas,iframe,video,audio,button,input,select,textarea,[role="button"],[contenteditable="true"],.cm-editor,.monaco-editor,.teaching-demo,.interaction,.interactive,.experiment,.lab,[data-interactive-resource],[data-experiment],[data-notebook],[data-python-notebook],[data-computed-lab],.lesson-exercises,[data-lesson-answer],[data-jinke-explain],[data-jinke-explain-badge],[data-jinke-open-lab],.jinke-open-lab-wrap';
     const readerUnits = 'h1,h2,h3,h4,h5,h6,p,li,dt,dd,figcaption,blockquote,.lesson-paragraph';
     const readerControls = 'button,input,select,textarea,a,[role="button"],[role="slider"],[contenteditable="true"],.cm-editor,.monaco-editor';
     const readerWidgets = '.teaching-demo,.interaction,.interactive,.experiment,.lab,[data-interactive-resource],[data-experiment],[data-notebook],[data-python-notebook],[data-computed-lab]';

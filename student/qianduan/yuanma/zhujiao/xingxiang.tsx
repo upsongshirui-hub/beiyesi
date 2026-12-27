@@ -89,15 +89,15 @@ export function TutorAvatar({
 export function TutorCharacterSwitch() {
   const { character, select } = useTutorCharacter();
   return (
-    <div className="zhujiao-xingxiang-xuanze" role="group" aria-label="助教形象">
-      <span>助教形象</span>
+    <div className="zhujiao-xingxiang-xuanze" role="group" aria-label="智能助教形象">
+      <span>智能助教形象</span>
       <div>
         {(["male", "female"] as const).map((choice) => (
           <button type="button" key={choice} aria-pressed={character === choice}
-            aria-label={choice === "male" ? "切换为男助教" : "切换为女助教"}
+            aria-label={choice === "male" ? "切换为男性形象" : "切换为女性形象"}
             onClick={() => select(choice)} title="自动保存到当前账号的本机设置">
             <TutorAvatar character={choice} standing animated={false} />
-            <span>{choice === "male" ? "男助教" : "女助教"}</span>
+            <span>{choice === "male" ? "男性形象" : "女性形象"}</span>
           </button>
         ))}
       </div>

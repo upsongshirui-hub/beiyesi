@@ -41,13 +41,18 @@ test('first-pass success explicitly skips unnecessary revision',()=>{
   const result=wordAuthoringStages(sampleJob());assert.equal(result[2].status,'skipped');assert.equal(result[2].detail,'无需修订');
 });
 
-test('only an approved Word result offers the next narration step',()=>{
+test('only an approved Word result offers direct publication and the narration agent entry',()=>{
   const html=renderWordAuthoring(sampleJob(),{esc});
-  assert.match(html,/data-course-action="go-narration">下一步：讲解演示/);
+  assert.match(html,/data-course-action="go-review">直接预览与发布/);
+  assert.match(html,/data-course-action="go-narration">进入智慧讲解agent/);
   assert.match(html,/class="word-authoring-actions"><button[^>]+data-word-action="preview">预览配套网页<\/button><a[^>]+href="\/api\/v1\/word-authoring\/jobs\/job-1\/bundle" download>下载完整资源包<\/a>/);
   assert.doesNotMatch(html,/data-word-action="(?:refresh|scope|retry|pause|continue)"|word-authoring-results|word-authoring-files|\?download=1/);
   assert.match(html,/完整解压并保留目录结构/);
-  for(const status of ['queued','running','failed','needs_revision','paused'])assert.doesNotMatch(renderWordAuthoring(sampleJob({status}),{esc}),/data-course-action="go-narration"/,status);
+  for(const status of ['queued','running','failed','needs_revision','paused']){
+    const pending=renderWordAuthoring(sampleJob({status}),{esc});
+    assert.doesNotMatch(pending,/data-course-action="go-narration"/,status);
+    assert.doesNotMatch(pending,/data-course-action="go-review"/,status);
+  }
 });
 test('success after revision records the third stage as completed',()=>{
   const result=wordAuthoringStages(sampleJob({revision_performed:true}));assert.equal(result[2].status,'done');assert.equal(result[2].detail,'修订与复核完成');
@@ -56,12 +61,15 @@ test('all terminal states end active polling eligibility',()=>{
   for(const status of ['succeeded','failed','cancelled','interrupted','needs_revision','paused'])assert.equal(wordAuthoringIsActive({status}),false,status);
   for(const status of ['submitting','queued','running'])assert.equal(wordAuthoringIsActive({status}),true,status);
 });
-test('running status describes the actual production, review or revision stage',()=>{
+test('running status shows 教学智能体 heading while stages describe actual production, review or revision stage',()=>{
   for(const [stage,label] of Object.entries({making:'制作进行中',reviewing:'正在质量审核',revising:'正在修订',rechecking:'正在复核'})){
     const html=renderWordAuthoring(sampleJob({status:'running',stage}),{esc});
-    assert.match(html,new RegExp(`role="status"><strong>${label}</strong>`));
+    assert.match(html,/role="status"><strong>教学智能体<\/strong>/);
     assert.equal(wordAuthoringStages({status:'running',stage}).find(item=>item.status==='active').detail,label);
   }
+  assert.match(renderWordAuthoring(sampleJob({status:'running',stage:'making',pause_requested:true}),{esc}),/role="status"><strong>正在暂停…<\/strong>/);
+  assert.match(renderWordAuthoring(sampleJob({status:'succeeded'}),{esc}),/role="status"><strong>审核通过，可以使用<\/strong>/);
+  assert.match(renderWordAuthoring(sampleJob({status:'failed',stage:'making'}),{esc}),/role="status"><strong>任务未完成<\/strong>/);
 });
 test('all required review checks use Chinese labels and expose escaped evidence',()=>{
   const checks=[
@@ -78,7 +86,7 @@ test('all required review checks use Chinese labels and expose escaped evidence'
 });
 test('usage aggregates actual mixed token field aliases',()=>{
   const html=renderWordAuthoring(sampleJob({usage:[{prompt_tokens:20,completion_tokens:4},{input_tokens:8,output_tokens:3},{reused_checkpoint:true}]}),{esc});
-  assert.match(html,/输入 28 \/ 输出 7/);assert.doesNotMatch(html,/QMD|word_to_qmd/);
+  assert.match(html,/本次教学智能体用量：输入 28 \/ 输出 7 tokens/);assert.doesNotMatch(html,/QMD|word_to_qmd|DSH/i);
 });
 test('source titles, filenames and status details are escaped',()=>{
   const html=renderWordAuthoring(sampleJob({status:'needs_revision',detail:'<script>bad()</script>',artifacts:[{kind:'lesson',name:'<教案>.docx',path:'Word/教案.docx'}]}),{esc,title:'<教材>'});
@@ -220,8 +228,8 @@ test('a zero-percent job still exposes real runtime activity without inventing p
     label:'正在读取 Word 教材',model_response_count:2,tool_call_count:3,tool_completed_count:2,last_activity_at:'2026-10-21T12:30:00+00:00'
   }});
   const html=renderWordAuthoring(job,{esc,lastCheckedAt:'20:31:00'});
-  assert.match(html,/当前动作：正在读取 Word 教材/);assert.match(html,/模型响应 2 次/);
-  assert.match(html,/工具已完成 2 次（已发起 3 次）/);assert.match(html,/计划完成度 0.0%/);
+  assert.match(html,/当前动作：正在读取 Word 教材/);assert.match(html,/智能体响应 2 次/);
+  assert.match(html,/智能体已完成 2 次（已发起 3 次）/);assert.match(html,/计划完成度 0.0%/);
   assert.match(html,/最近实际活动：<time datetime="2026-10-21T12:30:00\+00:00">/);
   assert.match(html,/最近检查：20:31:00/);
   assert.equal(renderWordAuthoring(job,{esc,lastCheckedAt:'20:32:00'}).match(/最近实际活动：[\s\S]*?<\/time>/)[0],html.match(/最近实际活动：[\s\S]*?<\/time>/)[0]);
@@ -240,7 +248,7 @@ test('runtime labels and timestamps cannot introduce markup and invalid counters
     label:'<img src=x onerror=bad()>',last_activity_at:'<script>bad()</script>',model_response_count:'<script>',tool_call_count:-1,tool_completed_count:NaN
   }}),{esc});
   assert.match(html,/当前动作：&lt;img src=x onerror=bad\(\)&gt;/);
-  assert.doesNotMatch(html,/<img|<script>|最近实际活动：|模型响应|工具已/);
+  assert.doesNotMatch(html,/<img|<script>|最近实际活动：|模型响应|工具已|智能体响应|智能体已/);
   assert.doesNotMatch(renderWordAuthoring(sampleJob({status:'failed',stage:'making'}),{esc,lastCheckedAt:'20:30:00'}),/最近实际活动：|当前动作：/);
 });
 
@@ -389,4 +397,41 @@ test('409 active job conflict reconnects to the existing running job without dup
   assert.equal(fixture.state.wordAuthoringJob.job_id,'job-existing');
   assert.equal(fixture.state.wordAuthoringActive,true);
   fixture.controller.stop();
+});
+
+test('all teacher-facing authoring states avoid exposing DSH and normalize legacy DSH labels',()=>{
+  const runningHtml=renderWordAuthoring(sampleJob({
+    status:'running',stage:'making',detail:'',
+    runtime_activity:{label:'正在初始化 DSH 制作环境',model_response_count:7,tool_call_count:10,tool_completed_count:9,last_activity_at:'2026-12-22T06:12:30+00:00'}
+  }),{esc});
+  assert.match(runningHtml,/role="status"><strong>教学智能体<\/strong>/);
+  assert.match(runningHtml,/教学智能体将依据已确认的 Word 范围和 v12 规则制作、审核并按需修订。/);
+  assert.match(runningHtml,/当前动作：正在初始化教学智能体制作环境/);
+  assert.match(runningHtml,/智能体响应 7 次 · 智能体已完成 9 次（已发起 10 次）/);
+  assert.doesNotMatch(runningHtml,/\bDSH\b/i);
+
+  const callsOnlyHtml=renderWordAuthoring(sampleJob({
+    status:'running',stage:'making',
+    runtime_activity:{label:'DSH 正在处理下一步制作任务',tool_call_count:3}
+  }),{esc});
+  assert.match(callsOnlyHtml,/智能体已发起 3 次/);
+  assert.match(callsOnlyHtml,/当前动作：教学智能体正在处理下一步制作任务/);
+  assert.doesNotMatch(callsOnlyHtml,/\bDSH\b/i);
+
+  const reviewHtml=renderWordAuthoring(sampleJob({
+    status:'needs_revision',stage:'rechecking',
+    usage:{input_tokens:248797,output_tokens:190621},
+    error_message:'DSH 制作超时，请重试',
+    detail:'工具返回问题，等待 DSH 处理'
+  }),{esc});
+  assert.match(reviewHtml,/本次教学智能体用量：输入 248,797 \/ 输出 190,621 tokens/);
+  assert.match(reviewHtml,/告诉教学智能体需要怎样修改/);
+  assert.match(reviewHtml,/教学智能体制作超时，请重试/);
+  assert.match(reviewHtml,/工具返回问题，等待教学智能体处理/);
+  assert.doesNotMatch(reviewHtml,/\bDSH\b/i);
+
+  const readiness=wordReadinessMessage({ready:false,missing_configuration:['DSH 模型配置/凭据未就绪','DSH / MCP Node 依赖']});
+  assert.match(readiness,/教学智能体模型配置\/凭据未就绪/);
+  assert.match(readiness,/教学智能体 \/ MCP Node 依赖/);
+  assert.doesNotMatch(readiness,/\bDSH\b/i);
 });

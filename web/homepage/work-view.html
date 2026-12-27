@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>作品详情 · 贝叶斯作业展示</title>
-<link rel="icon" href="/portal-assets/homepage/assets/brand.svg">
+<title>作品详情 · 智商博学作业展示</title>
+<link rel="icon" href="/portal-assets/homepage/assets/brand.svg?v=20261222-zsboxue">
 <style>
 /* 作品详情：整页打开学生上传的 HTML 演示或 Jupyter 笔记本。作品在 sandbox iframe 里运行，与平台隔离。 */
 :root{color-scheme:light;--ink:#173b30;--forest:#1d493b;--sage:#5f7a68;--line:#d4ddd0;--paper:#f6f5ee;--ease:cubic-bezier(.2,.8,.2,1)}
@@ -63,7 +63,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--forest);outline-off
 <section class="file-panel" id="bundle-files" role="tabpanel" hidden><aside aria-label="作品文件"><p id="bundle-notes" hidden></p><div id="bundle-tree"></div></aside><div class="file-pane"><header><h2 id="file-name"></h2><a id="file-download" download>下载此文件</a></header><div id="file-viewer" class="file-display"></div></div></section>
 <main class="frame" id="frame"><div class="loading" id="loading"><span class="spin" aria-hidden="true"></span>正在载入作品…</div></main>
 <script type="module">
-import {bundleView} from '/portal-assets/homepage/bundle-view.js?v=20261130-work-speed';
+import {bundleView} from '/portal-assets/homepage/bundle-view.js?v=20261222-zsboxue';
 import {subjects} from '/portal-assets/homepage/subjects.js';
 import {works as samples} from '/portal-assets/homepage/gallery-data.js?v=detail-1';
 import {ACCENT} from '/portal-assets/homepage/gallery-figures.js?v=feed-2';
@@ -116,12 +116,12 @@ const w = id ? await find() : null;
 $('back').href = w ? `/assignments?work=${encodeURIComponent(w.id)}` : '/assignments';
 if (w === null) {
   clearTimeout(slow);
-  document.title = '作品未找到 · 贝叶斯作业展示';
+  document.title = '作品未找到 · 智商博学作业展示';
   $('title').textContent = '作品未找到';
   $('frame').innerHTML = '<div class="missing"><h1>这件作品暂时无法打开</h1><p>它可能尚未通过审核，或已被任课教师撤下。</p><p><a href="/assignments">回到作业展示</a></p></div>';
 } else {
   if (w) {
-    document.title = `${w.title} · 贝叶斯作业展示`;
+    document.title = `${w.title} · 智商博学作业展示`;
     $('title').textContent = w.title; frame.title = w.title;
     const notebook = w.file_kind === 'ipynb';
     $('meta').innerHTML = `<span class="kind">${notebook ? 'Jupyter' : 'HTML'}</span><span><i style="background:${ACCENT[w.subject] || '#1d493b'}"></i>${esc(subjectName(w.subject))}</span><span>${esc(w.author)} · ${esc(w.className)}</span>${notebook ? '<span>代码可在浏览器里修改和运行</span>' : ''}`;

@@ -80,13 +80,13 @@ export function TutorDock({ onOpen, children, hint }: { onOpen: () => void; chil
     }
     if (end) drag.current = null;
   }
-  const pin = dock.locked ? "解锁助教位置" : "固定助教位置";
-  const size = dock.small ? "恢复助教形象" : "最小化助教";
+  const pin = dock.locked ? "解锁智能助教位置" : "固定智能助教位置";
+  const size = dock.small ? "恢复智能助教形象" : "最小化智能助教";
   return <div ref={root} className="aiz-dock" data-tools={touchTools} data-mini={dock.small} data-locked={dock.locked} data-drag={moving}
     data-left={dock.x < .5} data-high={dock.y < .3}
     style={{ left: 10 + bounds.width * dock.x, top: bounds.top + bounds.height * dock.y }}>
     <button type="button" id="ketang-zhujiao-rukou" className="zhujiao-huanqi aiz-huanqi" aria-expanded={false}
-      aria-label="展开贝叶斯助教对话" aria-description="长按显示固定和缩小控件，可直接拖动头像" title={hint + (dock.locked ? " · 已固定" : " · 拖动或用方向键移动")}
+      aria-label="展开智能助教对话" aria-description="长按显示固定和缩小控件，可直接拖动头像" title={hint + (dock.locked ? " · 已固定" : " · 拖动或用方向键移动")}
       onDragStart={e => e.preventDefault()}
       onPointerDown={e => {
         if (!e.isPrimary || e.button !== 0) return;

@@ -274,7 +274,7 @@
 }
 .gailan-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .gailan-yingxiong .gailan-resume { margin: 0 0 12px; font-size: 13px; color: var(--zhuse); }
-.published-classroom-bar .published-reading-location { min-width: 120px; max-width: 36vw; border: 1px solid var(--bianxian); border-radius: 8px; padding: 8px; background: #f6f8f4; }
+.published-classroom-bar .published-reading-location { min-width: 120px; max-width: 34vw; border: 1px solid var(--bianxian); border-radius: 8px; padding: 0 10px; height: 36px; background: #f6f8f4; }
 .published-sync { color: var(--cizi); white-space: nowrap; font-size: 11px; }
 .published-reading-error button { text-decoration: underline; padding: 4px 8px; }
 @media (max-width: 1250px) {
@@ -305,12 +305,16 @@
   .ye-rongqi .gailan-mulu a .fuzhu { white-space: nowrap; }
   .ye-rongqi .jilu-kecheng article { flex-wrap: wrap; gap: 10px; }
   .published-classroom.aiz-classroom { min-height: 0; }
-  .published-classroom .published-classroom-bar { gap: 6px 10px; padding: 6px 10px; min-height: auto; }
+  .published-classroom .published-classroom-bar { gap: 6px 8px; padding: 8px 10px; min-height: auto; }
   .published-classroom .published-classroom-bar .fanhu-lianjie { font-size: 12px; gap: 3px; }
+  .published-classroom .published-back-btn { height: 32px; padding: 0 10px; font-size: 12.5px; gap: 5px; }
+  .published-classroom .published-kg-btn { height: 32px; padding: 0 11px; font-size: 12px; gap: 5px; margin-left: auto; }
+  .published-classroom .published-classroom-bar [data-slot="button"] { height: 32px; }
+  .published-classroom .published-classroom-bar .published-tutor-btn { width: 32px; height: 32px; margin-left: 0; }
+  .published-classroom .published-classroom-bar .published-tutor-btn:last-child { margin-left: auto; }
   .published-classroom .published-reading-count { display: none; }
-  .published-classroom .published-classroom-bar .published-reading-location { order: 4; flex: 1 1 47%; max-width: 100%; min-width: 0; }
+  .published-classroom .published-classroom-bar .published-reading-location { order: 4; flex: 1 1 47%; max-width: 100%; min-width: 0; height: 34px; }
   .published-classroom .published-sync { order: 5; }
-  .published-classroom .published-classroom-bar [data-slot="button"]:last-child { margin-left: auto; }
   .published-classroom.aiz-classroom .published-langdu { inset: auto 8px max(8px, env(safe-area-inset-bottom)); gap: 5px; padding: 8px 10px; }
   .published-langdu .langdu-zhuangtai { flex-basis: 70%; }
   .published-langdu .langdu-zhuangtai small { display: none; }
@@ -318,7 +322,7 @@
 }
 
 /* Keep the completion count and the network state visible together. */
-.published-progress-info { display:grid; gap:1px; padding:3px 6px; flex:none; cursor:pointer; border:0; border-radius:6px; background:#f1f6ef; color:#365b48; text-align:left; line-height:1.35; }
+.published-progress-info { display:grid; align-content:center; gap:1px; min-height:36px; padding:3px 9px; flex:none; cursor:pointer; border:0; border-radius:8px; background:#f1f6ef; color:#365b48; text-align:left; line-height:1.3; }
 .published-progress-info:hover { background:#e5f0e5; }
 .published-progress-info .published-reading-count { display:block; font-weight:600; color:inherit; margin:0; }
 .published-progress-info .published-reading-count::after { content:" ⌄"; }

@@ -412,7 +412,7 @@ def run_student_build(node: str, staging: Path) -> None:
 def prepare_frontend(skip: bool) -> None:
     sources, dependencies, need_install, need_build = frontend_plan()
     if not need_build:
-        print("学生端与 AI 助教已是最新构建；教师端由同一主服务提供。", flush=True)
+        print("学生端与智能助教已是最新构建；教师端由同一主服务提供。", flush=True)
         return
     if skip:
         raise RuntimeError("学生端构建缺失或源码/资源已变化，不能跳过构建。请移除 -SkipStudentBuild 后重试。")
@@ -431,7 +431,7 @@ def prepare_frontend(skip: bool) -> None:
             if not local:
                 raise
             print("包管理器依赖同步失败（存储锁不可用），已检测到本地依赖，沿用现有依赖继续构建。", flush=True)
-    print("正在构建学生端与最新 AI 助教；教师端将由同一主服务提供…", flush=True)
+    print("正在构建学生端与最新智能助教；教师端将由同一主服务提供…", flush=True)
     print("正在检查学生端类型…", flush=True)
     run([node, str(FRONTEND / "node_modules/typescript/bin/tsc"), "--project", "leixing_peizhi.json"], FRONTEND)
     print("类型检查通过，正在生成学生页面…", flush=True)
@@ -574,7 +574,7 @@ def open_platform_browser(url: str) -> bool:
 
 def show_url(port: int, no_browser: bool) -> None:
     base_url = f"http://127.0.0.1:{port}/login"
-    print(f"访问地址：http://127.0.0.1:{port}/（会自动进入登录页）\n教师端：登录后进入教学工作台\n学生端：登录后进入课程课堂，可使用 AI 助教\n管理端：http://127.0.0.1:{port}/admin/login", flush=True)
+    print(f"访问地址：http://127.0.0.1:{port}/（会自动进入登录页）\n教师端：登录后进入教学工作台\n学生端：登录后进入课程课堂，可使用智能助教\n管理端：http://127.0.0.1:{port}/admin/login", flush=True)
     if not no_browser:
         # 打开根地址：服务端会清理旧缓存并跳到最新登录页，避免浏览器缓存旧页面。
         if not open_platform_browser(f"http://127.0.0.1:{port}/"):
@@ -708,7 +708,7 @@ def main() -> None:
         # 显式 -Restart：通知已在运行的实例退出，等它让出单实例锁后再由本进程启动。
         record = read_json(STATE / f"runtime-{args.port}.json")
         if record.get("root") == str(ROOT) and record.get("token"):
-            print("正在重启「贝叶斯 · 智能教学平台」…（等待旧实例退出）", flush=True)
+            print("正在重启「智商博学 · 智能教学平台」…（等待旧实例退出）", flush=True)
             save_json(STATE / f"restart-{args.port}.json", {"token": record["token"]})
             deadline = time.monotonic() + 40
             while time.monotonic() < deadline and listening_pids(args.port):
@@ -719,7 +719,7 @@ def main() -> None:
                     break
                 time.sleep(.2)
     if instance is False:
-        print("贝叶斯 · 智能教学平台已在运行（或正在启动）。")
+        print("智商博学 · 智能教学平台已在运行（或正在启动）。")
         record = read_json(STATE / f"runtime-{args.port}.json")
         if record.get("root") == str(ROOT):
             print(f"请使用已打开的窗口；访问地址：http://127.0.0.1:{args.port}/")
@@ -737,7 +737,7 @@ def main() -> None:
     started_at = time.monotonic()
     sys.path.insert(0, str(BACKEND))
     os.environ["PYTHONPATH"] = str(BACKEND)
-    print("正在启动「贝叶斯 · 智能教学平台」…（首次启动稍慢，之后会快很多）", flush=True)
+    print("正在启动「智商博学 · 智能教学平台」…（首次启动稍慢，之后会快很多）", flush=True)
     if args.check:
         _, pip, editable = dependency_plan()
         _, _, install, build = frontend_plan()

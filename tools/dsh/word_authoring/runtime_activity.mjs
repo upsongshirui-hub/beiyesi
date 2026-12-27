@@ -11,7 +11,7 @@ const TOOL_LABELS = {list_files: '查看已有成果', read_text: '读取教材�
 export function createRuntimeActivity(workspace, stage, sessionId, {now = Date.now, write = true} = {}) {
   const started = now();
   let last = started;
-  const state = {version: 1, stage, session_id: sessionId, action: 'initializing', label: '正在初始化 DSH 制作环境',
+  const state = {version: 1, stage, session_id: sessionId, action: 'initializing', label: '正在初始化教学智能体制作环境',
     started_at: new Date(started).toISOString(), last_activity_at: new Date(started).toISOString(),
     model_response_count: 0, tool_call_count: 0, tool_completed_count: 0, network_verified: false};
   const calls = new Map(), seen = new Set();
@@ -32,7 +32,7 @@ export function createRuntimeActivity(workspace, stage, sessionId, {now = Date.n
     if (identity && seen.has(identity)) return;
     if (identity) seen.add(identity);
     const data = event.data || {};
-    if (event.type === 'step/start') update('model_working', 'DSH 正在处理下一步制作任务');
+    if (event.type === 'step/start') update('model_working', '教学智能体正在处理下一步制作任务');
     if (event.type === 'assistant/message' && data.message?.source?.kind === 'model') {
       state.model_response_count++;
       state.network_verified = true;
@@ -49,11 +49,11 @@ export function createRuntimeActivity(workspace, stage, sessionId, {now = Date.n
       const name = calls.get(block?.callId) || '';
       state.tool_completed_count++;
       update(block?.isError ? 'tool_failed' : 'tool_completed',
-        (block?.isError ? '工具返回问题，等待 DSH 处理：' : '已完成：') + (TOOL_LABELS[name] || '本次工具操作'));
+        (block?.isError ? '工具返回问题，等待教学智能体处理：' : '已完成：') + (TOOL_LABELS[name] || '本次工具操作'));
     }
     if (event.type === 'turn/end') {
       state.terminal = data.reason?.kind || 'error';
-      update('stage_ended', data.reason?.kind === 'completed' ? 'DSH 已提交本阶段结果' : 'DSH 本阶段已停止');
+      update('stage_ended', data.reason?.kind === 'completed' ? '教学智能体已提交本阶段结果' : '教学智能体本阶段已停止');
     }
   }
   persist();

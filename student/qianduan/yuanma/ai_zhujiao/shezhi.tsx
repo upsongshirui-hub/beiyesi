@@ -1,32 +1,35 @@
 import { TutorCharacterSwitch } from "@/zhujiao/xingxiang";
 import { useTutorMotion } from "@/zhujiao/pianhao";
-import type { AiStatus, SpeechId } from "./jiekou";
+import type { AiStatus, OnlineVoice } from "./jiekou";
 import { useAiPreferences } from "./pianhao";
 
-const speechHints: Record<SpeechId, string> = {
-  browser: "无需联网配置，音色取决于设备",
+const speechHints: Record<OnlineVoice, string> = {
   edge: "微软神经语音，自然流畅，免密钥",
   aliyun: "阿里云百炼语音合成",
   xunfei: "科大讯飞在线语音合成",
   tencent: "腾讯云语音合成",
 };
 
-/** 声音、语速与形象设置；不可用的语音会显示原因，学生可自由切换。 */
 export function SettingsPanel({ status, onPreview }: { status?: AiStatus; onPreview: () => void }) {
   const prefs = useAiPreferences();
   const motion = useTutorMotion();
-  const voices = status?.tts || [{ id: "browser" as const, label: "浏览器语音", available: true, server: false }];
   return (
-    <section className="aiz-shezhi" aria-label="助教设置">
+    <section className="aiz-shezhi" aria-label="智能助教设置">
       <fieldset>
-        <legend>老师的声音</legend>
-        {voices.map((voice) => (
-          <label key={voice.id} className={voice.available ? undefined : "aiz-bukeyong"}>
-            <input type="radio" name="aiz-speech" value={voice.id} disabled={!voice.available}
-              checked={prefs.speech === voice.id} onChange={() => prefs.update({ speech: voice.id })} />
-            <span><strong>{voice.label}</strong><small>{voice.available ? speechHints[voice.id] : "管理员尚未配置"}</small></span>
+        <legend>朗读声音</legend>
+        <label>
+          <input type="radio" name="aiz-speech" value="auto" checked={prefs.speech === "auto"}
+            onChange={() => prefs.update({ speech: "auto" })} />
+          <span><strong>在线优先</strong><small>自动选择可用的在线语音</small></span>
+        </label>
+        {status?.tts.map(({ id, label, available }) => id !== "browser" && (
+          <label key={id} className={available ? undefined : "aiz-bukeyong"}>
+            <input type="radio" name="aiz-speech" value={id} disabled={!available}
+              checked={prefs.speech === id} onChange={() => prefs.update({ speech: id })} />
+            <span><strong>{label}</strong><small>{available ? speechHints[id] : "管理员尚未配置"}</small></span>
           </label>
         ))}
+        <small>在线语音不可用时，自动切换到本机朗读。</small>
       </fieldset>
       <label className="aiz-yusu">
         <span>语速 {prefs.rate.toFixed(1)}×</span>

@@ -27,7 +27,7 @@ def diagnose(exc, stage: str, folder: Path | None = None) -> dict:
         action = "本次调用所用模型账号返回余额不足，请核对该账号的计费状态；充值后可继续，历史失败不代表当前余额。"
     elif any(word in lower for word in ("invalidapikey", "unauthorized", "authentication", "credential", "accessdenied")):
         code = "MODEL_AUTH_FAILED"
-        action = "检查 DSH／百炼当前使用的账号、模型权限与地区配置。"
+        action = "检查教学智能体／百炼当前使用的账号、模型权限与地区配置。"
     elif "rate" in lower and "limit" in lower or "throttl" in lower:
         code = "MODEL_RATE_LIMITED"
         action = "模型限流；平台已进行有界重试，稍后可继续未完成步骤。"

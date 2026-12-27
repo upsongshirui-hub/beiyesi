@@ -239,7 +239,8 @@ def authoring_checks(page, destination: Path, report: dict) -> None:
     info.value.save_as(download)
     with ZipFile(download) as archive:
         assert {"site/index.html", "site/assets/site.css", "README.md"} <= set(archive.namelist())
-    assert page.get_by_role("button", name="下一步：讲解演示", exact=True).count() == 1
+    assert page.get_by_role("button", name="直接预览与发布", exact=True).count() == 1
+    assert page.get_by_role("button", name="进入智慧讲解agent", exact=True).count() == 1
     page.locator(".word-authoring").screenshot(path=str(destination / "authoring-completed.png"))
     check(report, "Completed UI offers scoped preview and full bundle download, retains narration entry, and hides individual downloads")
     report["limitations"].append("Bundle bytes and server responses are synthetic; real authorization, generation and production bundle contents are covered separately by API tests.")

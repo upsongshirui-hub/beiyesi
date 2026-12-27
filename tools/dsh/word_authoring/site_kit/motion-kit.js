@@ -2,8 +2,8 @@
  *
  * 依赖本地 assets/vendor/gsap.min.js 与 assets/vendor/echarts.min.js（全离线，无外网 CDN；
  * 若未加载或用户启用 prefers-reduced-motion，自动退化为直接终态，不留透明卡死）。
- * 提供以下通用能力（贝叶斯浅色清爽风，不含任何特定章节硬编码）：
- *   1. MotionKit.chart(host, option, opts)   — 离线 ECharts 60fps 丝滑交互图表（自动带悬停 Tooltip、十字准星、贝叶斯浅色主题与响应式缩放；拖滑块调 .update(patch) 自动平滑补间）
+ * 提供以下通用能力（智商博学浅色清爽风，不含任何特定章节硬编码）：
+ *   1. MotionKit.chart(host, option, opts)   — 离线 ECharts 60fps 丝滑交互图表（自动带悬停 Tooltip、十字准星、智商博学浅色主题与响应式缩放；拖滑块调 .update(patch) 自动平滑补间）
  *   2. MotionKit.tooltip(stage)              — 通用悬停标注浮窗（支持任意 SVG 点/线/柱/区域，一行 ctx.bindTip(el, htmlFn) 绑定精准悬停提示）
  *   3. MotionKit.knowledgeGraph(host, spec)  — 从左至右（LR）分层贝塞尔曲线知识图谱（滚入视口时从左至右 GSAP 缓出描边动效、重播按钮、悬停高亮上下游路径与浮窗注释、点击跳转）
  *   4. MotionKit.scene(fig, builder) / MotionKit.formula(fig, builder) — 场景/公式原理 GSAP 动图（内置 ctx.tooltip / ctx.bindTip，可见播放、离屏暂停、暂停/重播）
@@ -247,7 +247,7 @@
 
   /* =========================================================================
    * 离线 ECharts 60fps 丝滑交互图表封装 MotionKit.chart(host, initialOption, opts)
-   * 贝叶斯浅色清爽主题 + 内置悬停 Tooltip + 十字准星 + 自动自适应
+   * 智商博学浅色清爽主题 + 内置悬停 Tooltip + 十字准星 + 自动自适应
    * ========================================================================= */
   function deepMerge(base, extra) {
     if (!extra || typeof extra !== 'object' || Array.isArray(extra)) return extra !== undefined ? extra : base;
@@ -462,7 +462,7 @@
   }
 
   /* =========================================================================
-   * 贝叶斯浅色丝滑控件：MotionKit.slider / MotionKit.seg
+   * 智商博学浅色丝滑控件：MotionKit.slider / MotionKit.seg
    * ========================================================================= */
   function slider(host, o) {
     if (!host || !o) return null;

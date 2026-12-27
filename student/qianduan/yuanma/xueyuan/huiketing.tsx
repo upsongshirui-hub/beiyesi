@@ -78,7 +78,7 @@ export default function Study() {
   const resourceId = params.get("class_resource_id") ?? "";
   if (!slug) return <div className="ye-rongqi xy-page">
     <div className="xy-page-top"><Link className="fanhu-lianjie" to="/xueyuan/xuezhe">← 经济学家画廊</Link><AcademyNav /></div>
-    <header className="xy-hk-intro"><span className="xy-eyebrow">贝叶斯学苑空间 · 会客厅</span><h1>今天，想和谁讨论？</h1>
+    <header className="xy-hk-intro"><span className="xy-eyebrow">智商博学学苑空间 · 会客厅</span><h1>今天，想和谁讨论？</h1>
         <p>依据已入库的著作和导读，讨论三位学者的分析方法。</p></header>
     <Chooser />
   </div>;

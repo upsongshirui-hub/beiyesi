@@ -110,7 +110,7 @@ export default function PersonalCenter() {
           <div className="geren-mingpian">
             <Avatar kind={profile.data?.avatar || user?.avatar} size="large" />
             <h2>{user?.name}</h2>
-            <span>贝叶斯 · 学生</span>
+            <span>智商博学 · 学生</span>
           </div>
           <nav aria-label="个人中心导航">
             {[

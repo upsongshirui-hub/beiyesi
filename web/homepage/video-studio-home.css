@@ -1,0 +1,1334 @@
+/* ==========================================================================
+   智商博学官网首页 · 教学讲解视频体验工坊（位于学生视角与页脚之间）
+   作用域限定在 .video-studio-section 内，不串透其他页面或模块。
+   ========================================================================== */
+
+.video-studio-section {
+  position: relative;
+  z-index: 3;
+  overflow: clip;
+  padding: clamp(84px, 9.5vw, 132px) var(--gut) clamp(92px, 10vw, 140px);
+  background: linear-gradient(180deg, #f6f9f2 0%, #eff5ea 54%, #edf3e6 100%);
+  border-top: 1px solid #d9e5d2;
+  border-bottom: 1px solid #d7e3d0;
+  color: var(--ink);
+  scroll-margin-top: 86px;
+}
+
+.video-studio-section [hidden] {
+  display: none !important;
+}
+
+.video-studio-section .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.vs-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 64% 48% at 50% 18%, rgba(182, 220, 199, 0.38), transparent 72%),
+    radial-gradient(ellipse 40% 34% at 22% 72%, rgba(215, 232, 200, 0.28), transparent 70%),
+    radial-gradient(ellipse 38% 32% at 82% 68%, rgba(196, 226, 208, 0.28), transparent 70%);
+}
+
+.vs-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1080px;
+}
+
+/* ---------- 标题区（参考图一红框轨道与焦点排版，适配智商博学视觉体系） ---------- */
+.vs-banner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(26px, 3.6vw, 44px) 16px clamp(32px, 4.2vw, 46px);
+}
+
+.vs-orbits {
+  position: absolute;
+  inset: -12px auto auto 50%;
+  transform: translateX(-50%);
+  width: min(860px, 94vw);
+  height: 224px;
+  pointer-events: none;
+}
+
+.vs-orbit {
+  position: absolute;
+  inset: 14px 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(55, 113, 93, 0.16);
+}
+
+.vs-orbit-a {
+  transform: rotate(-7.5deg);
+}
+
+.vs-orbit-b {
+  inset: 34px 72px;
+  border-style: dashed;
+  border-color: rgba(88, 144, 117, 0.16);
+  transform: rotate(5.5deg);
+}
+
+.vs-orbit-dot {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.vs-dot-left {
+  left: 68px;
+  bottom: 36px;
+  width: 10px;
+  height: 10px;
+  background: #4e8c72;
+  box-shadow: 0 0 0 6px rgba(78, 140, 114, 0.16);
+}
+
+.vs-dot-right {
+  right: 92px;
+  top: 26px;
+  width: 8px;
+  height: 8px;
+  background: #d89b3c;
+  box-shadow: 0 0 0 6px rgba(216, 155, 60, 0.16);
+}
+
+.vs-orbit-tag {
+  position: absolute;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #5b826d;
+  white-space: nowrap;
+}
+
+.vs-tag-left {
+  top: 14px;
+  left: 84px;
+  transform: rotate(-7deg);
+}
+
+.vs-tag-right {
+  top: 6px;
+  right: 106px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 254, 249, 0.78);
+  border: 1px solid rgba(55, 113, 93, 0.14);
+  color: #2f6550;
+  letter-spacing: 0.06em;
+  transform: rotate(5deg);
+}
+
+.vs-brand-badge {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 15px 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 254, 249, 0.86);
+  border: 1px solid #d3e2d3;
+  box-shadow: 0 8px 20px -14px rgba(23, 59, 48, 0.35);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #285745;
+}
+
+.vs-brand-badge img {
+  display: block;
+  width: 19px;
+  height: 19px;
+}
+
+.video-studio-section h2.vs-headline {
+  position: relative;
+  z-index: 1;
+  margin-top: 20px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 16px;
+  font-family: "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: clamp(27px, 3.25vw, 48px);
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.vs-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: linear-gradient(135deg, #173b30 0%, #2f6f58 55%, #4b9476 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.vs-spark-icon {
+  width: 0.72em;
+  height: 0.72em;
+  padding: 0.14em;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2d6f57, #59a082);
+  color: #fffef9;
+  stroke: currentColor;
+  fill: currentColor;
+  stroke-width: 1.2;
+  box-shadow: 0 6px 16px -6px rgba(45, 111, 87, 0.65);
+  flex-shrink: 0;
+}
+
+.vs-phrase-wrap {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 10px;
+}
+
+.vs-phrase {
+  position: relative;
+  z-index: 1;
+}
+
+.vs-underline {
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  bottom: 0;
+  width: 96%;
+  height: 13px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.vs-underline path {
+  fill: none;
+  stroke: #d99b3d;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+
+.vs-matrix-glyph {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 5px);
+  gap: 4px;
+  margin-left: 2px;
+  opacity: 0.85;
+}
+
+.vs-matrix-glyph i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: #4e8b71;
+}
+
+.vs-matrix-glyph i:nth-child(2),
+.vs-matrix-glyph i:nth-child(6),
+.vs-matrix-glyph i:nth-child(7) {
+  background: #b7d7c2;
+}
+
+.vs-matrix-glyph i:nth-child(5) {
+  background: #d89b3c;
+}
+
+.vs-subtitle {
+  position: relative;
+  z-index: 1;
+  margin-top: 14px;
+  max-width: 660px;
+  font-size: clamp(12.5px, 1.02vw, 14.5px);
+  line-height: 1.75;
+  color: #547261;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- 对话框主体（参考图一绿框，保留添加材料 + 时长选择 + 语音输入 + 发送） ---------- */
+.vs-composer-wrap {
+  width: min(100%, 820px);
+  margin: 10px auto 0;
+}
+
+.vs-composer {
+  position: relative;
+  background: #fffef9;
+  border: 1px solid #cde0cf;
+  border-radius: 24px;
+  box-shadow:
+    0 24px 60px -28px rgba(23, 59, 48, 0.2),
+    0 4px 16px -6px rgba(23, 59, 48, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: border-color 0.24s var(--ease), box-shadow 0.24s var(--ease);
+}
+
+.vs-composer:hover {
+  border-color: #a4c6ae;
+}
+
+.vs-composer:focus-within {
+  border-color: #37715d;
+  box-shadow:
+    0 0 0 4px rgba(55, 113, 93, 0.1),
+    0 26px 64px -26px rgba(23, 59, 48, 0.22);
+}
+
+.vs-material-bar {
+  padding: 14px 20px 0;
+}
+
+.vs-material-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 7px 10px 7px 12px;
+  border-radius: 12px;
+  background: #eef5ec;
+  border: 1px solid #d1e2d3;
+  color: #1f4c3a;
+  font-size: 12px;
+}
+
+.vs-material-chip svg {
+  width: 15px;
+  height: 15px;
+  color: #37715d;
+}
+
+.vs-material-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 280px;
+}
+
+.vs-material-meta {
+  font-size: 11px;
+  color: #5f7f6d;
+  white-space: nowrap;
+}
+
+.vs-material-remove {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(23, 59, 48, 0.08);
+  color: #385e4c;
+  transition: background 0.18s, color 0.18s;
+}
+
+.vs-material-remove:hover {
+  background: #173b30;
+  color: #fffef9;
+}
+
+.vs-material-remove svg {
+  width: 12px;
+  height: 12px;
+  color: currentColor;
+}
+
+.vs-composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 92px;
+  max-height: 220px;
+  padding: 22px 24px 10px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.72;
+}
+
+.vs-composer textarea::placeholder {
+  color: #849a8b;
+}
+
+.vs-voice-banner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 20px 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #e8f4ec;
+  border: 1px solid #c2decb;
+  color: #1e543f;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.vs-voice-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2f8564;
+  box-shadow: 0 0 0 0 rgba(47, 133, 100, 0.55);
+  animation: vs-mic-pulse 1.5s ease-out infinite;
+}
+
+@keyframes vs-mic-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(47, 133, 100, 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(47, 133, 100, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(47, 133, 100, 0); }
+}
+
+.vs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 14px 16px;
+}
+
+.vs-toolbar-left,
+.vs-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vs-icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: transparent;
+  color: #4b6e5b;
+  border: 1px solid transparent;
+  transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.18s;
+}
+
+.vs-icon-btn:hover,
+.vs-icon-btn:focus-visible {
+  background: #edf4ea;
+  border-color: #d6e4d6;
+  color: #173b30;
+}
+
+.vs-icon-btn[aria-pressed="true"],
+.vs-icon-btn.is-listening {
+  background: #225e48;
+  border-color: #225e48;
+  color: #fffef9;
+  box-shadow: 0 0 0 4px rgba(55, 113, 93, 0.18);
+}
+
+.vs-icon-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.vs-icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.vs-btn-tip {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translate(-50%, 4px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #173b30;
+  color: #fffef9;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s, transform 0.18s;
+  z-index: 6;
+}
+
+.vs-icon-btn:hover .vs-btn-tip,
+.vs-icon-btn:focus-visible .vs-btn-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- 生成视频时长选择按钮与弹层 ---------- */
+.vs-duration-anchor {
+  position: relative;
+}
+
+.vs-duration-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: #eef5ec;
+  border: 1px solid #d0e1d2;
+  color: #1d4a39;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+
+.vs-duration-btn:hover,
+.vs-duration-btn:focus-visible,
+.vs-duration-btn[aria-expanded="true"] {
+  background: #e2efe4;
+  border-color: #7ea98f;
+  box-shadow: 0 6px 16px -10px rgba(23, 59, 48, 0.35);
+}
+
+.vs-duration-btn svg {
+  width: 15px;
+  height: 15px;
+  color: #326c56;
+}
+
+.vs-duration-chevron {
+  width: 13px !important;
+  height: 13px !important;
+  opacity: 0.72;
+  transition: transform 0.2s var(--ease);
+}
+
+.vs-duration-btn[aria-expanded="true"] .vs-duration-chevron {
+  transform: rotate(180deg);
+}
+
+.vs-duration-popover {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 10px);
+  z-index: 25;
+  width: min(320px, calc(100vw - 40px));
+  padding: 14px;
+  border-radius: 16px;
+  background: #fffef9;
+  border: 1px solid #d1e0d2;
+  box-shadow: 0 22px 54px -18px rgba(23, 59, 48, 0.28), 0 4px 12px -4px rgba(23, 59, 48, 0.08);
+  animation: utility-in 0.2s var(--ease);
+}
+
+.vs-dp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e6eee2;
+  font-size: 12px;
+  color: #5b7565;
+}
+
+.vs-dp-head strong {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #255a45;
+  font-variant-numeric: tabular-nums;
+}
+
+.vs-dp-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 11px;
+}
+
+.vs-dp-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: #f4f8f1;
+  border: 1px solid #dde8da;
+  color: #1d4637;
+  text-align: left;
+  transition: background 0.16s, border-color 0.16s, color 0.16s;
+}
+
+.vs-dp-preset strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.vs-dp-preset small {
+  font-size: 10.5px;
+  color: #6b8475;
+}
+
+.vs-dp-preset:hover:not(:disabled) {
+  background: #e6f2e8;
+  border-color: #90b89e;
+}
+
+.vs-dp-preset.is-selected {
+  background: #173b30;
+  border-color: #173b30;
+  color: #fffef9;
+}
+
+.vs-dp-preset.is-selected small {
+  color: #bddcc8;
+}
+
+.vs-dp-preset:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* ---------- 讲解声音选择按钮与下拉弹层 ---------- */
+.vs-speaker-anchor {
+  position: relative;
+}
+
+.vs-speaker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  max-width: 210px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: #eef5ec;
+  border: 1px solid #d0e1d2;
+  color: #1d4a39;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+
+.vs-speaker-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vs-speaker-btn:hover,
+.vs-speaker-btn:focus-visible,
+.vs-speaker-btn[aria-expanded="true"] {
+  background: #e2efe4;
+  border-color: #7ea98f;
+  box-shadow: 0 6px 16px -10px rgba(23, 59, 48, 0.35);
+}
+
+.vs-speaker-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: #326c56;
+}
+
+.vs-speaker-btn[aria-expanded="true"] .vs-duration-chevron {
+  transform: rotate(180deg);
+}
+
+.vs-speaker-popover {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 10px);
+  z-index: 25;
+  width: min(260px, calc(100vw - 40px));
+  padding: 12px;
+  border-radius: 16px;
+  background: #fffef9;
+  border: 1px solid #d1e0d2;
+  box-shadow: 0 22px 54px -18px rgba(23, 59, 48, 0.28), 0 4px 12px -4px rgba(23, 59, 48, 0.08);
+  animation: utility-in 0.2s var(--ease);
+}
+
+.vs-speaker-popover.opens-up {
+  top: auto;
+  bottom: calc(100% + 10px);
+}
+
+.vs-speaker-options {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.vs-speaker-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #1d4637;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  transition: background 0.16s, border-color 0.16s, color 0.16s;
+}
+
+.vs-speaker-option:hover,
+.vs-speaker-option:focus-visible {
+  background: #ecf4ea;
+  border-color: #cfe0ce;
+}
+
+.vs-speaker-option.is-selected {
+  background: #173b30;
+  border-color: #173b30;
+  color: #fffef9;
+}
+
+.vs-speaker-option svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  opacity: 0;
+}
+
+.vs-speaker-option.is-selected svg {
+  opacity: 1;
+  color: #b6dcc7;
+}
+
+.vs-dp-custom {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid #e6eee2;
+}
+
+.vs-dp-custom label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #406150;
+  margin-bottom: 7px;
+}
+
+.vs-dp-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.vs-dp-custom-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid #cfe0d1;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.vs-dp-custom-row input:focus {
+  border-color: #37715d;
+  box-shadow: 0 0 0 3px rgba(55, 113, 93, 0.12);
+}
+
+.vs-dp-unit {
+  font-size: 12px;
+  color: #5b7666;
+}
+
+.vs-dp-apply {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  background: #173b30;
+  color: #fffef9;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.18s;
+}
+
+.vs-dp-apply:hover {
+  background: #275a48;
+}
+
+.vs-dp-note {
+  margin-top: 7px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #6b8475;
+}
+
+.vs-dp-note.is-error {
+  color: #a63d33;
+}
+
+/* ---------- 发送按钮 ---------- */
+.vs-send-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #173b30;
+  color: #fffef9;
+  box-shadow: 0 10px 22px -10px rgba(23, 59, 48, 0.6);
+  transition: background 0.2s, transform 0.2s var(--ease), opacity 0.2s, box-shadow 0.2s;
+}
+
+.vs-send-btn:hover:not(:disabled) {
+  background: #265947;
+  transform: translateY(-1px) scale(1.03);
+}
+
+.vs-send-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+.vs-send-btn:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+.vs-send-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+/* ---------- 示例建议与登录/额度状态栏 ---------- */
+.vs-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.vs-prompts-label {
+  font-size: 11.5px;
+  color: #6b8475;
+  margin-right: 2px;
+}
+
+.vs-sample-chip {
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(255, 254, 249, 0.8);
+  border: 1px solid #d5e3d3;
+  color: #315948;
+  font-size: 12px;
+  transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.18s;
+}
+
+.vs-sample-chip:hover {
+  background: #fffef9;
+  border-color: #7ca78e;
+  color: #173b30;
+  transform: translateY(-1px);
+}
+
+.vs-status-bar {
+  margin-top: 16px;
+}
+
+.vs-gate-card {
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: rgba(255, 254, 249, 0.72);
+  border: 1px solid #d8e5d5;
+}
+
+.vs-logged-in-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.vs-quota-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: rgba(255, 254, 249, 0.78);
+  border: 1px solid #d8e5d5;
+}
+
+.vs-my-courses-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: #fffef9;
+  border: 1px solid #c9decb;
+  color: #173b30;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px -14px rgba(23, 59, 48, 0.28);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: background 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.16s;
+}
+
+.vs-my-courses-btn svg {
+  width: 17px;
+  height: 17px;
+  color: #2f6f57;
+  flex-shrink: 0;
+}
+
+.vs-my-courses-count {
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e4f1e7;
+  color: #1e5641;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (hover: hover) {
+  .vs-my-courses-btn:hover {
+    background: #eaf4ec;
+    border-color: #7ea98f;
+    box-shadow: 0 12px 26px -14px rgba(23, 59, 48, 0.36);
+    transform: translateY(-1px);
+  }
+  .vs-my-courses-btn:hover .vs-my-courses-count {
+    background: #d2e6d6;
+    color: #143a2c;
+  }
+}
+
+.vs-my-courses-btn:focus-visible {
+  outline-color: #37715d;
+}
+
+.vs-my-courses-btn:active {
+  transform: translateY(0);
+}
+
+.vs-gate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.vs-gate-text {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 12.5px;
+  color: #426453;
+}
+
+.vs-gate-text svg {
+  width: 15px;
+  height: 15px;
+  color: #37715d;
+}
+
+.vs-gate-text strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #173b30;
+}
+
+.vs-gate-text small {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: #6f897a;
+}
+
+.vs-gate-login {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #173b30;
+  color: #fffef9;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.18s, transform 0.18s;
+}
+
+.vs-gate-login:hover {
+  background: #275b49;
+  transform: translateY(-1px);
+}
+
+.vs-gate-login svg {
+  width: 12px;
+  height: 12px;
+}
+
+.vs-gate-meter {
+  flex: 1 1 90px;
+  max-width: 140px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(23, 59, 48, 0.1);
+  overflow: hidden;
+  margin-left: auto;
+}
+
+.vs-gate-meter > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #37715d, #61a586);
+  transition: width 0.35s var(--ease);
+}
+
+.vs-gate-cap {
+  width: 100%;
+  font-size: 11.5px;
+  color: #8a5c1b;
+}
+
+.vs-feedback {
+  min-height: 20px;
+  margin-top: 10px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #2f6550;
+  text-align: center;
+}
+
+.vs-feedback.is-error {
+  color: #a63d33;
+}
+
+/* ---------- 生成进度与成品播放区 ---------- */
+.vs-result-stage {
+  margin-top: 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.vs-result-card {
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: #fffef9;
+  border: 1px solid #d1e0d2;
+  box-shadow: 0 18px 46px -26px rgba(23, 59, 48, 0.18);
+}
+
+.vs-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e7eee3;
+}
+
+.vs-result-head h3 {
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.vs-result-badges {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.vs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef5ec;
+  color: #275845;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.vs-badge.is-running {
+  background: #e3f3eb;
+  color: #1f5c45;
+}
+
+.vs-badge.is-failed {
+  background: #faece9;
+  color: #93362c;
+}
+
+.vs-badge.is-cancelled {
+  background: #f3f1ea;
+  color: #6b685a;
+}
+
+.vs-progress-block {
+  margin-top: 16px;
+}
+
+.vs-progress-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: #365c4b;
+}
+
+.vs-progress-track {
+  margin-top: 10px;
+  height: 7px;
+  border-radius: 999px;
+  background: #e6efe4;
+  overflow: hidden;
+}
+
+.vs-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2b6752, #63a98a);
+  transition: width 0.4s var(--ease);
+}
+
+.vs-steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.vs-step {
+  padding: 8px 9px;
+  border-radius: 10px;
+  background: #f4f8f1;
+  border: 1px solid #e1eadf;
+  font-size: 11px;
+  color: #698273;
+  text-align: center;
+}
+
+.vs-step[data-status="running"] {
+  background: #e6f4ec;
+  border-color: #88ba9d;
+  color: #173b30;
+  font-weight: 600;
+}
+
+.vs-step[data-status="succeeded"],
+.vs-step[data-status="skipped"] {
+  background: #eef6ef;
+  border-color: #c2dec9;
+  color: #29604a;
+}
+
+.vs-step[data-status="failed"] {
+  background: #fbedea;
+  border-color: #e4bdb5;
+  color: #8e352b;
+}
+
+.vs-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.vs-result-meta {
+  font-size: 12px;
+  color: #5f7a6a;
+  font-variant-numeric: tabular-nums;
+}
+
+.vs-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #edf4ea;
+  border: 1px solid #cfe0d0;
+  color: #1a4737;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
+}
+
+.vs-action-btn:hover {
+  background: #e1eee3;
+  border-color: #8ab39a;
+}
+
+.vs-action-btn.is-primary {
+  background: #173b30;
+  border-color: #173b30;
+  color: #fffef9;
+}
+
+.vs-action-btn.is-primary:hover {
+  background: #265947;
+}
+
+.vs-player {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  border-radius: 14px;
+  aspect-ratio: 16 / 9;
+  background: #132c23;
+  box-shadow: 0 16px 36px -22px rgba(23, 59, 48, 0.45);
+}
+
+.vs-result-notice {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #f5f8f2;
+  border: 1px solid #dce6d9;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #446453;
+}
+
+.vs-result-notice.is-error {
+  background: #fbedea;
+  border-color: #e6c3bc;
+  color: #8c342a;
+}
+
+/* ---------- 响应式适配 ---------- */
+@media (max-width: 820px) {
+  .video-studio-section {
+    padding: 68px var(--gut) 76px;
+  }
+  .vs-orbits {
+    height: 170px;
+  }
+  .vs-orbit-tag,
+  .vs-orbit-dot,
+  .vs-matrix-glyph {
+    display: none;
+  }
+  .vs-duration-popover {
+    left: -46px;
+    width: min(312px, calc(100vw - 36px));
+  }
+  .vs-speaker-btn {
+    max-width: 146px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  .vs-speaker-popover {
+    left: auto;
+    right: -36px;
+    width: min(250px, calc(100vw - 36px));
+  }
+  .vs-banner {
+    padding: 16px 4px 26px;
+  }
+  .video-studio-section h2.vs-headline {
+    font-size: clamp(23px, 6.2vw, 32px);
+    gap: 6px 10px;
+  }
+  .vs-composer {
+    border-radius: 18px;
+  }
+  .vs-composer textarea {
+    padding: 16px 16px 8px;
+    font-size: 14px;
+    min-height: 82px;
+  }
+  .vs-toolbar {
+    padding: 8px 10px 10px 10px;
+  }
+  .vs-btn-tip {
+    display: none;
+  }
+  .vs-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vs-logged-in-strip {
+    flex-direction: column;
+  }
+  .vs-my-courses-btn {
+    width: 100%;
+  }
+  .vs-gate-row {
+    align-items: flex-start;
+  }
+  .vs-gate-meter {
+    margin-left: 0;
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-voice-pulse,
+  .vs-duration-popover,
+  .vs-speaker-popover {
+    animation: none !important;
+  }
+}

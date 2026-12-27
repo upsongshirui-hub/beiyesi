@@ -161,3 +161,4 @@ def sample_library():
               for start, end, label, kind, text in PRACTICE_LINKS]
     graph = dict(example=True, nodes=nodes, edges=edges)
     return SimpleNamespace(scholars=scholars, works=list(works.values()), graph=graph)
+

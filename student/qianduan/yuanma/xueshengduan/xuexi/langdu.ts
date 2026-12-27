@@ -1,29 +1,42 @@
 import { prefersReducedMotion } from "@/gongxiang/jichu/dongxiao";
-import type { Environment } from "@/gongxiang/jiekou/shenfen";
-import type { Lesson } from "@/gongxiang/kecheng/xieyi";
+import type { ContentBlock, Lesson } from "@/gongxiang/kecheng/xieyi";
 import { useClassroom } from "@/xueshengduan/xuexi/ketang";
 import { useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { playTutorVoice } from "@/zhujiao/yuyin";
-export function useNarration(lesson: Lesson, environment: Environment) {
+import { useTutorCharacter } from "@/zhujiao/pianhao";
+import { useAiPreferences } from "@/ai_zhujiao/pianhao";
+import { createSpeaker } from "@/ai_zhujiao/langdian";
+export function canNarrate(block: ContentBlock) {
+  return block.type !== "experiment" && block.type !== "video" && !!(block.audioUrl || block.text.trim());
+}
+
+export function useNarration(lesson: Lesson) {
   const blocks = useMemo(
     () =>
       lesson.sections
         .flatMap((s) => s.blocks)
-        .filter((b) => b.type !== "experiment" && b.type !== "video"),
+        .filter(canNarrate),
     [lesson],
   );
   const current = useClassroom((s) => s.current),
     playing = useClassroom((s) => s.playing),
     rate = useClassroom((s) => s.rate);
   const token = useRef(0);
-  const active = blocks.find((b) => b.id === current) || blocks[0];
+  const index = Math.max(0, blocks.findIndex((b) => b.id === current));
+  const active = blocks[index];
+  const prefs = useAiPreferences();
+  const { character } = useTutorCharacter();
+  const speaker = useMemo(() => createSpeaker({ ...prefs, rate }, character), [prefs.speech, rate, character]);
+  useEffect(() => {
+    if (playing) speaker.resetFallback();
+    return () => speaker.stop();
+  }, [speaker, playing]);
   useEffect(() => {
     if (!playing || !active) return;
     const generation = ++token.current;
     const end = () => {
       if (token.current !== generation) return;
-      const index = blocks.findIndex((b) => b.id === active.id);
       if (index < blocks.length - 1) {
         const next = blocks[index + 1];
         useClassroom.getState().next(next.id);
@@ -42,15 +55,17 @@ export function useNarration(lesson: Lesson, environment: Environment) {
         toast.error("朗读暂不可用，请检查设备声音或课程音频。");
       }
     };
-    const stop = active.audioUrl || environment.browserNarration
-      ? playTutorVoice({ owner: "narration", text: active.text, audioUrl: active.audioUrl, rate, onEnd: end, onError: fail })
-      : undefined;
-    if (!stop) fail();
+    // 保留已发布的教师音频；纯文字课件和互动课件共享在线优先、预取与回退。
+    const options = { owner: "narration", onEnd: end, onError: fail };
+    const next = blocks[index + 1];
+    const stop = active.audioUrl
+      ? playTutorVoice({ ...options, text: active.text, audioUrl: active.audioUrl, rate })
+      : speaker.speak(active.text, { ...options, nextText: next?.audioUrl ? undefined : next?.text });
     return () => {
       token.current++;
-      stop?.();
+      stop();
     };
-  }, [active, blocks, playing, rate, environment.browserNarration]);
+  }, [active, index, blocks, playing, rate, speaker]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -82,12 +97,5 @@ export function useNarration(lesson: Lesson, environment: Environment) {
       window.removeEventListener("touchmove", wheel);
     };
   }, []);
-  return {
-    blocks,
-    active,
-    index: Math.max(
-      0,
-      blocks.findIndex((b) => b.id === active?.id),
-    ),
-  };
+  return { blocks, active, index };
 }

@@ -1,16 +1,16 @@
 import {initPasswordVisibility} from './password-visibility.js';
-import {BRAND} from './brand.js?v=20261031-bayes-phase1';
+import {BRAND} from './brand.js?v=20261222-zsboxue';
 import {courseProductionStatus} from './course-status.js';
-import {createCourseFlow} from './course-flow.js?v=20261218-assessment-analytics';
+import {createCourseFlow} from './course-flow.js?v=20261224-video-opt2';
 import {withReadTimeout,withTimeout} from './request-timeout.js';
 import {requestJson} from './api-response.js?v=20261104-role-sessions';
-import {createLearningAnalytics} from './learning-analytics.js?v=20261220-teacher-glass4';
-import {createNarrationStudio} from './narration-studio.js?v=20261218-assessment-analytics';
-import {createVideoStudio} from './video-studio.js';
+import {createLearningAnalytics} from './learning-analytics.js?v=20261223-jupyter-lab3';
+import {createNarrationStudio} from './narration-studio.js?v=20261224-video-opt2';
+import {createVideoStudio} from './video-studio.js?v=20261222-narration-agent';
 import {createSharedReads,createRequestFeedback,requestLabel} from './request-feedback.js';
 import {createPracticeStudio} from './practice-studio.js?v=20261129-academy';
 import {createClassAcademy} from './academy-classroom.js?v=20261201-bookshelf-layout';
-import {createWorkReview} from './work-review.js?v=20261220-teacher-glass3';
+import {createWorkReview} from './work-review.js?v=20261223-student-topbar';
 
 const iconPaths={
   home:'<path d="M4 11.2 12 4l8 7.2"/><path d="M6 9.8V20h12V9.8"/><path d="M10 20v-5.4h4V20"/>',
@@ -41,11 +41,11 @@ const iconPaths={
 const icon=name=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${iconPaths[name]||iconPaths.book}</svg>`;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pages={
-  dashboard:['教学工作台','home'],upload:['制作教学网页','upload'],materials:['素材管理','layers'],editor:['课程编辑','book'],studio:['讲解演示','mic'],review:['预览与发布','shield'],lessons:['教学网页库','webpage'],analytics:['班级学情','chart'],works:['作品审核','check'],practice:['经管实验室','flask'],academy:['班级阅读与学者','book'],classes:['班级管理','users'],account:['账号设置','settings']};
+  dashboard:['教学工作台','home'],upload:['制作教学网页','upload'],materials:['素材管理','layers'],editor:['课程编辑','book'],studio:['智慧讲解agent','mic'],review:['预览与发布','shield'],lessons:['教学网页库','webpage'],analytics:['班级学情','chart'],works:['作业审核智能体','check'],practice:['经管实验室','flask'],academy:['班级阅读与学者','book'],classes:['班级管理','users'],account:['账号设置','settings']};
 const navTones={dashboard:'celadon',upload:'apricot',materials:'apricot',editor:'apricot',studio:'lavender',review:'apricot',lessons:'celadon',analytics:'sky',works:'coral',practice:'sky',academy:'lavender',classes:'lavender',account:'celadon'};
 // 页面层级只用于转场方向：首页 → 一级页 → 二级页。同级切换仅淡入淡出，不横向位移。
-const pageLevels={dashboard:0,upload:1,lessons:1,analytics:1,works:1,practice:1,academy:1,classes:1,account:1,materials:2,editor:2,studio:2,review:2};
-let worksPending=0,identity,classes=[],selectedClass='',currentPage='dashboard',dialogSequence=0,pageEpoch=0;
+const pageLevels={dashboard:0,upload:1,studio:1,lessons:1,analytics:1,works:1,practice:1,academy:1,classes:1,account:1,materials:2,editor:2,review:2};
+let worksPending=0,identity,classes=[],selectedClass='',currentPage='dashboard',dialogSequence=0,pageEpoch=0,pendingStudioSource='';
 // 教案台账：教材制作状态（/source-documents）与已发布课程（/teacher/published-courses）。
 const lessonState={sources:[],courses:[],publicationOf:new Map(),pending:null,error:'',filter:'all',deleted:null,deletedError:'',deletedPending:null};
 const content=document.querySelector('#page-content');
@@ -123,9 +123,9 @@ function closeMenu(restoreFocus=false){
 }
 function updateNavigation(){
   const pending=classes.reduce((sum,c)=>sum+c.pending_count,0);
-  const selectedPage=['materials','editor','studio','review'].includes(currentPage)?'upload':currentPage;
+  const selectedPage=['materials','editor','review'].includes(currentPage)?'upload':currentPage;
   const nav=(keys)=>keys.map(key=>`<a class="nav-item${selectedPage===key?' active':''}" href="#${key}" data-tone="${navTones[key]||'celadon'}"${selectedPage===key?' aria-current="page"':''}><span class="nav-icon-wrap">${icon(pages[key][1])}</span><span class="nav-text">${pages[key][0]}</span>${key==='classes'&&pending?`<span class="nav-count" title="历史待审申请">${pending}</span>`:''}${key==='works'&&worksPending?`<span class="nav-count" title="待审核作品">${worksPending}</span>`:''}</a>`).join('');
-  document.querySelector('#teaching-nav').innerHTML=nav(['dashboard','upload']);
+  document.querySelector('#teaching-nav').innerHTML=nav(['dashboard','upload','studio']);
   document.querySelector('#management-nav').innerHTML=nav(['lessons','analytics','works','practice','academy','classes']);
   document.querySelectorAll('#teaching-nav .nav-item,#management-nav .nav-item').forEach(item=>{
     const label=item.querySelector('.nav-text')?.textContent?.trim();
@@ -180,7 +180,10 @@ const videoContent=document.createElement('section');
 videoContent.id='teaching-video-workspace';
 videoContent.className='section-gap';
 videoContent.setAttribute('aria-label','教学视频制作');
-const narrationStudio=createNarrationStudio({api,content:narrationContent,notify,openDialog,dialog,dialogBody,icon,esc});
+const narrationStudio=createNarrationStudio({api,content:narrationContent,notify,openDialog,dialog,dialogBody,icon,esc,loadPublication:async id=>{
+  try{const one=await api('/source-documents/'+encodeURIComponent(id)+'/publication');return one.publication||null;}
+  catch(error){return null;}
+}});
 let videoEditorSource='';
 const videoStudio=createVideoStudio({api,content:videoContent,notify,esc,icon,insertVideo:async(source,result)=>{
   videoEditorSource=source;
@@ -410,22 +413,39 @@ async function showPage(){
   else if(currentPage==='classes')content.innerHTML=classManagement();
   else if(currentPage==='account'){content.innerHTML=account();loadUsage();loadModelStatus();}
   else if(currentPage==='studio'){
-    content.innerHTML=`<div class="page-head studio-head"><div><h1>讲解演示</h1><p>为课件小节制作讲解，或按主题制作带声音的教学视频。</p></div>
-      <div class="studio-head-side">
-        <div class="studio-actions">
-          <a class="btn" href="#editor">返回课程编辑</a>
+    const preferredSource=pendingStudioSource||courseFlow.currentSource();
+    pendingStudioSource='';
+    content.innerHTML=`<div class="tg-studio">
+      <div class="page-head studio-head tg-studio-head">
+        <div class="tg-studio-title">
+          <div class="eyebrow">SMART NARRATION AGENT · 智慧讲解</div>
+          <h1>智慧讲解agent</h1>
+          <p>选择任意已制作或已发布的教学网页，为指定小节制作语音讲解与教学视频，或按主题独立创作教学视频；完成后前往预览与发布即可同步至学生端。</p>
+        </div>
+        <div class="studio-head-side tg-studio-head-side">
+          <div class="studio-mode tg-expanding-tabs" id="studio-mode" role="tablist" aria-label="讲解方式">
+            <button type="button" role="tab" id="studio-mode-narration" class="tg-exp-tab" data-studio-mode="narration" data-tone="lavender" aria-selected="true" aria-controls="studio-pane-narration" aria-label="课件小节讲解" title="课件小节讲解">${icon('mic').replace('class="icon"','class="tg-exp-icon"')}<span class="tg-exp-label"><span><span class="tg-exp-text">课件小节讲解</span></span></span></button>
+            <button type="button" role="tab" id="studio-mode-video" class="tg-exp-tab" data-studio-mode="video" data-tone="sky" aria-selected="false" aria-controls="studio-pane-video" aria-label="自主教学视频" title="自主教学视频">${icon('layers').replace('class="icon"','class="tg-exp-icon"')}<span class="tg-exp-label"><span><span class="tg-exp-text">自主教学视频</span></span></span></button>
+          </div>
+          <div class="studio-actions tg-studio-actions">
+            <a class="btn" href="#editor">返回课程编辑</a>
+            <a class="btn primary" href="#review">下一步：预览与发布</a>
+          </div>
+        </div>
+      </div>
+      <div class="studio-host" id="tg-studio-host"></div>
+      <div class="editor-next-paths tg-studio-footer" id="studio-publish-next">
+        <div class="editor-next-path primary-path">
+          <div>
+            <strong>完成讲解后发布或更新版本</strong>
+            <p>已确认的智慧讲解和已插入小节的教学视频会随教学网页一并发布；如为已发布的教学网页新增讲解视频，进入「预览与发布」点击「更新发布版本」即可同步给学生。</p>
+          </div>
           <a class="btn primary" href="#review">下一步：预览与发布</a>
         </div>
-        <div class="studio-mode tg-expanding-tabs" id="studio-mode" role="tablist" aria-label="讲解方式">
-          <button type="button" role="tab" id="studio-mode-narration" class="tg-exp-tab" data-studio-mode="narration" data-tone="celadon" aria-selected="true" aria-controls="studio-pane-narration" aria-label="课件讲解" title="课件讲解">${icon('mic').replace('class="icon"','class="tg-exp-icon"')}<span class="tg-exp-label"><span><span class="tg-exp-text">课件讲解</span></span></span></button>
-          <button type="button" role="tab" id="studio-mode-video" class="tg-exp-tab" data-studio-mode="video" data-tone="sky" aria-selected="false" aria-controls="studio-pane-video" aria-label="自主教学视频" title="自主教学视频">${icon('layers').replace('class="icon"','class="tg-exp-icon"')}<span class="tg-exp-label"><span><span class="tg-exp-text">自主教学视频</span></span></span></button>
-        </div>
-      </div></div>`;
-    const studioHost=document.createElement('div');
-    studioHost.className='studio-host';
+      </div>
+    </div>`;
+    const studioHost=content.querySelector('#tg-studio-host');
     studioHost.append(narrationContent,videoContent);
-    content.appendChild(studioHost);
-    content.insertAdjacentHTML('beforeend','<div class="editor-next-paths" id="studio-publish-next"><div class="editor-next-path primary-path"><div><strong>按需制作，继续发布</strong><p>不需要讲解或视频可直接进入发布；已确认的讲解和已插入的小节视频会随课件发布。</p></div><a class="btn primary" href="#review">下一步：预览与发布</a></div></div>');
     narrationContent.id='studio-pane-narration'; narrationContent.setAttribute('role','tabpanel');
     videoContent.id='studio-pane-video'; videoContent.setAttribute('role','tabpanel');
     const studioFooter=content.querySelector('#studio-publish-next');
@@ -450,7 +470,7 @@ async function showPage(){
     });
     applyStudioMode(studioMode);
     await Promise.all([
-      narrationStudio.mount(courseFlow.currentSource()).catch(error=>{
+      narrationStudio.mount(preferredSource).catch(error=>{
         narrationContent.innerHTML=`<p class="notice error" role="alert">小节讲解暂时无法载入：${esc(error.message)}</p>`;
       }),
       videoStudio.mount(),
@@ -586,12 +606,17 @@ async function loadDeletedHistory(force){
 function publishedLibrary(courses){
   if(lessonState.error)return empty('refresh','暂时无法读取教学网页',esc(lessonState.error),button('重新加载','refresh-lessons','small','refresh'));
   if(!courses.length)return empty('book','还没有发布的教学网页','在制作流程中预览并发布，网页就会出现在这里。','<a class="btn primary" href="#upload">制作教学网页</a>');
-  return `<div class="published-grid">${courses.map(course=>`<article class="panel published-page">
+  const sourceByCourse=new Map();
+  for(const [sid,pub] of lessonState.publicationOf.entries()){if(pub?.course_id)sourceByCourse.set(pub.course_id,sid);}
+  return `<div class="published-grid">${courses.map(course=>{
+    const matchedSourceId=sourceByCourse.get(course.course_id)||'';
+    return `<article class="panel published-page">
     <header><span>${icon('book')}${esc(course.subject||'教学网页')}</span><small>${course.sections} 个小节</small></header>
     <h2>${course.interactive_ready?`<button type="button" data-published-preview="${esc(course.course_id)}" data-published-version="${esc(course.version)}">${esc(course.title)}<span>打开网页 →</span></button>`:esc(course.title)}</h2>
     <footer><small>${course.interactive_ready?'已发布':'旧版课程'} · ${esc(dateText(course.updated_at))}</small>
-      <button type="button" class="text-button" data-withdraw="${esc(course.course_id)}" data-withdraw-title="${esc(course.title)}">撤回</button></footer>
-    </article>`).join('')}</div>`;
+      <span class="row" style="gap:10px">${matchedSourceId?`<button type="button" class="text-button" data-lesson-studio="${esc(matchedSourceId)}">智慧讲解</button>`:''}<button type="button" class="text-button" data-withdraw="${esc(course.course_id)}" data-withdraw-title="${esc(course.title)}">撤回</button></span></footer>
+    </article>`;
+  }).join('')}</div>`;
 }
 const lessonTabSpecs=[['published','已发布网页','celadon','book'],['all','制作记录','sky','layers'],['draft','待制作','apricot','edit'],['progress','制作中','apricot','clock'],['done','已完成','celadon','check'],['deleted','删除历史','coral','refresh']];
 function lessonTabIcon(name){return icon(name).replace('class="icon"','class="tg-exp-icon"');}
@@ -659,7 +684,8 @@ function lessonBody(){
       : deletedRows.length
         ? `<div class="table-wrap"><table><thead><tr><th>已删除课件</th><th>原文件</th><th>制作时间</th><th>操作</th></tr></thead><tbody>${deletedRows.map(item=>{const id=item.source_document_id||item.id||'';const when=dateText(item.created_at||item.parsed_at);return `<tr><td><div class="lesson-name"><span class="lesson-file">${icon('book')}</span><div><strong>${esc(item.chapter_title||item.filename||'未命名课件')}</strong><small>${esc(when!=='—'?'制作于 '+when:'已从教案列表移除')}</small></div></div></td><td><small class="muted">${esc(item.filename||'—')}</small></td><td><small class="muted">${esc(when)}</small></td><td><div class="row"><button type="button" class="btn small" data-lesson-restore="${esc(id)}">恢复课件</button></div></td></tr>`;}).join('')}</tbody></table></div><div class="table-footer"><span>恢复后回到教案列表，学生端需要重新发布后才会出现</span><span>共 ${deletedRows.length} 份</span></div>`
         : `<section class="panel">${empty('layers','还没有删除的课件','删除课件后会进入这里，误删可以随时恢复。','')}</section>`);
-  const table=filter==='deleted'?deletedTable:(visible.length?`<div class="table-wrap"><table><thead><tr><th>教案 / 教材</th><th>状态</th><th>小节</th><th>学生端版本</th><th>制作时间</th><th>操作</th></tr></thead><tbody>${visible.map(({source,id,status,publication})=>`<tr><td><div class="lesson-name"><span class="lesson-file">${icon('book')}</span><div><strong>${esc(source.filename||'教材')}</strong><small>${esc(sourceTitle(source))}</small></div></div></td><td>${lessonBadge(status)}</td><td><small class="muted">${sectionCount(source)} 个小节</small></td><td>${publication?.status==='published'?`<span class="badge">已发布 · ${esc(publication.version)}</span>`:publication?.status==='withdrawn'?'<span class="badge pending">已撤回</span>':'<small class="muted">尚未发布</small>'}</td><td><small class="muted">${esc(dateText(source.created_at||source.parsed_at))}</small></td><td><div class="row">${source.generation_evidence?.class_html_import?'<small class="muted">导入网页</small>':`<button type="button" class="btn small" data-lesson-open="${esc(id)}">继续编辑</button>`}${publication?.status==='published'&&publication.interactive_ready?`<button type="button" class="btn small" data-published-preview="${esc(publication.course_id)}" data-published-version="${esc(publication.version)}">打开网页</button>`:''}</div></td></tr>`).join('')}</tbody></table></div><div class="table-footer"><span>按最近更新排序</span><span>共 ${visible.length} 份教案</span></div>`:emptyView);
+  const narratable=source=>['qmd_ready','resources_ready','resources_review_draft'].includes(source.status)||source.latest_word_authoring_job?.status==='succeeded';
+  const table=filter==='deleted'?deletedTable:(visible.length?`<div class="table-wrap"><table><thead><tr><th>教案 / 教材</th><th>状态</th><th>小节</th><th>学生端版本</th><th>制作时间</th><th>操作</th></tr></thead><tbody>${visible.map(({source,id,status,publication})=>`<tr><td><div class="lesson-name"><span class="lesson-file">${icon('book')}</span><div><strong>${esc(source.filename||'教材')}</strong><small>${esc(sourceTitle(source))}</small></div></div></td><td>${lessonBadge(status)}</td><td><small class="muted">${sectionCount(source)} 个小节</small></td><td>${publication?.status==='published'?`<span class="badge">已发布 · ${esc(publication.version)}</span>`:publication?.status==='withdrawn'?'<span class="badge pending">已撤回</span>':'<small class="muted">尚未发布</small>'}</td><td><small class="muted">${esc(dateText(source.created_at||source.parsed_at))}</small></td><td><div class="row">${source.generation_evidence?.class_html_import?'<small class="muted">导入网页</small>':`<button type="button" class="btn small" data-lesson-open="${esc(id)}">继续编辑</button>`}${narratable(source)?`<button type="button" class="btn small" data-lesson-studio="${esc(id)}">智慧讲解</button>`:''}${publication?.status==='published'&&publication.interactive_ready?`<button type="button" class="btn small" data-published-preview="${esc(publication.course_id)}" data-published-version="${esc(publication.version)}">打开网页</button>`:''}</div></td></tr>`).join('')}</tbody></table></div><div class="table-footer"><span>按最近更新排序</span><span>共 ${visible.length} 份教案</span></div>`:emptyView);
   return filter==='published'?publishedLibrary(published):`<section class="panel">${table}</section>`;
 }
 function classManagement(){
@@ -668,7 +694,7 @@ function classManagement(){
   (classes.length?`<div class="class-grid">${classes.map(c=>`<section class="panel class-card"><div class="between"><span class="tag">授课班级</span><span class="muted">${c.members} 名学生</span></div><h3>${esc(c.name)}</h3><p class="class-meta">${esc(c.term||'未设置学期')}</p><div class="row"><button type="button" class="btn primary small" data-members="${esc(c.id)}">${icon('users')}查看成员</button><button type="button" class="btn small" data-code="${esc(c.id)}">${icon('key')}重新生成班级码</button><button type="button" class="btn tg-btn-danger small" data-delete-class="${esc(c.id)}">${icon('trash')}删除班级</button></div><div class="class-card-footer"><span>学生凭有效代码直接加入</span>${c.pending_count?`<button type="button" class="text-button" data-requests="${esc(c.id)}">历史待审 ${c.pending_count} 条 →</button>`:'<span class="badge">正常授课</span>'}</div></section>`).join('')}</div>`:`<section class="panel">${empty('users','一间新课堂，等待你的命名','创建班级后会生成专属代码，保存并发给你的学生。',button('创建第一个班级','create-class','primary','plus'))}</section>`);
 }
 function account(){
-  return pageHead('ACCOUNT SETTINGS','照顾好你的教学账号','管理登录信息与账号安全。')+`<div class="account-grid"><section class="panel"><div class="panel-heading"><h2>个人信息</h2><span class="tag">教师</span></div><div class="panel-body"><div class="account-identity"><span class="avatar">${esc(Array.from(identity.display_name)[0]||'师')}</span><div><h2>${esc(identity.display_name)}</h2><p class="muted">贝叶斯 · 教师空间</p></div></div><dl class="detail-list"><dt>登录账号</dt><dd>${esc(identity.login_name)}</dd><dt>当前身份</dt><dd>教师</dd><dt>授课班级</dt><dd>${classes.length} 个</dd><dt>入班方式</dt><dd>学生输入教师发放的有效班级码直接加入</dd></dl></div></section><section class="panel"><div class="panel-heading"><h2>账号安全</h2>${icon('shield')}</div><div class="panel-body"><div class="security-action"><h3>登录密码</h3><p>支持修改密码。密码至少 8 位，包含英文字母和数字。</p>${button('修改密码','change-password','','key')}</div><div class="security-action"><h3>退出当前账号</h3><p>在公用设备完成教学后，记得退出登录。</p>${button('退出登录','logout','','logout')}</div></div></section><section class="panel" id="usage-panel"><div class="panel-heading"><h2>模型服务与用量</h2>${icon('chart')}</div><div class="panel-body"><div id="model-status-section" class="model-status-box"><div class="loading-state"><span class="loading-dot"></span>正在检查模型服务状态…</div></div><div id="usage-summary-section"><div class="loading-state"><span class="loading-dot"></span>正在统计最近 30 天的用量…</div></div></div></section></div>`;
+  return pageHead('ACCOUNT SETTINGS','照顾好你的教学账号','管理登录信息与账号安全。')+`<div class="account-grid"><section class="panel"><div class="panel-heading"><h2>个人信息</h2><span class="tag">教师</span></div><div class="panel-body"><div class="account-identity"><span class="avatar">${esc(Array.from(identity.display_name)[0]||'师')}</span><div><h2>${esc(identity.display_name)}</h2><p class="muted">智商博学 · 教师空间</p></div></div><dl class="detail-list"><dt>登录账号</dt><dd>${esc(identity.login_name)}</dd><dt>当前身份</dt><dd>教师</dd><dt>授课班级</dt><dd>${classes.length} 个</dd><dt>入班方式</dt><dd>学生输入教师发放的有效班级码直接加入</dd></dl></div></section><section class="panel"><div class="panel-heading"><h2>账号安全</h2>${icon('shield')}</div><div class="panel-body"><div class="security-action"><h3>登录密码</h3><p>支持修改密码。密码至少 8 位，包含英文字母和数字。</p>${button('修改密码','change-password','','key')}</div><div class="security-action"><h3>退出当前账号</h3><p>在公用设备完成教学后，记得退出登录。</p>${button('退出登录','logout','','logout')}</div></div></section><section class="panel" id="usage-panel"><div class="panel-heading"><h2>模型服务与用量</h2>${icon('chart')}</div><div class="panel-body"><div id="model-status-section" class="model-status-box"><div class="loading-state"><span class="loading-dot"></span>正在检查模型服务状态…</div></div><div id="usage-summary-section"><div class="loading-state"><span class="loading-dot"></span>正在统计最近 30 天的用量…</div></div></div></section></div>`;
 }
 async function loadUsage(){
   const body=document.querySelector('#usage-summary-section');
@@ -694,7 +720,7 @@ function modelStatusView({ready,failed}){
     ?`<span class="model-status-badge is-ready" role="img" aria-label="模型可用"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.6 4.5 4.4L19 7.2"/></svg></span>`
     :`<span class="model-status-badge is-unavailable" role="img" aria-label="模型不可用"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></span>`;
   const title=failed?'模型状态检查失败':ready?'模型服务已就绪':'模型服务待配置';
-  const description=failed?'暂时无法检查生成服务，请刷新状态后重试。':ready?'模型由 DSH 统一调度 · 已就绪。配置检查不代表模型网络连通性验证。':'模型由 DSH 统一调度 · 待运维配置。完成服务器模型配置后可生成；已有课程仍可编辑、预览和导出。';
+  const description=failed?'暂时无法检查生成服务，请刷新状态后重试。':ready?'模型由教学智能体统一调度 · 已就绪。配置检查不代表模型网络连通性验证。':'模型由教学智能体统一调度 · 待运维配置。完成服务器模型配置后可生成；已有课程仍可编辑、预览和导出。';
   return `<div class="model-status-head"><div class="model-status-main">${badge}<div class="model-status-copy"><strong>${title}</strong><p class="muted">${description}</p></div></div><button type="button" class="btn small" id="model-status-refresh">刷新服务状态</button></div>`;
 }
 async function loadModelStatus(){
@@ -792,8 +818,9 @@ async function action(name,target){
 }
 content.addEventListener('click',event=>{
   if(currentPage==='studio'){narrationStudio.onClick(event).catch(error=>notify(error.message,true));}
-  const lessonButton=event.target.closest('[data-published-preview],[data-lesson-open],[data-lesson-filter],[data-lesson-restore],[data-lesson-refresh-deleted],[data-lesson-review]');
+  const lessonButton=event.target.closest('[data-published-preview],[data-lesson-open],[data-lesson-studio],[data-lesson-filter],[data-lesson-restore],[data-lesson-refresh-deleted],[data-lesson-review]');
   const target=event.target.closest('button');if(!target&&!lessonButton)return;
+  if(lessonButton?.dataset.lessonStudio){pendingStudioSource=lessonButton.dataset.lessonStudio;location.hash='studio';return;}
   if(lessonButton?.dataset.lessonFilter){
     lessonState.filter=lessonButton.dataset.lessonFilter;
     try{if(!['published','deleted'].includes(lessonState.filter))localStorage.setItem('jinke-lesson-filter',lessonState.filter);}catch(error){}

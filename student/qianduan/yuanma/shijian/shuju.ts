@@ -54,15 +54,21 @@ export type SceneView = {
   trial?: Viz | null; voucher_title?: string;
   // market
   card?: { role: "buyer" | "seller"; value: number }; rule?: { ceiling: number | null; tax: number }; traders?: number;
+  // price-lever (D-03 算法定价)
+  slots?: string[]; weathers?: string[]; price_min?: number; price_max?: number; price_grid?: Record<string, number>;
+  demand_heatmap?: number[][]; preview_revenue?: number; preview_cups?: number; policy_cap?: number;
 };
 export type Feedback = { tone: "good" | "bad" | "warn" | "neutral"; title: string; text: string; concept?: string } | null;
 export type ActResult = { feedback: Feedback; changes: Record<string, number>; retry: boolean;
   detail?: { report?: SimReport; result?: MarketResult; viz?: Viz[]; entry?: unknown; preview?: { cups: number; revenue: number; profit: number } } | null };
+export type WalletEntry = { ts: string; scene: string; amount: number; balance: number; memo: string };
+export type Wallet = { badge?:boolean; version:number; savings:number; savings_entries:WalletEntry[]; experience?: number; balance: number; role: string | null; entries: WalletEntry[] };
 export type AttemptView = {
   attempt: { id: string; package: string; status: string; scene: string; score: number | null; ending: string; assignment_id: string | null;
     progress: Progress; hint_count: number; hint_limit: number };
   scene: SceneView; vars: Record<string, number>; flags: string[]; visited: string[];
   choices: { scene: string; choice: string }[]; log: { scene: string; title: string; action: string; label: string; tone: string }[];
+  wallet?: Wallet;
 };
 export type Review = {
   attempt: AttemptSummary; package: PackageMeta; ending: { id: string; title: string; tone: string; text: string }; score: number;
@@ -89,6 +95,9 @@ export function usePractice<T>(path: string | null) {
       }
     },
     enabled: !!path,
+    // 作答可能在几秒内开始或结束，回简报和大厅时不能沿用平台默认的 30 秒缓存。
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 
@@ -109,3 +118,11 @@ export const SALON: Record<string, { slug: string; question: string }> = {
 };
 
 export const ENGINE_ICON: Record<string, string> = { sim: "经营模拟", data: "数据分析", ledger: "账务实训", market: "课堂实验", case: "案例决策" };
+
+// 只改学生看到的分类，不改电商课包 ID、历史教学元数据和旧作答规则。
+export function packageLabel(b: PackageMeta, form: string) {
+  return b.id.startsWith("ecommerce-rfm") ? "数据分析 · 电商实训" : `${b.discipline} · ${form}`;
+}
+export const rubricLabels: Record<string,string> = {
+  result: "经营与结果", decision: "决策质量", risk: "风险控制", theory: "理论运用",
+};

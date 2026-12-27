@@ -164,6 +164,112 @@ export function studentAnalyticsDetail(member, {assessment=null, questions=[], n
   </div>`;
 }
 
+export function experimentTierLabel(tier) {
+  return ({excellent:'优秀',good:'良好',needs_work:'待改进',not_started:'未开始'})[String(tier||'not_started')] || '未开始';
+}
+export function experimentStatusLabel(status) {
+  return ({submitted:'已提交',in_progress:'进行中',started:'已启动',not_started:'未开始'})[String(status||'not_started')] || '未开始';
+}
+export function experimentStudents(result, {filter='all', search='', sort='progress', chapterCourseId=''}={}) {
+  const keyword=String(search??'').trim().toLocaleLowerCase('zh-CN');
+  const selectedCourse=String(chapterCourseId??'');
+  const viewOf=member=>{
+    if(!selectedCourse){
+      const status=member.total_experiments>0&&member.submitted_experiments>=member.total_experiments?'submitted':
+        member.submitted_experiments>0?'submitted':member.started_experiments>0?'in_progress':'not_started';
+      return {
+        member,
+        status,
+        progress:Number(member.overall_progress)||0,
+        score:member.avg_quality_score==null?null:Number(member.avg_quality_score),
+        tier:member.quality_tier||'not_started',
+        runs:Number(member.total_runs)||0,
+        lastAt:member.last_activity_at||'',
+        focusExp:null,
+      };
+    }
+    const exp=(Array.isArray(member.experiments)?member.experiments:[]).find(item=>String(item.course_id)===selectedCourse) || null;
+    return {
+      member,
+      status:exp?.status||'not_started',
+      progress:Number(exp?.progress_percent)||0,
+      score:exp?.quality_score==null?null:Number(exp.quality_score),
+      tier:exp?.quality_tier||'not_started',
+      runs:Number(exp?.run_count)||0,
+      lastAt:exp?.submitted_at||exp?.last_run_at||'',
+      focusExp:exp,
+    };
+  };
+  const indexed=(Array.isArray(result?.items)?result.items:[]).map((member,index)=>({...viewOf(member),index})).filter(entry=>{
+    if(keyword){
+      const name=String(entry.member.display_name??'').toLocaleLowerCase('zh-CN');
+      const number=String(entry.member.student_number??'').toLocaleLowerCase('zh-CN');
+      if(!name.includes(keyword)&&!number.includes(keyword))return false;
+    }
+    if(filter==='submitted' && entry.status!=='submitted')return false;
+    if(filter==='in_progress' && !['started','in_progress'].includes(entry.status))return false;
+    if(filter==='not_started' && entry.status!=='not_started')return false;
+    if(filter==='needs_work' && entry.tier!=='needs_work')return false;
+    if(filter==='excellent' && entry.tier!=='excellent')return false;
+    return true;
+  });
+  const ts=value=>{
+    if(!value)return -Infinity;
+    const d=new Date(/(?:Z|[+-]\d\d:\d\d)$/.test(value)?value:value+'Z');
+    return Number.isNaN(d.getTime())?-Infinity:d.getTime();
+  };
+  const cmpScore=(a,b)=>{
+    if(a===null||b===null)return a===b?0:a===null?1:-1;
+    return a-b;
+  };
+  indexed.sort((a,b)=>{
+    if(sort==='quality_asc')return cmpScore(a.score,b.score)||a.progress-b.progress||a.index-b.index;
+    if(sort==='quality_desc')return cmpScore(b.score,a.score)||b.progress-a.progress||a.index-b.index;
+    if(sort==='recent')return ts(b.lastAt)-ts(a.lastAt)||a.index-b.index;
+    if(sort==='name')return String(a.member.display_name??'').localeCompare(String(b.member.display_name??''),'zh-CN')||a.index-b.index;
+    return b.progress-a.progress||cmpScore(b.score,a.score)||a.index-b.index;
+  });
+  return indexed;
+}
+export function studentExperimentDetailModal(detail, {memberExperiments=[], activeCourseId=''}={}) {
+  if(!detail)return '<p class="muted">正在读取该同学的实验代码与质量核验明细…</p>';
+  const switcher=Array.isArray(memberExperiments)&&memberExperiments.length>1
+    ?`<div class="exp-dialog-switcher" role="tablist" aria-label="切换实验章节">${memberExperiments.map(exp=>{
+      const active=String(exp.course_id)===String(activeCourseId||detail.course?.id);
+      const label=exp.chapter_no?`第${exp.chapter_no}章`:shortChartLabel(exp.course_title||'实验',6);
+      return `<button type="button" class="exp-switch-pill${active?' is-active':''}" data-exp-dialog-course="${escapeHtml(exp.course_id)}" data-tier="${escapeHtml(exp.quality_tier||'not_started')}" aria-selected="${active}">${escapeHtml(label)} · ${exp.quality_score==null?experimentStatusLabel(exp.status):exp.quality_score+'分'}</button>`;
+    }).join('')}</div>`:'';
+  const cps=Array.isArray(detail.checkpoints)?detail.checkpoints:[];
+  const cells=Array.isArray(detail.cells)?detail.cells.filter(c=>c&&c.cell_type==='code'):[];
+  const subs=Array.isArray(detail.submissions)?detail.submissions:[];
+  const tier=detail.quality_tier||'not_started';
+  const scoreText=detail.quality_score==null?'—':`${detail.quality_score} 分`;
+  const cpHtml=cps.length?`<ul class="exp-detail-cps">${cps.map(cp=>`<li class="${cp.passed?'is-passed':''}"><span class="exp-cp-icon">${cp.passed?'✓':'○'}</span><div><strong>${escapeHtml(cp.label||cp.id)}</strong><small>${escapeHtml(cp.detail||cp.hint||'')}</small></div></li>`).join('')}</ul>`:'<p class="muted">暂无检查点。</p>';
+  const cellsHtml=cells.length?`<div class="exp-detail-cells">${cells.map((cell,idx)=>`<article class="exp-detail-cell">
+    <header class="exp-detail-cell-head"><strong>In [${Number(cell.execution_count)||0}] · ${escapeHtml(cell.title||`代码单元 ${idx+1}`)}</strong><span class="exp-cell-state is-${escapeHtml(cell.status||'idle')}">${cell.status==='ok'?'运行通过':cell.status==='error'?'运行报错':'未运行'}</span></header>
+    <pre class="exp-detail-code">${escapeHtml(cell.source||'')}</pre>
+    ${cell.stdout?`<pre class="exp-detail-out"><strong>输出：</strong>\n${escapeHtml(cell.stdout)}</pre>`:''}
+    ${cell.stderr?`<pre class="exp-detail-err"><strong>错误：</strong>\n${escapeHtml(cell.stderr)}</pre>`:''}
+    ${Number(cell.plots_count)>0?`<p class="muted exp-detail-plot-note">本单元已生成 ${Number(cell.plots_count)} 张 Matplotlib 可视化图表。</p>`:''}
+  </article>`).join('')}</div>`:'<p class="muted">该生尚未在实验台运行或保存本章代码。</p>';
+  const subsHtml=subs.length?`<div class="exp-detail-subs"><h4>提交记录（共 ${subs.length} 次）</h4><ul>${subs.map(sub=>`<li>第 ${sub.submission_no} 次 · ${escapeHtml(activityTime(sub.submitted_at))} · 进度 ${sub.progress_percent}% · 质量 ${sub.quality_score} 分（${experimentTierLabel(sub.quality_tier)}）</li>`).join('')}</ul></div>`:'';
+  return `<div class="exp-detail-dialog" data-exp-detail-member="${escapeHtml(detail.member?.member_id||'')}">
+    ${switcher}
+    <div class="exp-detail-summary">
+      <div><strong>${escapeHtml(detail.experiment?.chapter_label||'实验')} · ${escapeHtml(detail.experiment?.title||detail.course?.title||'')}</strong><small class="muted">${escapeHtml(detail.member?.display_name||'')}（${escapeHtml(detail.member?.student_number||'学生账号')}） · 状态：${experimentStatusLabel(detail.status)}${detail.submitted_at?` · 最近提交 ${escapeHtml(activityTime(detail.submitted_at))}`:''}</small></div>
+      <div class="exp-detail-badges">
+        <span class="exp-score-pill" data-tier="${escapeHtml(tier)}">${escapeHtml(scoreText)} · ${experimentTierLabel(tier)}</span>
+        <span class="exp-prog-pill">进度 ${Number(detail.progress_percent)||0}%（${Number(detail.completed_cells)||0}/${Number(detail.required_cells)||0} 必做）</span>
+      </div>
+    </div>
+    ${detail.student_note?`<div class="exp-detail-note"><strong>学生实验结论：</strong><p>${escapeHtml(detail.student_note)}</p></div>`:''}
+    <section class="exp-detail-block"><h4>自动检查点核验</h4>${cpHtml}</section>
+    ${subsHtml}
+    <section class="exp-detail-block"><h4>实验代码与运行输出（只读）</h4>${cellsHtml}</section>
+    <p class="analytics-detail-disclaimer">实验进度与质量独立于阅读行为和自测结果统计，不合并为综合成绩。</p>
+  </div>`;
+}
+
 const ACCURACY_PRIMARY_COLOR = '#287A61';
 const ACCURACY_COMPARE_COLORS = ['#3374B5', '#D9822B', '#665CC2'];
 const TREND_COLOR = '#428b73';
@@ -205,8 +311,33 @@ export function createLearningAnalytics({api, content, openDialog, icon, pageHea
   const distribution={search:'',completion:'all',pages:new Map(),open:new Map()};
   let distributionHtml='';
   const ui={search:'',sort:'progress',state:'',tab:'reading'};
-  const assessment={data:null,error:null,loading:false,ticket:0,scopeKey:'',requestKey:'',pending:null,
+  const assessment={data:null,error:null,loading:false,ticket:0,scopeKey:'',requestKey:'',pending:null,lastDataKey:'',
     filter:'all',search:'',sort:'first',knowledgePoint:''};
+  const experiment={data:null,error:null,loading:false,ticket:0,scopeKey:'',requestKey:'',pending:null,lastDataKey:'',
+    filter:'all',search:'',sort:'progress',chapterCourseId:''};
+  const stableAnalyticsKey=result=>{try{return JSON.stringify({...result,checked_at:''});}catch{return '';}};
+  const preserveScrollAndFocus=(inputId,fn)=>{
+    const hasWin=typeof window!=='undefined';
+    const hasDoc=typeof document!=='undefined';
+    const sx=hasWin?window.scrollX:0,sy=hasWin?window.scrollY:0;
+    const activeEl=hasDoc?document.activeElement:null;
+    const keepFocus=Boolean(inputId&&activeEl&&activeEl.id===inputId);
+    const selStart=keepFocus&&typeof activeEl.selectionStart==='number'?activeEl.selectionStart:null;
+    const selEnd=keepFocus&&typeof activeEl.selectionEnd==='number'?activeEl.selectionEnd:null;
+    fn();
+    if(keepFocus){
+      const nextInput=node(inputId);
+      if(nextInput&&typeof nextInput.focus==='function'){
+        try{nextInput.focus({preventScroll:true});}catch{nextInput.focus();}
+        if(selStart!=null&&typeof nextInput.setSelectionRange==='function'){
+          try{nextInput.setSelectionRange(selStart,selEnd??selStart);}catch{}
+        }
+      }
+    }
+    if(hasWin&&typeof window.scrollTo==='function'&&(window.scrollX!==sx||window.scrollY!==sy)){
+      window.scrollTo(sx,sy);
+    }
+  };
   const accuracy={mode:'first',compare:new Set(),cache:new Map(),pending:new Map(),errors:new Map(),ticket:0,
     observer:null,raf:0,activePoint:null,pinnedPoint:null,layout:null,lastSize:'',series:[],courses:[],hasAny:false};
   const trend={observer:null,raf:0,activePoint:null,pinnedPoint:null,layout:null,lastSize:'',days:[],peak:1,summary:''};
@@ -230,17 +361,24 @@ export function createLearningAnalytics({api, content, openDialog, icon, pageHea
   function resetAssessment(clearFilters=false) {
     assessment.ticket++;
     assessment.data=null;assessment.error=null;assessment.loading=false;
-    assessment.scopeKey='';assessment.requestKey='';assessment.pending=null;
+    assessment.scopeKey='';assessment.requestKey='';assessment.pending=null;assessment.lastDataKey='';
     resetAccuracyState();
     if(clearFilters){assessment.filter='all';assessment.search='';assessment.sort='first';assessment.knowledgePoint='';}
+  }
+  function resetExperiment(clearFilters=false) {
+    experiment.ticket++;
+    experiment.data=null;experiment.error=null;experiment.loading=false;
+    experiment.scopeKey='';experiment.requestKey='';experiment.pending=null;experiment.lastDataKey='';
+    if(clearFilters){experiment.filter='all';experiment.search='';experiment.sort='progress';experiment.chapterCourseId='';}
   }
   function onDocumentKeydown(event) {
     if(!active||event.key!=='Escape')return;
     if(accuracy.pinnedPoint!==null||accuracy.activePoint!==null){accuracy.pinnedPoint=null;hideAccuracyPoint();}
     if(trend.pinnedPoint!==null||trend.activePoint!==null){trend.pinnedPoint=null;hideTrendPoint();}
   }
-  function leave() {active=false;generation++;cancel(timer);timer=null;busy=false;data=null;if(typeof document!=='undefined'&&document.removeEventListener)document.removeEventListener('keydown',onDocumentKeydown);resetAssessment();resetTrendState();}
+  function leave() {active=false;generation++;cancel(timer);timer=null;busy=false;data=null;if(typeof document!=='undefined'&&document.removeEventListener)document.removeEventListener('keydown',onDocumentKeydown);resetAssessment();resetExperiment();resetTrendState();}
   function assessmentScope() {return [classroom?.id||'',courseId,sectionId].join('|');}
+  function experimentScope() {return [classroom?.id||'',courseId].join('|');}
   async function mount(selectedClass, classSelector) {
     const sameClass=classroom?.id===selectedClass?.id;
     leave();classroom=selectedClass;active=true;
@@ -248,6 +386,7 @@ export function createLearningAnalytics({api, content, openDialog, icon, pageHea
     if(!sameClass){courseId='';sectionId='';resetDistribution();}
     ui.search='';ui.sort='progress';ui.state='';ui.tab='reading';
     resetAssessment(true);
+    resetExperiment(true);
     distributionHtml='';
     const tabsHtml=`<div class="analytics-evidence-tabs tg-expanding-tabs" id="analytics-evidence-tabs" role="tablist" aria-label="学情证据维度">${tabs.map(tab=>`<button type="button" role="tab" id="analytics-tab-${tab.id}" class="tg-exp-tab${ui.tab===tab.id?' active':''}" data-analytics-tab="${tab.id}" data-tone="${tab.tone}" aria-controls="${tab.pane}" aria-selected="${ui.tab===tab.id}" tabindex="${ui.tab===tab.id?0:-1}" aria-label="${escapeHtml(tab.label)}" title="${escapeHtml(tab.label)}">${tabIcon(tab.icon)}<span class="tg-exp-label"><span><span class="tg-exp-text">${escapeHtml(tab.label)}</span></span></span></button>`).join('')}</div>`;
     content.innerHTML=pageHead('LEARNING INSIGHTS','班级学情',classroom?`${escapeHtml(classroom.name)} · ${escapeHtml(classroom.term||'班级学习概览')}`:'创建班级，邀请学生一起学习。',button('管理班级','goto-classes','','users'))+
@@ -261,7 +400,7 @@ export function createLearningAnalytics({api, content, openDialog, icon, pageHea
       <section class="panel analytics-progress-panel"><div class="panel-heading"><div><h2>学生阅读进度</h2><p class="panel-heading-note">每 15 秒刷新，可点击明细查看各小节。</p></div><div class="analytics-tools"><select id="analytics-state" aria-label="按阅读状态筛选"><option value="">全部状态</option><option value="done">全部标记已读</option><option value="active">有记录，未全标</option><option value="idle">暂无记录</option></select><input id="analytics-search" type="search" placeholder="搜索学生姓名或账号" aria-label="搜索学生"><select id="analytics-sort" aria-label="排序方式"><option value="progress">按进度排序</option><option value="recent">按最近更新</option><option value="name">按姓名排序</option></select>${button('刷新','refresh-members','small','refresh')}</div></div><div class="table-wrap"><table><thead><tr><th>学生</th><th>阅读进度</th><th>最近阅读位置</th><th>最近更新</th><th>明细</th></tr></thead><tbody id="student-rows"><tr><td colspan="5"><div class="loading-state">正在读取学习数据…</div></td></tr></tbody></table></div><div class="table-footer"><span id="member-count"></span><span id="analytics-last-sync"></span></div></section>
       <section class="panel analytics-distribution-panel"><div class="panel-heading"><div><h2>小节阅读分布</h2><p class="panel-heading-note">按课程展开，每页 12 项；悬停标题可查看完整名称。</p></div></div><div class="analytics-distribution-tools"><label>查找小节<input id="analytics-dist-search" type="search" placeholder="搜索小节标题"></label><label>阅读完成情况<select id="analytics-dist-filter"><option value="all">全部小节</option><option value="low">完成率低于 40%</option><option value="incomplete">未全部读完</option><option value="complete">全部已读</option></select></label><button type="button" class="btn small" id="analytics-dist-reset">清除筛选</button><p class="muted">仅筛选本区域，上方学情统计不变。</p></div><p id="analytics-dist-summary" class="muted analytics-distribution-summary" role="status" aria-live="polite"></p><div id="analytics-sections" class="panel-body analytics-distribution analytics-distribution-groups"></div></section><details class="analytics-scope-details"><summary>统计范围与口径说明</summary><div class="analytics-scope"><p>仅统计发布到当前班级的课程，以及学生在此班级、当前发布版本中的阅读记录。公开课程与其他班级单独记录。</p><p>阅读完成率＝已读小节数 ÷ 应读小节数；全部课程按小节数量加权汇总。</p><p>更新发布版本后，旧版记录保留，当前版本重新统计。已读不代表掌握。</p><p>阅读完成率不包含自测结果、Python 运行和实验操作；自测结果在“自测结果”中按独立口径展示，实验尚未接入。</p></div></details></section>
       <section class="analytics-evidence-pane" id="analytics-assessment-pane" role="tabpanel" aria-labelledby="analytics-tab-assessment" tabindex="0" hidden><div id="analytics-assessment-body" class="analytics-assessment-body"><div class="panel analytics-assessment-empty"><div class="panel-body"><p class="muted">打开“自测结果”后，将按当前筛选范围读取本平台首次作答与订正记录。</p></div></div></div></section>
-      <section class="analytics-evidence-pane" id="analytics-experiment-pane" role="tabpanel" aria-labelledby="analytics-tab-experiment" tabindex="0" hidden><div class="panel analytics-experiment-panel"><div class="panel-heading"><div><h2>实验结果</h2><p class="panel-heading-note">独立证据 · 尚未接入</p></div></div><div class="panel-body"><div class="chart-empty analytics-experiment-empty"><strong>尚未接入</strong><p>实验结果将在自测口径确认后的下一阶段接入，届时将独立统计实验启动、运行结果与提交。</p><p class="muted">当前不展示模拟指标，也不影响阅读行为与自测结果。</p></div></div></div></section>`;
+      <section class="analytics-evidence-pane" id="analytics-experiment-pane" role="tabpanel" aria-labelledby="analytics-tab-experiment" tabindex="0" hidden><div id="analytics-experiment-body" class="analytics-experiment-body"><div class="panel analytics-experiment-panel"><div class="panel-heading"><div><h2>实验结果</h2><p class="panel-heading-note">独立证据 · 尚未接入</p></div></div><div class="panel-body"><div class="chart-empty analytics-experiment-empty"><strong>尚未接入</strong><p>实验结果将在自测口径确认后的下一阶段接入，届时将独立统计实验启动、运行结果与提交。</p><p class="muted">当前不展示模拟指标，也不影响阅读行为与自测结果。</p></div></div></div></div></section>`;
     const tabsBox=node('analytics-evidence-tabs');
     tabsBox.onclick=event=>{
       const button=event.target?.closest?.('[data-analytics-tab]');
@@ -294,6 +433,23 @@ export function createLearningAnalytics({api, content, openDialog, icon, pageHea
       if(!assessment.data||event.target.id!=='analytics-assess-search')return;
       assessment.search=event.target.value;renderAssessmentStudents(assessment.data);
     };
+    const experimentBody=node('analytics-experiment-body');
+    if(experimentBody){
+      experimentBody.onclick=handleExperimentClick;
+      experimentBody.onchange=event=>{
+        if(!experiment.data)return;
+        const target=event.target;
+        if(target.id==='analytics-exp-filter')experiment.filter=target.value;
+        else if(target.id==='analytics-exp-sort')experiment.sort=target.value;
+        else if(target.id==='analytics-exp-chapter'){experiment.chapterCourseId=target.value;renderExperimentChapters(experiment.data);renderExperimentCheckpoints(experiment.data);}
+        else return;
+        renderExperimentStudents(experiment.data);
+      };
+      experimentBody.oninput=event=>{
+        if(!experiment.data||event.target.id!=='analytics-exp-search')return;
+        experiment.search=event.target.value;renderExperimentStudents(experiment.data);
+      };
+    }
     syncTabs();
     const stateBox=node('analytics-state');
     stateBox.onchange=()=>{
@@ -654,11 +810,270 @@ export function createLearningAnalytics({api, content, openDialog, icon, pageHea
   function selectTab(tabId) {
     if(!tabs.some(tab=>tab.id===tabId))return Promise.resolve();
     ui.tab=tabId;syncTabs();
-    return tabId==='assessment'?ensureAssessment():Promise.resolve();
+    if(tabId==='assessment')return ensureAssessment();
+    if(tabId==='experiment')return ensureExperiment();
+    return Promise.resolve();
   }
-  function ensureAssessment({force=false}={}) {
+  function ensureAssessment({force=false,background=false}={}) {
     if(!active||ui.tab!=='assessment')return Promise.resolve();
-    return loadAssessments({force});
+    return loadAssessments({force,background});
+  }
+  function ensureExperiment({force=false,background=false}={}) {
+    if(!active||ui.tab!=='experiment')return Promise.resolve();
+    return loadExperiments({force,background});
+  }
+  function renderExperimentWaiting(message='正在读取主学情，完成后将按需加载八章实验进度与质量。') {
+    const host=node('analytics-experiment-body');if(!host)return;
+    host.innerHTML=`<div class="panel analytics-experiment-panel"><div class="panel-body"><p class="muted" role="status">${escapeHtml(message)}</p></div></div>`;
+  }
+  function renderExperimentLoading() {
+    const host=node('analytics-experiment-body');if(!host)return;
+    host.innerHTML='<div class="panel analytics-experiment-panel"><div class="panel-body"><div class="loading-state" role="status">正在读取八章实验进度与质量数据…</div></div></div>';
+  }
+  function renderExperimentError(error) {
+    const host=node('analytics-experiment-body');if(!host)return;
+    host.innerHTML=`<section class="panel analytics-experiment-panel" role="alert"><div class="panel-body"><span class="analytics-evidence-eyebrow">读取失败</span><h2>实验结果暂时无法读取</h2><p>${escapeHtml(String(error?.message||'网络错误'))}</p><button type="button" class="btn small" data-experiment-retry>重试读取实验结果</button></div></section>`;
+  }
+  function renderExperimentUnavailable(result) {
+    const host=node('analytics-experiment-body');if(!host)return;
+    const all=Array.isArray(result?.courses)?result.courses:[];
+    const names=all.map(c=>`《${escapeHtml(c.title||'未命名课程')}》`).join('、');
+    host.innerHTML=`<div class="panel analytics-experiment-panel"><div class="panel-heading"><div><h2>实验结果</h2><p class="panel-heading-note">独立证据 · 尚未接入</p></div></div><div class="panel-body"><div class="chart-empty analytics-experiment-empty"><strong>当前筛选范围暂无已接入实验台的课程</strong><p>实验结果将在包含 Jupyter 实验台的课程发布至当前班级后自动接入，独立统计实验启动、代码运行、检查点质量与提交记录。</p><p class="muted">${names?`当前课程：${names}`:'请先发布带有实验小节的课程。'}</p></div></div></div>`;
+  }
+  async function loadExperiments({force=false,background=false}={}) {
+    if(!active||!classroom){renderExperimentWaiting('请先创建或选择班级，再查看实验结果。');return;}
+    if(!data){renderExperimentWaiting();return;}
+    if(data.capabilities?.experiments!==true){
+      if(experiment.data||experiment.error||experiment.loading||experiment.pending)resetExperiment();
+      renderExperimentUnavailable(data);return;
+    }
+    const scope=experimentScope();
+    if(experiment.loading&&experiment.pending&&experiment.requestKey===scope)return experiment.pending;
+    if(!force&&experiment.data&&experiment.scopeKey===scope)return;
+    const silent=Boolean(background&&experiment.data&&experiment.scopeKey===scope);
+    const ticket=++experiment.ticket;
+    experiment.loading=true;experiment.error=null;
+    experiment.scopeKey=scope;experiment.requestKey=scope;
+    if(!silent){experiment.data=null;experiment.lastDataKey='';renderExperimentLoading();}
+    const query=new URLSearchParams();
+    if(courseId)query.set('course_id',courseId);
+    const request=(async()=>{
+      try{
+        const result=await api('/classrooms/'+encodeURIComponent(classroom.id)+'/learning-analytics/experiments'+(query.size?'?'+query:''));
+        if(!active||ticket!==experiment.ticket||scope!==experimentScope())return;
+        const nextKey=stableAnalyticsKey(result);
+        const unchanged=Boolean(silent&&nextKey&&nextKey===experiment.lastDataKey&&node('analytics-experiment-body')?.querySelector?.('.analytics-experiment-summary'));
+        experiment.data=result;experiment.scopeKey=scope;experiment.error=null;experiment.lastDataKey=nextKey;
+        if(experiment.chapterCourseId&&!(result.chapters||[]).some(ch=>String(ch.course_id)===experiment.chapterCourseId)){
+          experiment.chapterCourseId='';
+        }
+        if(unchanged){
+          const stamp=node('analytics-experiment-body')?.querySelector?.('.analytics-assessment-updated');
+          if(stamp)stamp.textContent='数据校验时间：'+activityTime(result?.checked_at);
+        }else if(silent){
+          preserveScrollAndFocus('analytics-exp-search',()=>renderExperiment(result));
+        }else{
+          renderExperiment(result);
+        }
+      }catch(error){
+        if(!active||ticket!==experiment.ticket||scope!==experimentScope())return;
+        if(!silent){
+          experiment.data=null;experiment.error=error;experiment.lastDataKey='';
+          renderExperimentError(error);
+        }
+      }finally{
+        if(active&&ticket===experiment.ticket){experiment.loading=false;experiment.pending=null;}
+      }
+    })();
+    experiment.pending=request;
+    return request;
+  }
+  async function openExperimentDetailDialog(memberId, targetCourseId) {
+    if(!active||!classroom||!memberId||!targetCourseId)return;
+    const member=(experiment.data?.items||[]).find(item=>String(item.member_id)===String(memberId));
+    const memberExps=Array.isArray(member?.experiments)?member.experiments:[];
+    const title=`${member?.display_name||'学生'} · 实验代码与质量明细`;
+    openDialog(title,studentExperimentDetailModal(null));
+    const bindSwitcher=()=>{
+      if(typeof document==='undefined')return;
+      const body=document.querySelector('#dialog-body');
+      if(!body)return;
+      body.onclick=event=>{
+        const btn=event.target?.closest?.('[data-exp-dialog-course]');
+        if(btn&&btn.dataset.expDialogCourse){
+          void openExperimentDetailDialog(memberId,btn.dataset.expDialogCourse);
+        }
+      };
+    };
+    try{
+      const query=new URLSearchParams({member_id:memberId,course_id:targetCourseId});
+      const detail=await api('/classrooms/'+encodeURIComponent(classroom.id)+'/learning-analytics/experiments/detail?'+query.toString());
+      if(!active)return;
+      openDialog(title,studentExperimentDetailModal(detail,{memberExperiments:memberExps,activeCourseId:targetCourseId}));
+      bindSwitcher();
+    }catch(error){
+      if(!active)return;
+      openDialog(title,`<p class="error-text">读取实验明细失败：${escapeHtml(String(error?.message||'网络错误'))}</p>`);
+    }
+  }
+  function handleExperimentClick(event) {
+    const target=event.target?.closest?.('[data-experiment-retry],[data-exp-chapter-card],[data-exp-inspect],#analytics-exp-reset');
+    if(!target)return;
+    const ds=target.dataset||{};
+    if('experimentRetry' in ds){void loadExperiments({force:true});return;}
+    if(!experiment.data)return;
+    if(target.id==='analytics-exp-reset'){
+      experiment.filter='all';experiment.search='';experiment.sort='progress';experiment.chapterCourseId='';
+      renderExperiment(experiment.data);return;
+    }
+    if('expChapterCard' in ds){
+      const cid=String(ds.expChapterCard||'');
+      experiment.chapterCourseId=experiment.chapterCourseId===cid?'':cid;
+      const sel=node('analytics-exp-chapter');
+      if(sel)sel.value=experiment.chapterCourseId;
+      renderExperimentChapters(experiment.data);
+      renderExperimentCheckpoints(experiment.data);
+      renderExperimentStudents(experiment.data);
+      return;
+    }
+    if('expInspect' in ds){
+      const memberId=String(ds.expInspect||'');
+      const cid=String(ds.expCourse||'');
+      if(memberId&&cid)void openExperimentDetailDialog(memberId,cid);
+    }
+  }
+  function renderExperimentChapters(result) {
+    const host=node('analytics-exp-chapters');if(!host)return;
+    const chapters=Array.isArray(result?.chapters)?result.chapters:[];
+    if(!chapters.length){
+      host.innerHTML='<p class="muted">当前范围暂无已接入实验台的章节。</p>';return;
+    }
+    host.innerHTML=`<div class="exp-chapter-grid">${chapters.map(ch=>{
+      const selected=String(ch.course_id)===experiment.chapterCourseId;
+      const subPct=ch.submission_rate==null?0:Math.max(0,Math.min(100,Number(ch.submission_rate)||0));
+      const startPct=ch.participation_rate==null?0:Math.max(0,Math.min(100,Number(ch.participation_rate)||0));
+      const qScore=ch.avg_quality_score==null?'—':`${ch.avg_quality_score} 分`;
+      const pScore=ch.avg_progress==null?'—':`${ch.avg_progress}%`;
+      const dist=ch.quality_distribution||{};
+      const tag=ch.chapter_no?`第${ch.chapter_no}章`:escapeHtml(ch.chapter_label||'实验');
+      return `<button type="button" class="exp-chapter-card${selected?' is-selected':''}" data-exp-chapter-card="${escapeHtml(ch.course_id)}" aria-pressed="${selected}">
+        <div class="exp-chapter-top">
+          <span class="exp-chapter-tag">${tag}</span>
+          <span class="exp-chapter-score" data-has="${ch.avg_quality_score!=null}">${escapeHtml(qScore)}</span>
+        </div>
+        <strong class="exp-chapter-title" title="${escapeHtml(ch.experiment_title||ch.course_title)}">${escapeHtml(ch.experiment_title||ch.course_title)}</strong>
+        <div class="exp-chapter-meter" aria-hidden="true">
+          <i class="is-started" style="width:${startPct}%"></i>
+          <i class="is-submitted" style="width:${subPct}%"></i>
+        </div>
+        <div class="exp-chapter-meta">
+          <span>已提交 <b>${Number(ch.submitted_count)||0}/${Number(ch.members)||0}</b></span>
+          <span>平均进度 <b>${escapeHtml(pScore)}</b></span>
+        </div>
+        <div class="exp-chapter-tiers">
+          <span class="exp-mini-dot is-excellent">优 ${Number(dist.excellent)||0}</span>
+          <span class="exp-mini-dot is-good">良 ${Number(dist.good)||0}</span>
+          <span class="exp-mini-dot is-needs">待改 ${Number(dist.needs_work)||0}</span>
+        </div>
+      </button>`;
+    }).join('')}</div>`;
+  }
+  function renderExperimentCheckpoints(result) {
+    const host=node('analytics-exp-checkpoints');if(!host)return;
+    const chapters=Array.isArray(result?.chapters)?result.chapters:[];
+    const focus=chapters.find(ch=>String(ch.course_id)===experiment.chapterCourseId) || (chapters.length===1?chapters[0]:null);
+    if(!focus){
+      host.innerHTML='<p class="muted exp-cp-hint">点击上方任意一章卡片，可下钻查看该章的自动检查点通过率与逐生明细。</p>';return;
+    }
+    const cps=Array.isArray(focus.checkpoints_summary)?focus.checkpoints_summary:[];
+    host.innerHTML=`<div class="exp-cp-panel">
+      <div class="exp-cp-panel-head"><strong>${focus.chapter_no?`第${focus.chapter_no}章 · `:''}${escapeHtml(focus.experiment_title||focus.course_title)} · 检查点通过率</strong><span class="muted">${Number(focus.started_count)||0} 人已参与 · ${Number(focus.total_runs)||0} 次代码运行</span></div>
+      <div class="exp-cp-bars">${cps.map(cp=>{
+        const rate=cp.pass_rate==null?0:Math.max(0,Math.min(100,Number(cp.pass_rate)||0));
+        return `<div class="exp-cp-bar-row"><div class="exp-cp-bar-head"><span>${escapeHtml(cp.label)}</span><strong>${cp.pass_rate==null?'—':`${rate}%（${Number(cp.passed_learners)||0} 人）`}</strong></div><div class="exp-cp-track"><i style="width:${cp.pass_rate==null?0:rate}%"></i></div></div>`;
+      }).join('')}</div>
+    </div>`;
+  }
+  function renderExperimentStudents(result) {
+    const host=node('analytics-exp-students');if(!host)return;
+    const all=Array.isArray(result?.items)?result.items:[];
+    const rows=experimentStudents(result,{filter:experiment.filter,search:experiment.search,sort:experiment.sort,chapterCourseId:experiment.chapterCourseId});
+    const count=node('analytics-exp-count');
+    const filtering=Boolean(experiment.filter!=='all'||experiment.search.trim()||experiment.chapterCourseId);
+    if(count)count.textContent=filtering?`筛选出 ${rows.length} / ${all.length} 位学生`:`${all.length} 位班级成员中，${Number(result?.summary?.participants)||0} 位已开展实验，${Number(result?.summary?.submitted_learners)||0} 位已提交`;
+    if(!rows.length){
+      host.innerHTML=`<p class="muted analytics-table-empty">${all.length?'没有符合当前筛选条件的学生，请调整条件或搜索词。':'当前班级尚无在籍学生成员。'}</p>`;return;
+    }
+    host.innerHTML=`<div class="analytics-assessment-table-wrap"><table class="data-table analytics-experiment-table"><caption class="sr-only">学生实验进度与质量明细</caption><thead><tr><th scope="col">学生</th><th scope="col">实验进度</th><th scope="col">实验质量</th><th scope="col">八章实验完成图谱（点击查看代码）</th><th scope="col">运行与成功率</th><th scope="col">最近活动</th><th scope="col">明细</th></tr></thead><tbody>${rows.map(entry=>{
+      const m=entry.member;
+      const exps=Array.isArray(m.experiments)?m.experiments:[];
+      const defaultCid=experiment.chapterCourseId || exps.find(e=>e.status!=='not_started')?.course_id || exps[0]?.course_id || '';
+      const progHint=experiment.chapterCourseId
+        ?`${Number(entry.focusExp?.completed_cells)||0}/${Number(entry.focusExp?.required_cells)||0} 必做 · ${experimentStatusLabel(entry.status)}`
+        :`已提交 ${Number(m.submitted_experiments)||0}/${Number(m.total_experiments)||0} 章 · 已启动 ${Number(m.started_experiments)||0} 章`;
+      const scoreDisplay=entry.score==null?'—':`${entry.score} 分`;
+      const matrixHtml=exps.map((exp,idx)=>{
+        const chTag=exp.chapter_no?`Ch${exp.chapter_no}`:`E${idx+1}`;
+        const tip=`${exp.chapter_label||chTag} ${exp.experiment_title}：${experimentStatusLabel(exp.status)} · 进度 ${exp.progress_percent}% · 质量 ${exp.quality_score==null?'未评分':exp.quality_score+'分（'+experimentTierLabel(exp.quality_tier)+'）'}`;
+        return `<button type="button" class="exp-matrix-cell is-${escapeHtml(exp.quality_tier||'not_started')}${exp.status==='submitted'?' is-submitted':''}" data-exp-inspect="${escapeHtml(m.member_id)}" data-exp-course="${escapeHtml(exp.course_id)}" title="${escapeHtml(tip)}" aria-label="${escapeHtml(`${m.display_name} ${tip}`)}">${exp.chapter_no||(idx+1)}</button>`;
+      }).join('');
+      const runInfo=entry.runs>0
+        ?(experiment.chapterCourseId?`${entry.runs} 次 · 成功 ${Number(entry.focusExp?.success_run_count)||0} 次`:`${entry.runs} 次 · 成功率 ${m.run_success_rate==null?'—':m.run_success_rate+'%'}`)
+        :'尚未运行';
+      return `<tr>
+        <td data-label="学生"><strong class="analytics-student-name">${escapeHtml(m.display_name||'未命名学生')}</strong><small class="muted analytics-student-number">${escapeHtml(m.student_number||'学生账号')}</small></td>
+        <td data-label="实验进度"><div class="student-progress"><span class="progress-track"><i style="width:${entry.progress}%"></i></span><strong>${entry.progress}%</strong></div><small class="muted">${escapeHtml(progHint)}</small></td>
+        <td data-label="实验质量"><span class="exp-tier-pill" data-tier="${escapeHtml(entry.tier)}">${escapeHtml(scoreDisplay)} · ${experimentTierLabel(entry.tier)}</span></td>
+        <td data-label="八章图谱"><div class="exp-matrix">${matrixHtml}</div></td>
+        <td data-label="运行统计">${escapeHtml(runInfo)}</td>
+        <td data-label="最近活动" title="${escapeHtml(activityTime(entry.lastAt))}">${escapeHtml(relativeTime(entry.lastAt))}</td>
+        <td data-label="明细">${defaultCid?`<button type="button" class="text-button analytics-detail" data-exp-inspect="${escapeHtml(m.member_id)}" data-exp-course="${escapeHtml(defaultCid)}">查看代码 →</button>`:'—'}</td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+  }
+  function renderExperiment(result) {
+    const host=node('analytics-experiment-body');if(!host)return;
+    const summary=result?.summary||{};
+    const chapters=Array.isArray(result?.chapters)?result.chapters:[];
+    if(!chapters.length){renderExperimentUnavailable(data);return;}
+    const dist=summary.quality_distribution||{};
+    const filterOptions=[['all','全部状态'],['submitted','已提交'],['in_progress','进行中'],['not_started','未开始'],['excellent','质量优秀（≥85分）'],['needs_work','质量待改进（<65分）']]
+      .map(([v,l])=>`<option value="${v}"${experiment.filter===v?' selected':''}>${l}</option>`).join('');
+    const chapterOptions='<option value="">全部章节汇总</option>'+chapters.map(ch=>`<option value="${escapeHtml(ch.course_id)}"${experiment.chapterCourseId===String(ch.course_id)?' selected':''}>${ch.chapter_no?`第${ch.chapter_no}章 · `:''}${escapeHtml(ch.experiment_title||ch.course_title)}</option>`).join('');
+    const sortOptions=[['progress','按实验进度从高到低'],['quality_asc','按质量分从低到高（优先关注薄弱）'],['quality_desc','按质量分从高到低'],['recent','按最近运行优先'],['name','按姓名排序']]
+      .map(([v,l])=>`<option value="${v}"${experiment.sort===v?' selected':''}>${l}</option>`).join('');
+    host.innerHTML=`<div class="analytics-assessment-summary analytics-experiment-summary">
+      <div class="analytics-assessment-heading">
+        <div><span class="analytics-evidence-eyebrow">独立证据 · 八章 Jupyter 实验台进度与质量</span><h2>实验结果</h2><p class="muted">连接本班已发布课程的 Jupyter 实验台，按当前版本独立统计每位同学的实验进度、自动检查点通过情况、质量分与提交代码。</p></div>
+        <p class="muted analytics-assessment-updated">数据校验时间：${escapeHtml(activityTime(result?.checked_at))}</p>
+      </div>
+      <div class="analytics-assessment-metrics">
+        ${assessmentMetric('analytics-exp-participation','参与实验人数（参与率）',`${Number(summary.participants)||0} 人`,`参与率 ${assessmentPercent(summary.participation_rate)} · 班级 ${Number(summary.members)||0} 人`,'users')}
+        ${assessmentMetric('analytics-exp-progress','已开展实验平均进度',summary.avg_progress==null?'—':`${summary.avg_progress}%`,`已运行 ${Number(summary.total_runs)||0} 次 · 覆盖 ${Number(summary.total_experiments)||0} 章实验`,'flask')}
+        ${assessmentMetric('analytics-exp-quality','平均实验质量分',summary.avg_quality_score==null?'—':`${summary.avg_quality_score} 分`,`优秀 ${Number(dist.excellent)||0} 人 · 良好 ${Number(dist.good)||0} 人 · 待改进 ${Number(dist.needs_work)||0} 人`,'check')}
+        ${assessmentMetric('analytics-exp-submitted','已提交实验人次',`${Number(summary.total_submissions)||0} 次`,`${Number(summary.submitted_learners)||0} 人已交 · 全部完成 ${Number(summary.completed_all_learners)||0} 人`,'book')}
+      </div>
+      <section class="analytics-assessment-section" aria-labelledby="analytics-exp-chapters-heading">
+        <div class="analytics-assessment-section-heading"><div><h3 id="analytics-exp-chapters-heading">各章实验进度与质量总览</h3><p class="muted">深绿条为已提交占比、浅绿条为已启动占比；点击任意章节卡片可下钻查看该章检查点与学生代码。</p></div></div>
+        <div id="analytics-exp-chapters"></div>
+        <div id="analytics-exp-checkpoints"></div>
+      </section>
+      <section class="analytics-assessment-section" aria-labelledby="analytics-exp-students-heading">
+        <div class="analytics-assessment-section-heading"><div><h3 id="analytics-exp-students-heading">学生实验进度与质量明细</h3><p class="muted">点击八章图谱中的任意章号方格或「查看代码」，即可审查该同学的完整代码与检查点结果。</p></div><p class="muted" id="analytics-exp-count" role="status" aria-live="polite"></p></div>
+        <div class="analytics-assessment-filters">
+          <label>实验章节<select id="analytics-exp-chapter">${chapterOptions}</select></label>
+          <label>状态与质量<select id="analytics-exp-filter">${filterOptions}</select></label>
+          <label>排序<select id="analytics-exp-sort">${sortOptions}</select></label>
+          <label class="analytics-assessment-search">搜索学生<input id="analytics-exp-search" type="search" placeholder="姓名或学号" value="${escapeHtml(experiment.search)}"></label>
+          <button type="button" class="btn small" id="analytics-exp-reset">清除筛选</button>
+        </div>
+        <div id="analytics-exp-students"></div>
+      </section>
+      <p class="muted analytics-assessment-disclaimer">实验进度与质量按学生在本平台 Jupyter 实验台的实际运行与自动检查点独立统计，不与阅读进度或自测结果合并为综合成绩；未开始实验不计为 0 分。</p>
+    </div>`;
+    renderExperimentChapters(result);
+    renderExperimentCheckpoints(result);
+    renderExperimentStudents(result);
   }
   function renderAssessmentWaiting(message='正在读取主学情，完成后将按需加载自测结果。') {
     const host=node('analytics-assessment-body');if(!host)return;
@@ -684,7 +1099,7 @@ export function createLearningAnalytics({api, content, openDialog, icon, pageHea
     const names=courses.map(course=>`《${escapeHtml(course.title||'未命名课程')}》`).join('、');
     host.innerHTML=`<section class="panel analytics-assessment-empty"><div class="panel-body"><span class="analytics-evidence-eyebrow">尚未接入</span><h2>当前课程尚未接入结构化自测题库</h2><p>当前课程尚未接入结构化自测题库，仅展示阅读记录；自测参与率、首次正确率与订正结果暂不可用，不显示模拟的 0%。</p><p class="muted">未覆盖课程：${names||'当前范围暂无已发布课程'}</p><p class="muted">接入结构化题库并发布到当前班级后，自测结果才会按当前版本单独统计。</p></div></section>`;
   }
-  async function loadAssessments({force=false}={}) {
+  async function loadAssessments({force=false,background=false}={}) {
     if(!active||!classroom){renderAssessmentWaiting('请先创建或选择班级，再查看自测结果。');return;}
     if(!data){renderAssessmentWaiting();return;}
     if(data.capabilities?.assessments!==true){
@@ -694,10 +1109,11 @@ export function createLearningAnalytics({api, content, openDialog, icon, pageHea
     const scope=assessmentScope();
     if(assessment.loading && assessment.pending && assessment.requestKey===scope)return assessment.pending;
     if(!force && assessment.data && assessment.scopeKey===scope)return;
+    const silent=Boolean(background&&assessment.data&&assessment.scopeKey===scope);
     const ticket=++assessment.ticket;
-    assessment.loading=true;assessment.error=null;assessment.data=null;
+    assessment.loading=true;assessment.error=null;
     assessment.scopeKey=scope;assessment.requestKey=scope;
-    renderAssessmentLoading();
+    if(!silent){assessment.data=null;assessment.lastDataKey='';renderAssessmentLoading();}
     const query=new URLSearchParams();
     if(courseId)query.set('course_id',courseId);
     if(sectionId)query.set('section_id',sectionId);
@@ -705,12 +1121,23 @@ export function createLearningAnalytics({api, content, openDialog, icon, pageHea
       try {
         const result=await api('/classrooms/'+encodeURIComponent(classroom.id)+'/learning-analytics/assessments'+(query.size?'?'+query:''));
         if(!active||ticket!==assessment.ticket||scope!==assessmentScope())return;
-        assessment.data=result;assessment.scopeKey=scope;assessment.error=null;
-        renderAssessment(result);
+        const nextKey=stableAnalyticsKey(result);
+        const unchanged=Boolean(silent&&nextKey&&nextKey===assessment.lastDataKey&&node('analytics-assessment-body')?.querySelector?.('.analytics-assessment-summary'));
+        assessment.data=result;assessment.scopeKey=scope;assessment.error=null;assessment.lastDataKey=nextKey;
+        if(unchanged){
+          const stamp=node('analytics-assessment-body')?.querySelector?.('.analytics-assessment-updated');
+          if(stamp)stamp.textContent='数据校验时间：'+activityTime(result?.checked_at);
+        }else if(silent){
+          preserveScrollAndFocus('analytics-assess-search',()=>renderAssessment(result));
+        }else{
+          renderAssessment(result);
+        }
       } catch(error) {
         if(!active||ticket!==assessment.ticket||scope!==assessmentScope())return;
-        assessment.data=null;assessment.error=error;
-        renderAssessmentError(error);
+        if(!silent){
+          assessment.data=null;assessment.error=error;assessment.lastDataKey='';
+          renderAssessmentError(error);
+        }
       } finally {
         if(active&&ticket===assessment.ticket){
           assessment.loading=false;assessment.pending=null;
@@ -1160,7 +1587,8 @@ export function createLearningAnalytics({api, content, openDialog, icon, pageHea
       const result=await api('/classrooms/'+encodeURIComponent(classroom.id)+'/learning-analytics'+(query.size?'?'+query:''));
       if(!active||ticket!==generation)return;
       data=result;render(result);
-      if(ui.tab==='assessment')ensureAssessment({force:true});
+      if(ui.tab==='assessment')ensureAssessment({force:true,background});
+      if(ui.tab==='experiment')ensureExperiment({force:true,background});
       status((manual?'刷新完成 · ':'')+`${result.summary.active_learners} 人有阅读记录 · 每 15 秒自动刷新`);
     } catch(error) {
       if(!active||ticket!==generation)return;
@@ -1181,8 +1609,10 @@ export function createLearningAnalytics({api, content, openDialog, icon, pageHea
   function changeFilter(course,section) {
     courseId=course;sectionId=section;data=null;
     resetAssessment(true);
+    resetExperiment(true);
     resetTrendState();
     if(ui.tab==='assessment')renderAssessmentWaiting('课程或小节范围已改变，正在读取所选范围的主学情。');
+    if(ui.tab==='experiment')renderExperimentWaiting('课程范围已改变，正在读取所选范围的实验结果。');
     ui.state='';node('analytics-state').value='';
     for(const id of ['analytics-chart-donut','analytics-chart-first-record','analytics-chart-bars'])node(id).innerHTML='';
     for(const id of ['analytics-chart-donut-note','analytics-trend-note','analytics-chart-bars-note','analytics-completion-hint','analytics-started-hint','analytics-finished-hint'])node(id).textContent='';

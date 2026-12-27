@@ -6,32 +6,68 @@
 <title>经管实验 · 实践场</title>
 <link rel="icon" href="/portal-assets/homepage/assets/brand.svg" type="image/svg+xml">
 <script>window.__XZ_BASE__='/xiaozhen';</script>
-<link rel="stylesheet" href="/xiaozhen/static/css/xiaozhen.css?v=20261204-xz">
+<link rel="stylesheet" href="/xiaozhen/static/css/xiaozhen.css?v=20261224-merged">
 <link rel="stylesheet" href="/xiaozhen/static/css/fishing.css?v=20261204-xz">
+<link rel="stylesheet" href="/xiaozhen/static/css/jingji.css?v=20261224-merged">
 </head>
 <body>
 <div id="game"></div>
 
 <!-- 顶栏 -->
-<header class="xz-top">
+<header class="xz-top" aria-label="小镇导航栏">
   <div class="xz-brand"><span class="xz-logo">B</span><div><b>经管实验</b><small>实践场 · 生成式居民</small></div></div>
+  <button type="button" class="xz-back" id="btnBack" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+    <span id="btnBackText">返回上一页</span>
+  </button>
   <div class="xz-clock" id="clock">
     <span class="xz-phase" id="phaseIcon" aria-hidden="true">☀</span>
     <b id="clockPeriod">—</b>
     <span class="xz-chip" id="clockSeason">夏</span>
     <span class="xz-chip" id="clockWeather">晴</span>
   </div>
+  <div id="marketBar" hidden>
+    <button id="openWallet" type="button" aria-controls="townWallet" aria-expanded="false"><svg class="town-icon" aria-hidden="true"><use href="/xiaozhen/static/assets/ui/town-icons.svg?v=town1#Wallet"></use></svg><span id="townRole"></span> <b id="townCoins"></b></button>
+    <button id="marketDesk" type="button"><svg class="town-icon" aria-hidden="true"><use href="/xiaozhen/static/assets/ui/town-icons.svg?v=town1#Store"></use></svg><span id="marketQuote"></span> <b>单人经营</b></button>
+    <button id="marketHall" type="button" aria-haspopup="dialog" hidden><svg class="town-icon" aria-hidden="true"><use href="/xiaozhen/static/assets/ui/town-icons.svg?v=town1#BookOpen"></use></svg>实验大厅</button>
+  </div>
   <span class="xz-mode" role="status">地图导览</span>
   <div class="xz-top-right">
-    <button class="xz-icon" id="btnFeed" title="小镇动态">💬</button>
-    <button class="xz-icon" id="btnBag" title="背包">🎒</button>
-    <button class="xz-icon" id="btnDebug" title="演示设置">⚙</button>
+    <button id="marketRetry" class="xz-btn" type="button" hidden>重连实验</button>
+    <button class="xz-icon" id="btnFeed" title="小镇动态" aria-label="小镇动态" aria-controls="feedPanel" aria-expanded="false">💬</button>
+    <button class="xz-icon" id="btnBag" title="背包" aria-label="背包" aria-controls="bagPanel" aria-expanded="false">🎒</button>
+    <button class="xz-icon" id="btnDebug" title="演示设置" aria-label="演示设置" aria-controls="debugPanel" aria-expanded="false">⚙</button>
   </div>
 </header>
 
+<section class="xz-panel" id="townWallet" hidden aria-label="我的钱包">
+  <button class="xz-x" data-close="townWallet" aria-label="关闭钱包">×</button>
+  <h3 id="walletHandle">个人钱包</h3>
+  <p id="walletTotal"></p>
+  <div class="wallet-actions">
+    <button type="button" class="xz-btn" id="savingDesk">去银行存取款</button>
+    <button type="button" class="xz-btn" id="termDesk">查看经营与任期</button>
+  </div>
+  <small>最近 20 笔</small>
+  <ol id="townEntries"></ol>
+</section>
+<section class="xz-panel" id="fishShop" hidden aria-label="周伯渔市">
+  <button class="xz-x" data-close="fishShop" aria-label="关闭渔市">×</button>
+  <div class="xz-card-kind">港湾 · 鱼获收购</div><h3>周伯渔市</h3>
+  <p id="fishPrice"></p>
+  <p class="fish-note">收购价按正式经营轮次更新。难度每升一级加 1，海鱼另加 1，最高 8 小镇币/条。</p>
+  <div id="fishBasket"></div><p id="fishInventory"></p>
+  <p id="saleReceipt" role="status" hidden></p>
+  <button type="button" class="xz-btn primary" id="sellFish">出售全部鱼获</button>
+  <details id="fishBoard"><summary>查看全部收购价</summary><div id="fishQuoteList"></div></details>
+</section>
+
 <!-- 小地图 -->
 <aside class="xz-mini" aria-label="小镇导航">
-  <canvas id="mini" width="240" height="132" aria-label="小镇地图，可点击实验标记，下方也可选择目的地"></canvas>
+  <div class="xz-overview">
+    <canvas id="mini" width="240" height="132" aria-label="小镇地图，可点击实验标记，下方也可选择目的地"></canvas>
+    <div id="miniPins" role="group" aria-label="小地图目的地"></div>
+  </div>
   <div class="xz-mini-foot"><small id="miniRegion">平原·学苑主镇</small><button id="findLab" type="button" aria-expanded="false" aria-controls="mapPlaces">找实验</button></div>
   <section id="mapPlaces" hidden aria-label="选择地图目的地">
     <header><b>小镇导航</b><button type="button" id="closePlaces" aria-label="关闭导航">×</button></header>
@@ -43,7 +79,7 @@
 <div class="xz-roofs" id="roofs"></div>
 
 <!-- 底部提示 -->
-<div class="xz-hint" id="hint"></div>
+<div class="xz-hint" id="hint" role="status"></div>
 <div id="roamActions" hidden aria-label="附近可进行的操作">
   <button class="xz-btn" data-action="E" hidden></button>
   <button class="xz-btn primary" data-action="F" hidden>抛竿 · F</button>
@@ -90,13 +126,16 @@
 
 <!-- 背包 -->
 <div class="xz-panel right" id="bagPanel" hidden>
-  <button class="xz-x" data-close="bagPanel">×</button>
+  <button class="xz-x" aria-label="关闭背包" data-close="bagPanel">×</button>
   <h3>我的背包</h3>
   <div class="fish-tabs" id="bagTabs" aria-label="背包分类">
     <button data-kind="gear" aria-pressed="true">渔具</button><button data-kind="fish" aria-pressed="false">鱼获</button>
     <button data-kind="forage" aria-pressed="false">采集物</button><button data-kind="book" aria-pressed="false">鱼类图鉴</button>
   </div>
   <div id="bagList"></div>
+  <div class="bag-market" id="bagMarket" hidden><div><b>港湾 · 周伯渔市</b><small id="bagTotal"></small></div>
+    <button type="button" class="xz-btn primary" id="visitFishMarket"><svg class="town-icon" aria-hidden="true"><use href="/xiaozhen/static/assets/ui/town-icons.svg?v=town1#MapPin"></use></svg>去周伯渔市</button></div>
+  <button type="button" class="xz-btn" id="visitFishHut" hidden>去小渔房领竿 →</button>
 </div>
 
 <div class="xz-panel right" id="hutPanel" hidden role="dialog" aria-labelledby="hutTitle">
@@ -124,6 +163,13 @@
   <div class="xz-seg" id="segWeather"><button data-v="">自动</button><button data-v="晴">晴</button><button data-v="小雨">雨</button><button data-v="小雪">雪</button><button data-v="落叶风">落叶</button><button data-v="花瓣风">花瓣</button></div>
   <small class="xz-muted">演示中 3 分钟为一天，每天换一季。点击时刻可跳到当天对应时间，居民会按新日程行动。</small>
 </div>
+
+<aside id="catchNote" hidden aria-label="鱼获提示">
+  <button type="button" class="xz-x" data-close="catchNote" aria-label="收起鱼获提示">×</button>
+  <img alt="" id="catchIcon">
+  <div role="status" aria-live="polite"><strong id="catchName"></strong><small id="catchPrice"></small></div>
+  <button type="button" id="catchMarket" hidden><svg class="town-icon" aria-hidden="true"><use href="/xiaozhen/static/assets/ui/town-icons.svg?v=town1#MapPin"></use></svg>港湾 · 去周伯渔市出售 →</button>
+</aside>
 
 <!-- 钓鱼小游戏 -->
 <div class="xz-fish" id="fish" hidden role="dialog" aria-labelledby="fishTitle">
@@ -157,8 +203,16 @@
 </div>
 
 <!-- 实验进行中：全屏浮层（iframe），关闭后回到小镇 -->
-<div class="xz-run" id="run" hidden>
-  <iframe id="runFrame" title="实验"></iframe>
+<div class="xz-run" id="run" hidden role="dialog" aria-modal="true" aria-label="小镇实验">
+  <div class="town-run-tools" hidden><strong>经管实验</strong>
+    <button type="button" id="runClose" title="关闭实验，返回小镇（Esc）">返回小镇<svg class="town-icon" aria-hidden="true"><use href="/xiaozhen/static/assets/ui/town-icons.svg?v=town1#X"></use></svg></button>
+  </div>
+  <div id="runWait" hidden>
+    <span id="runStatus" role="status">正在打开实验…</span>
+    <button id="runRetry" type="button" class="xz-btn primary" hidden>重试</button>
+    <button id="waitClose" type="button" class="xz-btn">返回小镇</button>
+  </div>
+  <iframe id="runFrame" name="town-practice" title="实验"></iframe>
 </div>
 
 <!-- 开场 -->
@@ -181,7 +235,8 @@
 <div class="xz-loading" id="loading"><div><b>经管实验</b><small id="loadingText">加载地图…</small><i><em id="loadingBar"></em></i></div></div>
 
 <script src="/xiaozhen/static/vendor/phaser.min.js"></script>
-<script src="/xiaozhen/static/js/fishing.js?v=20261204-xz"></script>
-<script src="/xiaozhen/static/js/xiaozhen.js?v=20261206-lab-name"></script>
+<script src="/xiaozhen/static/js/fishing.js?v=20261224-merged"></script>
+<script src="/xiaozhen/static/js/jingji.js?v=20261224-merged"></script>
+<script src="/xiaozhen/static/js/xiaozhen.js?v=20261224-merged"></script>
 </body>
 </html>

@@ -1,0 +1,145 @@
+/* 经管系统扩展样式 —— 保持本地悬浮顶栏（品牌 + 返回按钮 + 时钟 + 右侧图标）不变，和谐融入经管操作按钮 */
+#marketBar { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+#marketBar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 11px;
+  color: var(--bx-ink); border: 1px solid var(--bx-line); background: #fff; font-size: 13px; border-radius: 10px; white-space: nowrap;
+  line-height: 1; transition: border-color .15s, background .15s, color .15s, transform .15s; }
+#marketBar button:hover { border-color: var(--bx-brand); background: var(--bx-brand-soft); color: var(--bx-brand-deep); transform: translateY(-1px); }
+#townCoins, #walletTotal { color: var(--bx-copper); font-variant-numeric: tabular-nums; }
+#marketBar #marketDesk { background: var(--bx-brand); color: #fff; border-color: var(--bx-brand); }
+#marketBar #marketDesk:hover { background: var(--bx-brand-deep); border-color: var(--bx-brand-deep); color: #fff; }
+#marketBar #marketHall { background: var(--bx-brand-soft); color: var(--bx-brand-deep); border-color: color-mix(in srgb, var(--bx-brand) 30%, var(--bx-line)); font-weight: 600; }
+#marketBar #marketHall:hover { background: var(--bx-brand); border-color: var(--bx-brand); color: #fff; }
+#marketQuote { color: #e0f6e8; }
+#marketDesk b { font-weight: 600; }
+#townWallet, #fishShop { width: min(320px, calc(100vw - 24px)); }
+#walletHandle { touch-action: none; cursor: grab; user-select: none; margin-right: 32px; }
+#walletHandle:active { cursor: grabbing; }
+#walletTotal { font-size: 20px; font-weight: 600; margin: 8px 0; }
+.wallet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+#townEntries { list-style: none; padding: 0; margin: 6px 0 0; font-size: 13px; }
+#townEntries li { display: grid; grid-template-columns: 1fr auto; gap: 4px; padding: 10px 0; border-top: 1px dashed var(--bx-line); }
+#townEntries strong { color: var(--bx-brand); }
+#townEntries small { grid-column: 1/-1; }
+#mapPlaces { max-height: clamp(120px, calc(100dvh - 272px), 65dvh); }
+#fishShop { font-size: 14px; line-height: 1.65; }
+#sellFish:disabled { opacity: .56; cursor: not-allowed; }
+.market-on .xz-roof .k em { white-space: nowrap; }
+.market-on .xz-roof[data-building="cafe"] { outline: 3px solid #78c68f; }
+.market-on .xz-roof[data-building="cafe"][data-risk="high"] { outline-color: #cf7049; }
+
+/* 顶栏保持本地布局：市场栏出现时，让地图导览贴近右侧图标而不是重复撑开空白 */
+.xz-top { gap: clamp(6px, 0.9vw, 14px); }
+.market-on .xz-mode { margin-left: 4px; }
+#runClose { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: none; white-space: nowrap;
+  padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--bx-brand); color: #fff; }
+#runClose:hover { background: var(--bx-brand-deep); }
+.xz-run.is-practice { inset: 0; background: var(--bx-bg); display: flex; flex-direction: column; width: 100%; align-items: center; justify-content: center; }
+.xz-run.is-practice iframe, .town-run-tools { width: 100%; }
+.xz-run.is-practice iframe { position: static; flex: 1; min-height: 0; border-radius: 0; box-shadow: none; }
+.town-run-tools { background: var(--bx-paper); color: var(--bx-brand-deep); display: flex; align-items: center; justify-content: space-between; padding: 7px 14px 7px 24px; border-bottom: 1px solid var(--bx-line); z-index: 1; }
+.xz-run:not(.is-practice) iframe { inset: 0; width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.town-icon {
+  width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.85;
+  stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; pointer-events: none;
+}
+.xz-top .xz-icon { position: relative; }
+.xz-top .xz-icon[aria-expanded="true"], #marketBar #openWallet[aria-expanded="true"] { border-color: var(--bx-brand); background: var(--bx-brand-soft); color: var(--bx-brand-deep); }
+.xz-top #openWallet .town-icon { color: var(--bx-copper); }
+.xz-top #btnBag.has-catch::after { content: ''; position: absolute; width: 8px; height: 8px; border: 2px solid #fff; border-radius: 50%; top: -3px; right: -3px; background: #cf8135; }
+.xz-top button:focus-visible, #catchNote button:focus-visible, .xz-panel button:focus-visible { outline: 2px solid var(--bx-copper); outline-offset: 2px; }
+#visitFishMarket, #catchMarket { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.xz-top .xz-chip { white-space: nowrap; }
+
+/* 鱼获提示、背包和周伯均使用同一份本轮收购价。 */
+#catchNote {
+  position: fixed; z-index: 23; bottom: 16px; left: 16px; width: min(312px, calc(100% - 32px));
+  display: grid; grid-template-columns: 48px 1fr; gap: 10px 12px; align-items: center;
+  border: 1px solid #b6d2be; border-radius: 16px; background: var(--bx-paper); padding: 14px; box-shadow: var(--shadow);
+}
+#catchIcon, .fish-row img { image-rendering: pixelated; background: var(--bx-brand-soft); border-radius: 10px; }
+#catchIcon { width: 48px; height: 48px; }
+#catchName { display: block; font-size: 14px; padding-right: 15px; color: var(--bx-brand-deep); }
+#catchPrice, #bagTotal { display: block; font-size: 12px; line-height: 1.5; margin-top: 4px; color: var(--bx-copper); }
+#catchMarket { grid-column: 1/-1; border: none; padding: 8px; color: #fff; background: var(--bx-brand); font-size: 13px; border-radius: 9px; }
+#catchMarket:hover { background: var(--bx-brand-deep); }
+body:has(#catchNote:not([hidden])) #roamActions { bottom: 154px; }
+#bagMarket { display: flex; gap: 6px; justify-content: space-between; align-items: center; position: sticky; bottom: -18px; background: var(--bx-paper); padding: 12px 0; border-top: 1px solid var(--bx-line); margin-top: 10px; font-size: 13px; }
+#visitFishMarket { padding-inline: 10px; white-space: nowrap; }
+#visitFishHut, #sellFish { width: 100%; }
+#bagList .bag-entry .fish-unit { color: var(--bx-copper); font-weight: 600; }
+#fishShop { width: min(366px, calc(100vw - 24px)); font-variant-numeric: tabular-nums; }
+#fishPrice { color: var(--bx-brand-deep); margin: 0; font-size: 13px; }
+#fishBoard { border-top: 1px solid var(--bx-line); margin-top: 14px; padding-top: 10px; }
+#fishBoard summary { cursor: pointer; padding: 4px 0; color: var(--bx-brand); font-weight: 600; }
+.fish-row { display: flex; gap: 10px; align-items: center; font-size: 13px; padding: 7px 0; border-bottom: 1px dashed var(--bx-line); }
+.fish-row img { width: 32px; height: 32px; }
+.fish-row b { margin-right: auto; }
+.fish-row span { color: var(--bx-copper); }
+.fish-row strong { text-align: right; color: var(--bx-brand-deep); }
+#saleReceipt { color: var(--bx-brand-deep); padding: 10px; background: var(--bx-brand-soft); border-radius: 9px; font-weight: 600; }
+
+/* 窄屏逐级收紧，始终优先保住本地品牌、返回按钮与核心经管入口在同一行内不换行 */
+@media (max-width: 1360px) {
+  .market-on .xz-mode { display: none; }
+  .market-on .xz-brand { min-width: 0; }
+  .market-on #marketBar { gap: 6px; }
+  .market-on #marketBar button { padding: 0 9px; font-size: 12px; gap: 4px; }
+}
+@media (max-width: 1180px) {
+  .market-on #clockSeason, .market-on #clockWeather, .market-on #marketQuote { display: none; }
+  .market-on .xz-clock { gap: 6px; padding: 5px 9px; }
+  .market-on .xz-clock b { font-size: 13px; }
+  .market-on .xz-top-right { gap: 4px; }
+  .market-on .xz-icon { width: 34px; height: 34px; font-size: 15px; }
+}
+@media (max-width: 960px) {
+  .xz-top .xz-brand div { display: none; }
+  .market-on #townRole { display: none; }
+}
+@media (max-width: 720px) {
+  .xz-top { flex-wrap: nowrap; height: 50px; left: 5px; right: 5px; top: 6px; gap: 4px; padding: 0 6px; }
+  .xz-top .xz-brand, .market-on .xz-clock, .market-on #btnBackText, #townRole { display: none; }
+  .market-on .xz-back { padding: 0 8px; height: 32px; }
+  .market-on #marketBar { gap: 4px; }
+  .market-on #marketBar button { height: 32px; padding: 0 7px; font-size: 11.5px; gap: 3px; }
+  .xz-top .xz-top-right { gap: 3px; }
+  .xz-top .xz-icon { width: 32px; height: 32px; font-size: 14px; }
+  .town-run-tools { padding: 6px 9px 6px 16px; }
+}
+@media (max-width: 480px) {
+  #marketDesk svg, #openWallet svg, #marketHall svg { display: none; }
+  .xz-panel { top: 62px; max-height: calc(100% - 74px); }
+  .fish-row { gap: 6px; }
+}
+
+/* 打开新任务时遮住旧页面；网络失败仍有退出与手动重试的路径。 */
+#runWait { position: absolute; inset: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 12px; padding: 16px; background: var(--bx-bg); font-size: 14px; }
+.is-practice #runWait { top: 52px; }
+
+/* 小地图上的实际按钮与触摸区域重合；标签的位置不受设备像素比和画布重绘影响。 */
+.xz-overview { position: relative; }
+.xz-overview #mini { width: 244px; height: 134px; }
+#miniPins { position: absolute; inset: 0; pointer-events: none; }
+#miniPins button {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: auto;
+  width: 46px; height: 26px; padding: 0; display: grid; place-items: center; white-space: nowrap;
+  background: #fff0bf; border: 1.5px solid #554329; border-radius: 8px; color: #332d1f;
+  box-shadow: 0 2px 0 #183e3180; font: 700 13px/1.2 "Microsoft YaHei", sans-serif;
+}
+#miniPins button[data-place="fishmarket"] { background: #beeede; border-color: #174e4a; color: #123f3b; }
+#miniPins button:is(:hover, :focus-visible) { outline: 2px solid #fff; outline-offset: 1px; background: #fffdf4; }
+#miniPins button:active { box-shadow: none; }
+@media (max-width: 980px) {
+  #hint { left: 12px; transform: none; max-width: calc(100% - 276px); white-space: normal; text-wrap: balance; border-radius: 12px; }
+  body:has(#catchNote:not([hidden])) #hint { display: none; }
+}
+@media (max-width: 600px) {
+  .xz-overview #mini { width: 172px; height: 100px; }
+  #miniPins button { width: 40px; height: 26px; font-size: 12px; }
+  #mapPlaces { max-height: calc(100dvh - 221px); }
+  #hint { left: 6px; max-width: calc(100% - 198px); padding: 7px 9px; }
+  #roamActions { bottom: 76px; max-width: calc(100% - 198px); }
+  #catchNote { bottom: 8px; left: 8px; width: min(298px, calc(100% - 16px)); padding: 12px; }
+  body:has(#catchNote:not([hidden])) .xz-mini { visibility: hidden; }
+}

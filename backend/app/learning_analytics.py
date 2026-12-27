@@ -4,7 +4,9 @@ from collections import defaultdict
 from sqlalchemy import and_, or_, select
 
 from .core import AppError
-from .models import (AssessmentSubmission, ClassroomMember, PublishedAssessmentItem,
+from .experiment_catalog import course_has_experiment, resolve_experiment_spec
+from .models import (AssessmentSubmission, ClassroomMember, ExperimentNotebookState,
+                     ExperimentSubmission, PublishedAssessmentItem,
                      PublishedCourse, ReadingProgress, TenantMember, utcnow)
 
 
@@ -142,7 +144,7 @@ def classroom_learning_analytics(db, actor, classroom, course_id=None, section_i
         sections=list(distribution.values()), items=rows, checked_at=utcnow().isoformat(),
         capabilities=dict(reading=True,
                           assessments=_has_assessment_items(db, actor, courses, section_id),
-                          experiments=False))
+                          experiments=any(course_has_experiment(course.lesson_json) for course in courses)))
 
 
 def classroom_assessment_analytics(db, actor, classroom, course_id=None, section_id=None,
@@ -367,4 +369,362 @@ def classroom_assessment_analytics(db, actor, classroom, course_id=None, section
         ),
         knowledge_points=knowledge_points, questions=questions, items=rows,
         checked_at=utcnow().isoformat(),
+    )
+
+
+def _quality_tier_for_avg(score):
+    if score is None:
+        return 'not_started'
+    if score >= 85:
+        return 'excellent'
+    if score >= 65:
+        return 'good'
+    return 'needs_work'
+
+
+def _course_experiment_spec(course):
+    meta = course.lesson_json.get('course') or {}
+    sections = course.lesson_json.get('sections') or []
+    section_titles = [str(s.get('title') or '') for s in sections if isinstance(s, dict)]
+    return resolve_experiment_spec(
+        course_title=str(meta.get('title') or ''),
+        subject=str(meta.get('subject') or ''),
+        section_titles=section_titles,
+    )
+
+
+def classroom_experiment_analytics(db, actor, classroom, course_id=None, chapter_no=None):
+    """Teacher-only experiment progress and quality analytics across chapters 1-8 and lab courses."""
+    scene = f'banji:{classroom.id}'
+    memberships = list(db.execute(
+        select(ClassroomMember, TenantMember).join(TenantMember,
+            (TenantMember.id == ClassroomMember.member_id) &
+            (TenantMember.tenant_id == ClassroomMember.tenant_id))
+        .where(ClassroomMember.tenant_id == actor.tenant_id,
+               ClassroomMember.classroom_id == classroom.id,
+               ClassroomMember.status == 'active')
+        .order_by(ClassroomMember.joined_at, ClassroomMember.id)
+    ))
+    available = [course for course in db.scalars(select(PublishedCourse).where(
+        PublishedCourse.tenant_id == actor.tenant_id,
+        PublishedCourse.teacher_member_id == actor.id,
+        PublishedCourse.status == 'published',
+    ).order_by(PublishedCourse.updated_at.desc(), PublishedCourse.course_id))
+        if scene in course.lesson_json.get('course', {}).get('scenes', [])]
+    courses = [course for course in available if not course_id or course.course_id == course_id]
+    if course_id and not courses:
+        raise AppError(404, 'ANALYTICS_COURSE_NOT_FOUND', '课程已撤回或未发布到当前班级，请重新选择。')
+
+    covered_entries = []
+    uncovered = []
+    for course in courses:
+        title = str(course.lesson_json.get('course', {}).get('title') or '')
+        if not course_has_experiment(course.lesson_json):
+            uncovered.append(dict(id=course.course_id, title=title, version=course.version))
+            continue
+        spec = _course_experiment_spec(course)
+        if chapter_no is not None and int(spec.get('chapter_no') or 0) != chapter_no:
+            continue
+        covered_entries.append((course, spec, title))
+
+    # Order chapters naturally: 1..8 first, then generic experiments by title.
+    covered_entries.sort(key=lambda pair: (
+        int(pair[1].get('chapter_no') or 999) if int(pair[1].get('chapter_no') or 0) > 0 else 999,
+        pair[2],
+        pair[0].course_id,
+    ))
+
+    versions = {course.course_id: course.version for course, _, _ in covered_entries}
+    member_ids = [student.id for _, student in memberships]
+    states = {}
+    historical = set()
+    if member_ids and versions:
+        for rec in db.scalars(select(ExperimentNotebookState).where(
+            ExperimentNotebookState.tenant_id == actor.tenant_id,
+            ExperimentNotebookState.member_id.in_(member_ids),
+            ExperimentNotebookState.scene == scene,
+            ExperimentNotebookState.course_id.in_(list(versions)),
+        )):
+            key = (rec.member_id, rec.course_id)
+            if rec.version == versions[rec.course_id]:
+                states[key] = rec
+            else:
+                historical.add(rec.member_id)
+
+    member_count = len(memberships)
+    chapters = []
+    for course, spec, title in covered_entries:
+        started_count = in_progress_count = submitted_count = 0
+        progress_values = []
+        quality_values = []
+        tier_counts = dict(excellent=0, good=0, needs_work=0, not_started=0)
+        total_runs = 0
+        total_subs = 0
+        cp_pass_counts = defaultdict(int)
+        for _, student in memberships:
+            rec = states.get((student.id, course.course_id))
+            if rec is None:
+                tier_counts['not_started'] += 1
+                continue
+            started_count += 1
+            if rec.status == 'submitted':
+                submitted_count += 1
+            elif rec.status == 'in_progress':
+                in_progress_count += 1
+            progress_values.append(int(rec.progress_percent or 0))
+            if rec.quality_score is not None:
+                quality_values.append(int(rec.quality_score))
+            tier_counts[rec.quality_tier if rec.quality_tier in tier_counts else 'not_started'] += 1
+            total_runs += int(rec.run_count or 0)
+            total_subs += int(rec.submission_count or 0)
+            for cp in rec.checkpoint_results_json or []:
+                if isinstance(cp, dict) and cp.get('passed'):
+                    cp_pass_counts[str(cp.get('id') or '')] += 1
+
+        checkpoints_summary = [
+            dict(
+                id=cp['id'],
+                label=cp['label'],
+                passed_learners=cp_pass_counts.get(cp['id'], 0),
+                pass_rate=percentage(cp_pass_counts.get(cp['id'], 0), started_count) if started_count else None,
+            )
+            for cp in spec.get('checkpoints') or []
+        ]
+        chapters.append(dict(
+            course_id=course.course_id,
+            course_title=title,
+            version=course.version,
+            chapter_no=int(spec.get('chapter_no') or 0),
+            chapter_label=str(spec.get('chapter_label') or '课程实验'),
+            experiment_id=spec['experiment_id'],
+            experiment_title=spec['title'],
+            required_cells=sum(1 for c in spec.get('cells', []) if c.get('cell_type') == 'code' and c.get('required')),
+            total_checkpoints=len(spec.get('checkpoints') or []),
+            members=member_count,
+            started_count=started_count,
+            in_progress_count=in_progress_count,
+            submitted_count=submitted_count,
+            not_started_count=max(0, member_count - started_count),
+            participation_rate=percentage(started_count, member_count) if member_count else None,
+            submission_rate=percentage(submitted_count, member_count) if member_count else None,
+            avg_progress=round(sum(progress_values) / len(progress_values)) if progress_values else None,
+            avg_quality_score=round(sum(quality_values) / len(quality_values)) if quality_values else None,
+            quality_distribution=tier_counts,
+            total_runs=total_runs,
+            total_submissions=total_subs,
+            checkpoints_summary=checkpoints_summary,
+        ))
+
+    rows = []
+    all_progress_scores = []
+    all_quality_scores = []
+    overall_tiers = dict(excellent=0, good=0, needs_work=0, not_started=0)
+    participants = 0
+    submitted_learners = 0
+    completed_all_learners = 0
+    total_runs_all = 0
+    total_subs_all = 0
+    total_experiments = len(covered_entries)
+
+    for membership, student in memberships:
+        exp_list = []
+        started_n = submitted_n = 0
+        progress_sum = 0
+        q_scores = []
+        stu_runs = stu_ok = 0
+        latest_at = ''
+        for course, spec, title in covered_entries:
+            rec = states.get((student.id, course.course_id))
+            req_cells = sum(1 for c in spec.get('cells', []) if c.get('cell_type') == 'code' and c.get('required'))
+            total_cps = len(spec.get('checkpoints') or [])
+            if rec is None:
+                exp_list.append(dict(
+                    course_id=course.course_id,
+                    course_title=title,
+                    chapter_no=int(spec.get('chapter_no') or 0),
+                    chapter_label=str(spec.get('chapter_label') or '课程实验'),
+                    experiment_id=spec['experiment_id'],
+                    experiment_title=spec['title'],
+                    status='not_started',
+                    progress_percent=0,
+                    completed_cells=0,
+                    required_cells=req_cells,
+                    passed_checkpoints=0,
+                    total_checkpoints=total_cps,
+                    quality_score=None,
+                    quality_tier='not_started',
+                    run_count=0,
+                    success_run_count=0,
+                    submission_count=0,
+                    last_run_at='',
+                    submitted_at='',
+                    student_note='',
+                ))
+                continue
+            started_n += 1
+            if rec.status == 'submitted':
+                submitted_n += 1
+            prog = int(rec.progress_percent or 0)
+            progress_sum += prog
+            all_progress_scores.append(prog)
+            if rec.quality_score is not None:
+                q_scores.append(int(rec.quality_score))
+                all_quality_scores.append(int(rec.quality_score))
+            stu_runs += int(rec.run_count or 0)
+            stu_ok += int(rec.success_run_count or 0)
+            total_runs_all += int(rec.run_count or 0)
+            total_subs_all += int(rec.submission_count or 0)
+            ts = (rec.submitted_at or rec.last_run_at or rec.updated_at)
+            ts_iso = ts.isoformat() if ts else ''
+            if ts_iso > latest_at:
+                latest_at = ts_iso
+            exp_list.append(dict(
+                course_id=course.course_id,
+                course_title=title,
+                chapter_no=int(spec.get('chapter_no') or 0),
+                chapter_label=str(spec.get('chapter_label') or '课程实验'),
+                experiment_id=spec['experiment_id'],
+                experiment_title=spec['title'],
+                status=rec.status,
+                progress_percent=prog,
+                completed_cells=int(rec.completed_cells or 0),
+                required_cells=int(rec.required_cells or req_cells),
+                passed_checkpoints=int(rec.passed_checkpoints or 0),
+                total_checkpoints=int(rec.total_checkpoints or total_cps),
+                quality_score=rec.quality_score,
+                quality_tier=rec.quality_tier,
+                run_count=int(rec.run_count or 0),
+                success_run_count=int(rec.success_run_count or 0),
+                submission_count=int(rec.submission_count or 0),
+                last_run_at=rec.last_run_at.isoformat() if rec.last_run_at else '',
+                submitted_at=rec.submitted_at.isoformat() if rec.submitted_at else '',
+                student_note=rec.student_note or '',
+            ))
+
+        if started_n > 0:
+            participants += 1
+        if submitted_n > 0:
+            submitted_learners += 1
+        if total_experiments > 0 and submitted_n == total_experiments:
+            completed_all_learners += 1
+
+        overall_progress = round(progress_sum / total_experiments) if total_experiments else 0
+        avg_q = round(sum(q_scores) / len(q_scores)) if q_scores else None
+        stu_tier = _quality_tier_for_avg(avg_q) if started_n > 0 else 'not_started'
+        overall_tiers[stu_tier] += 1
+        rows.append(dict(
+            member_id=student.id,
+            display_name=student.display_name,
+            student_number=student.student_number,
+            started_experiments=started_n,
+            submitted_experiments=submitted_n,
+            total_experiments=total_experiments,
+            overall_progress=overall_progress,
+            avg_quality_score=avg_q,
+            quality_tier=stu_tier,
+            total_runs=stu_runs,
+            run_success_rate=percentage(stu_ok, stu_runs) if stu_runs else None,
+            last_activity_at=latest_at,
+            has_previous_version=student.id in historical,
+            experiments=exp_list,
+        ))
+
+    return dict(
+        classroom=dict(id=classroom.id, name=classroom.name, term=classroom.term),
+        selection=dict(course_id=course_id or '', chapter_no=chapter_no),
+        covered_courses=[dict(id=c.course_id, title=t, version=c.version, chapter_no=int(s.get('chapter_no') or 0))
+                         for c, s, t in covered_entries],
+        uncovered_courses=uncovered,
+        summary=dict(
+            members=member_count,
+            total_experiments=total_experiments,
+            participants=participants,
+            participation_rate=percentage(participants, member_count) if member_count and total_experiments else None,
+            submitted_learners=submitted_learners,
+            completed_all_learners=completed_all_learners,
+            avg_progress=round(sum(all_progress_scores) / len(all_progress_scores)) if all_progress_scores else None,
+            avg_quality_score=round(sum(all_quality_scores) / len(all_quality_scores)) if all_quality_scores else None,
+            quality_distribution=overall_tiers,
+            total_runs=total_runs_all,
+            total_submissions=total_subs_all,
+        ),
+        chapters=chapters,
+        items=rows,
+        checked_at=utcnow().isoformat(),
+    )
+
+
+def classroom_experiment_student_detail(db, actor, classroom, member_id: str, course_id: str):
+    """Return one active classroom student's experiment cells, outputs, checkpoints and submissions."""
+    scene = f'banji:{classroom.id}'
+    membership = db.execute(
+        select(ClassroomMember, TenantMember).join(TenantMember,
+            (TenantMember.id == ClassroomMember.member_id) &
+            (TenantMember.tenant_id == ClassroomMember.tenant_id))
+        .where(ClassroomMember.tenant_id == actor.tenant_id,
+               ClassroomMember.classroom_id == classroom.id,
+               ClassroomMember.member_id == member_id,
+               ClassroomMember.status == 'active')
+    ).first()
+    if not membership:
+        raise AppError(404, 'MEMBER_NOT_FOUND', '该学生不在当前活跃班级名单中。')
+    _, student = membership
+    course = db.scalar(select(PublishedCourse).where(
+        PublishedCourse.tenant_id == actor.tenant_id,
+        PublishedCourse.teacher_member_id == actor.id,
+        PublishedCourse.course_id == course_id,
+        PublishedCourse.status == 'published',
+    ))
+    if not course or scene not in course.lesson_json.get('course', {}).get('scenes', []):
+        raise AppError(404, 'ANALYTICS_COURSE_NOT_FOUND', '课程已撤回或未发布到当前班级。')
+    spec = _course_experiment_spec(course)
+    state = db.scalar(select(ExperimentNotebookState).where(
+        ExperimentNotebookState.tenant_id == actor.tenant_id,
+        ExperimentNotebookState.member_id == student.id,
+        ExperimentNotebookState.course_id == course.course_id,
+        ExperimentNotebookState.scene == scene,
+        ExperimentNotebookState.version == course.version,
+    ))
+    submissions = list(db.scalars(select(ExperimentSubmission).where(
+        ExperimentSubmission.tenant_id == actor.tenant_id,
+        ExperimentSubmission.member_id == student.id,
+        ExperimentSubmission.course_id == course.course_id,
+        ExperimentSubmission.scene == scene,
+        ExperimentSubmission.version == course.version,
+    ).order_by(ExperimentSubmission.submission_no.desc()).limit(10)))
+    return dict(
+        member=dict(member_id=student.id, display_name=student.display_name, student_number=student.student_number),
+        course=dict(id=course.course_id, title=str(course.lesson_json.get('course', {}).get('title') or ''),
+                    version=course.version, chapter_no=int(spec.get('chapter_no') or 0)),
+        experiment=dict(id=spec['experiment_id'], title=spec['title'], chapter_label=spec.get('chapter_label', '')),
+        status=state.status if state else 'not_started',
+        progress_percent=int(state.progress_percent or 0) if state else 0,
+        completed_cells=int(state.completed_cells or 0) if state else 0,
+        required_cells=int(state.required_cells or 0) if state else sum(
+            1 for c in spec.get('cells', []) if c.get('cell_type') == 'code' and c.get('required')),
+        quality_score=state.quality_score if state else None,
+        quality_tier=state.quality_tier if state else 'not_started',
+        run_count=int(state.run_count or 0) if state else 0,
+        success_run_count=int(state.success_run_count or 0) if state else 0,
+        student_note=(state.student_note or '') if state else '',
+        last_run_at=state.last_run_at.isoformat() if state and state.last_run_at else '',
+        submitted_at=state.submitted_at.isoformat() if state and state.submitted_at else '',
+        checkpoints=list(state.checkpoint_results_json or []) if state else [
+            dict(id=cp['id'], label=cp['label'], hint=cp['hint'], passed=False, detail='尚未开始')
+            for cp in spec.get('checkpoints') or []
+        ],
+        cells=list(state.cells_json or []) if state else [],
+        submissions=[
+            dict(
+                submission_no=sub.submission_no,
+                submitted_at=sub.created_at.isoformat(),
+                progress_percent=sub.progress_percent,
+                quality_score=sub.quality_score,
+                quality_tier=sub.quality_tier,
+                passed_checkpoints=sub.passed_checkpoints,
+                total_checkpoints=sub.total_checkpoints,
+                student_note=sub.student_note or '',
+            )
+            for sub in submissions
+        ],
     )

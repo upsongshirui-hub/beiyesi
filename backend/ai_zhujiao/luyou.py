@@ -1,4 +1,4 @@
-"""AI 助教接口。挂载在 /api/v1 下，复用平台的登录、CSRF、课程授权。
+"""智能助教接口。挂载在 /api/v1 下，复用平台的登录、CSRF、课程授权。
 
 GET  /ai-zhujiao/status                    可用的大模型与语音（不含密钥）
 POST /courses/{course_id}/ai-zhujiao?scene= 答疑 / 拓展 / 讲解（text/event-stream）
@@ -29,7 +29,7 @@ from .bianjie import BoundedTutor
 from .moxing import CompatibleCompletion, ZhujiaoFailure
 from .peizhi import ZhujiaoSettings
 
-router = APIRouter(tags=['AI 助教'])
+router = APIRouter(tags=['智能助教'])
 
 
 def event_response(events):
@@ -60,13 +60,20 @@ async def stream_answer(request, tutor, lesson, payload, reauthorize):
     yield ': connected\n\n'
     # 先告诉前端“在思考”，mood 用中性值，最终 meta 会带上真实 mood/provider。
     yield sse({'type': 'meta', 'mood': 'thinking', 'mode': payload.get('mode') or 'auto', 'provider': ''})
-    task = asyncio.create_task(tutor.answer(lesson, payload))
+    # 只报告阶段，不将草稿或引文交给客户端。旧的注入式 tutor 保持双参数协议。
+    reviewing = asyncio.get_running_loop().create_future()
+    options = {'on_review': lambda: reviewing.set_result(None)} if isinstance(tutor, BoundedTutor) else {}
+    task = asyncio.create_task(tutor.answer(lesson, payload, **options))
+    waiting = {task, reviewing}
     try:
         while not task.done():
-            await asyncio.wait({task}, timeout=5)
+            ready, _ = await asyncio.wait(waiting, timeout=5, return_when=asyncio.FIRST_COMPLETED)
             if await request.is_disconnected():
                 raise AppError(499, 'REQUEST_CANCELLED', '提问已取消。')
-            if not task.done():
+            if reviewing in ready and not task.done():
+                waiting.remove(reviewing)
+                yield sse({'type': 'progress', 'stage': 'review'})
+            elif not task.done():
                 yield ': keep-alive\n\n'
         try:
             events = await task
@@ -77,7 +84,7 @@ async def stream_answer(request, tutor, lesson, payload, reauthorize):
             yield sse({'type': 'error', 'message': error.message})
             return
         except Exception:
-            yield sse({'type': 'error', 'message': '助教暂时不可用，请稍后重试。'})
+            yield sse({'type': 'error', 'message': '智能助教暂时不可用，请稍后重试。'})
             return
         # 生成期间权限可能被撤回：出任何内容前重新校验（与同步路径同一规则）。
         try:
@@ -89,8 +96,8 @@ async def stream_answer(request, tutor, lesson, payload, reauthorize):
             return
         for event in events:
             yield sse(event)
-            await asyncio.sleep(0)  # 让出事件循环，保证按事件 flush
     finally:
+        reviewing.cancel()
         task.cancel()
         with suppress(asyncio.CancelledError, Exception):
             await task
@@ -218,7 +225,7 @@ async def speech(body: SpeechRequest, request: Request, db=Depends(get_db),
 
 
 def attach(app, settings: ZhujiaoSettings | None = None):
-    """在主程序 create_app 中调用一次即可接入 AI 助教。"""
+    """在主程序 create_app 中调用一次即可接入智能助教。"""
     app.state.ai_zhujiao_settings = settings or ZhujiaoSettings()
     app.include_router(router, prefix='/api/v1')
     return app

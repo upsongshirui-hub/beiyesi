@@ -1,4 +1,4 @@
-/* 贝叶斯小镇 · 界面样式 —— 沿用学苑设计系统（sheji.css）的色板：墨绿 / 铜 / 纸色 */
+/* 智商博学小镇 · 界面样式 —— 沿用学苑设计系统（sheji.css）的色板：墨绿 / 铜 / 纸色 */
 :root {
   color-scheme: light;
   --bx-bg: #f6f6f0; --bx-surface: #ffffff; --bx-paper: #fbf8f0; --bx-ink: #1e3329; --bx-line: #e1e6dc;
@@ -28,6 +28,12 @@ small { color: var(--bx-muted); }
 .xz-brand small { font-size: 11px; }
 .xz-logo { width: 34px; height: 34px; border-radius: 10px; background: var(--bx-brand); color: #fff; display: grid; place-items: center;
   font-family: var(--bx-serif); font-weight: 700; box-shadow: inset 0 -3px 0 var(--bx-brand-deep); }
+.xz-back { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border-radius: 10px;
+  border: 1px solid var(--bx-line); background: #fff; color: var(--bx-ink); font-size: 13px; font-weight: 500;
+  line-height: 1; white-space: nowrap; flex: none; transition: border-color .15s, background .15s, color .15s, transform .15s; }
+.xz-back:hover { border-color: var(--bx-brand); background: var(--bx-brand-soft); color: var(--bx-brand-deep); transform: translateY(-1px); }
+.xz-back:focus-visible { outline: 2px solid var(--bx-brand); outline-offset: 2px; }
+.xz-back svg { width: 15px; height: 15px; flex: none; }
 .xz-clock { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 12px; background: var(--bx-brand-soft); }
 .xz-clock b { font-size: 15px; white-space: nowrap; line-height: 1.2; }
 .xz-phase { font-size: 22px; }
@@ -43,8 +49,8 @@ small { color: var(--bx-muted); }
 .xz-mini small { display: block; text-align: center; margin-top: 4px; font-size: 11px; }
 
 .xz-hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 15; padding: 8px 16px; border-radius: 99px;
-  background: rgba(30, 51, 41, .85); color: #fbf8f0; font-size: 13px; pointer-events: none; transition: opacity .3s; white-space: nowrap; }
-.xz-hint:empty { opacity: 0; }
+  background: rgba(30, 51, 41, .85); color: #fbf8f0; font-size: 13px; pointer-events: none; white-space: nowrap; }
+.xz-hint:empty { display: none; }
 .xz-hint kbd { background: #fbf8f0; color: var(--bx-ink); border-radius: 4px; padding: 0 5px; margin: 0 2px; font-family: inherit; font-size: 12px; }
 
 /* 卡片 / 面板 */
@@ -184,6 +190,8 @@ small { color: var(--bx-muted); }
   .xz-top { height: auto; padding: 6px 8px; gap: 4px; flex-wrap: wrap; }
   .xz-clock { gap: 5px; padding: 3px 6px; }
   .xz-brand { display: none; }
+  .xz-back { height: 32px; padding: 0 9px; font-size: 12px; gap: 4px; }
+  .xz-back svg { width: 14px; height: 14px; }
   .xz-mode { font-size: 12px; }
   .xz-top-right { gap: 2px; }
   .xz-mini canvas { width: 115px; height: auto; }

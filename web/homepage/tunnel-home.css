@@ -1,5 +1,5 @@
 /* ==========================================================================
-   贝叶斯官网首页 · 校园照片纵深隧道 + 照片展开介绍卡片
+   智商博学官网首页 · 校园照片纵深隧道 + 照片展开介绍卡片
    保留原版 .atmosphere / #bowl 背景、顶部 .nav 胶囊与左下角 .hero-cta 按钮
    ========================================================================== */
 
@@ -37,10 +37,10 @@ html.tunnel-home-page body.morph-active .hero {
 html.tunnel-home-page .hero-intro {
   position: absolute;
   left: var(--gut);
-  top: calc(50% - 24px);
+  top: calc(50% - 26px);
   transform: translateY(-50%);
-  width: min(42vw, 560px);
-  max-width: 560px;
+  width: min(44vw, 640px);
+  max-width: 640px;
   text-align: left;
   pointer-events: none;
 }
@@ -53,21 +53,50 @@ html.tunnel-home-page .hero-identity {
 }
 
 html.tunnel-home-page .hero-name {
-  font-size: clamp(70px, min(7.4vw, 13.2vh), 128px);
-  line-height: 0.92;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-family: inherit;
+  font-size: clamp(38px, min(3.52vw, 6.8vh), 68px);
+  line-height: 1.12;
   font-weight: 500;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
   color: var(--ink);
-  /* 给 y 的下伸部留出空间，避免压到下一行 */
-  padding-bottom: 0.14em;
+  padding-bottom: 0.08em;
+}
+
+html.tunnel-home-page .hero-name-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.23em;
+  white-space: nowrap;
+}
+
+html.tunnel-home-page .hero-word {
+  display: inline-block;
+}
+
+html.tunnel-home-page .hero-init {
+  display: inline;
+  font-size: 1.32em;
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+}
+
+html.tunnel-home-page .hero-init-l {
+  margin-right: -0.03em;
 }
 
 html.tunnel-home-page .hero-name-dot {
   color: #65957b;
+  font-size: 1.12em;
+  margin-left: 0.01em;
 }
 
 html.tunnel-home-page .hero-full-name {
-  margin-top: clamp(4px, 0.8vh, 10px);
+  margin-top: clamp(6px, 1vh, 12px);
   font-size: clamp(17px, min(1.5vw, 2.7vh), 25px);
   font-weight: 400;
   line-height: 1.25;
@@ -83,14 +112,15 @@ html.tunnel-home-page .hero-full-name br {
 html.tunnel-home-page .hero-intro #hero-title {
   position: static;
   inset: auto;
-  margin-top: clamp(22px, 3.4vh, 38px);
-  padding-top: clamp(18px, 2.6vh, 28px);
+  margin-top: clamp(22px, 3.2vh, 36px);
+  padding-top: clamp(18px, 2.5vh, 28px);
   border-top: 1px solid rgba(23, 59, 48, 0.16);
   width: fit-content;
   max-width: 100%;
+  font-family: "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
   font-size: clamp(24px, min(2.25vw, 4.1vh), 38px);
-  line-height: 1.3;
-  letter-spacing: -0.03em;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
   font-weight: 400;
   color: var(--ink);
 }
@@ -622,6 +652,124 @@ html.tunnel-home-page .hero .intro-cta:not(:hover):not(:focus-visible) .dot {
   60% { transform: translateY(-50%) scale(1); }
 }
 
+/* ---------- 宣言页：智慧教学智能体协同宣言与四大智能体 ---------- */
+html.tunnel-home-page .statement .pin {
+  padding: clamp(92px, 11vh, 116px) var(--gut) clamp(96px, 12vh, 128px);
+}
+
+html.tunnel-home-page .statement-stage {
+  width: min(100%, 1120px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+html.tunnel-home-page .statement-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: clamp(16px, 2.4vh, 26px);
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.48);
+  border: 1px solid rgba(23, 59, 48, 0.12);
+  color: #1f4f3c;
+  font-size: clamp(11.5px, 0.85vw, 13px);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.tunnel-home-page .statement-kicker i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #37715d;
+  flex-shrink: 0;
+}
+
+html.tunnel-home-page .statement.finished .statement-kicker {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+html.tunnel-home-page .statement h2 {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  margin: 0;
+  max-width: 100%;
+  font-family: "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: clamp(23px, min(2.45vw, 4.1vh), 38px);
+  line-height: 1.52;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
+
+html[lang="en"].tunnel-home-page .statement h2 {
+  font-size: clamp(19px, min(1.85vw, 3.2vh), 30px);
+  line-height: 1.48;
+  letter-spacing: -0.015em;
+}
+
+html.tunnel-home-page .statement-agents {
+  list-style: none;
+  margin-top: clamp(24px, 3.8vh, 42px);
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.3vw, 16px);
+  text-align: left;
+}
+
+html.tunnel-home-page .statement-agents li {
+  padding: clamp(14px, 1.6vh, 18px) clamp(14px, 1.4vw, 20px);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.46);
+  border: 1px solid rgba(23, 59, 48, 0.11);
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(80ms + var(--agent-i, 0) * 70ms),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) calc(80ms + var(--agent-i, 0) * 70ms);
+}
+
+html.tunnel-home-page .statement.finished .statement-agents li {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+html.tunnel-home-page .statement-agents .agent-index {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: #37715d;
+  margin-bottom: 6px;
+}
+
+html.tunnel-home-page .statement-agents h3 {
+  font-size: clamp(14px, 1.08vw, 16px);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+html.tunnel-home-page .statement-agents p {
+  margin-top: 6px;
+  font-size: clamp(12px, 0.88vw, 13.5px);
+  line-height: 1.62;
+  color: #2f5343;
+}
+
 /* ---------- 宣言页底部“了解更多”+ 三个向下箭头 ---------- */
 html.tunnel-home-page .statement-note.scroll-more {
   bottom: clamp(26px, 5vh, 56px);
@@ -678,7 +826,10 @@ html.tunnel-home-page .statement-note.scroll-more {
 /* ---------- 响应式 ---------- */
 @media (max-width: 1080px) and (min-width: 861px) {
   html.tunnel-home-page .hero-intro {
-    width: min(48vw, 480px);
+    width: min(50vw, 540px);
+  }
+  html.tunnel-home-page .hero-name {
+    font-size: clamp(34px, 4.1vw, 50px);
   }
   .tunnel-veil::before {
     background: linear-gradient(90deg, rgba(222, 239, 229, 0.86) 0%, rgba(222, 239, 229, 0.6) 30%, rgba(222, 239, 229, 0) 56%);
@@ -695,28 +846,35 @@ html.tunnel-home-page .statement-note.scroll-more {
     max-width: none;
   }
   html.tunnel-home-page .hero-identity {
-    flex-direction: row;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 14px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
   html.tunnel-home-page .hero-name {
-    font-size: clamp(46px, 12vw, 64px);
-    padding-bottom: 0.08em;
+    font-size: clamp(27px, 7.6vw, 44px);
+    line-height: 1.06;
+    letter-spacing: -0.02em;
+    padding-bottom: 0.04em;
+  }
+  html.tunnel-home-page .hero-name-line {
+    gap: 0.24em;
   }
   html.tunnel-home-page .hero-full-name {
-    margin-top: 0;
+    margin-top: 2px;
     font-size: clamp(14px, 3.8vw, 18px);
+    letter-spacing: -0.012em;
     white-space: normal;
   }
   html.tunnel-home-page .hero-intro #hero-title {
-    margin-top: 12px;
+    margin-top: 14px;
     padding-top: 12px;
-    font-size: clamp(19px, 5vw, 24px);
+    font-size: clamp(18px, 4.8vw, 24px);
+    letter-spacing: 0.03em;
   }
   html.tunnel-home-page .hero-intro #hero-title .hero-line:first-of-type {
     font-size: 13px;
     margin-bottom: 6px;
+    letter-spacing: 0.18em;
   }
   .tunnel-veil::before {
     background: linear-gradient(180deg, rgba(222, 239, 229, 0.9) 0%, rgba(222, 239, 229, 0.72) 30%, rgba(222, 239, 229, 0) 44%, rgba(222, 239, 229, 0) 84%, rgba(222, 239, 229, 0.6) 100%);
@@ -751,9 +909,59 @@ html.tunnel-home-page .statement-note.scroll-more {
   .pp-close kbd {
     display: none;
   }
+  html.tunnel-home-page .statement .pin {
+    padding: 78px var(--gut) 88px;
+  }
+  html.tunnel-home-page .statement-kicker {
+    margin-bottom: 14px;
+    padding: 5px 12px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  html.tunnel-home-page .statement h2 {
+    font-size: clamp(18px, 4.9vw, 23px);
+    line-height: 1.56;
+    max-width: 19em;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+  }
+  html[lang="en"].tunnel-home-page .statement h2 {
+    font-size: clamp(16px, 4.2vw, 20px);
+    max-width: 24em;
+  }
+  html.tunnel-home-page .statement-agents {
+    margin-top: 18px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  html.tunnel-home-page .statement-agents li {
+    padding: 11px 12px;
+    border-radius: 11px;
+  }
+  html.tunnel-home-page .statement-agents .agent-index {
+    font-size: 10px;
+    margin-bottom: 3px;
+  }
+  html.tunnel-home-page .statement-agents h3 {
+    font-size: 13px;
+  }
+  html.tunnel-home-page .statement-agents p {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html.tunnel-home-page .statement .pin {
+    padding: 110px var(--gut);
+  }
+  html.tunnel-home-page .statement-kicker,
+  html.tunnel-home-page .statement-agents li {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
   .pp-reveal {
     opacity: 1 !important;
     transform: none !important;

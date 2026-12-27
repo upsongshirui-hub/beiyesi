@@ -226,6 +226,22 @@ def assessment_analytics(class_id: str, course_id: str | None = None,
     return classroom_assessment_analytics(db, actor, classroom, course_id, section_id, knowledge_point)
 
 
+@router.get('/classrooms/{class_id}/learning-analytics/experiments')
+def experiment_analytics(class_id: str, course_id: str | None = None, chapter_no: int | None = None,
+                         db: Session = Depends(get_db), actor=Depends(require_roles('teacher'))):
+    from .learning_analytics import classroom_experiment_analytics
+    classroom = owned(db, actor, class_id)
+    return classroom_experiment_analytics(db, actor, classroom, course_id, chapter_no)
+
+
+@router.get('/classrooms/{class_id}/learning-analytics/experiments/detail')
+def experiment_student_detail(class_id: str, member_id: str, course_id: str,
+                              db: Session = Depends(get_db), actor=Depends(require_roles('teacher'))):
+    from .learning_analytics import classroom_experiment_student_detail
+    classroom = owned(db, actor, class_id)
+    return classroom_experiment_student_detail(db, actor, classroom, member_id, course_id)
+
+
 def find_request(db, actor, request_id, teacher):
     if teacher:
         # Use the same class -> request lock order as direct enrolment. This also

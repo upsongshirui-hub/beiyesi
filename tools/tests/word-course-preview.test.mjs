@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {hasWordCoursePreview,renderWordCoursePreview,mountWordCoursePreview} from '../../web/word-course-preview.js';
+import {mountWordCoursePreview as mountStudentWordCoursePreview} from '../../web/student-word-course-preview.js';
 import {readFileSync} from 'node:fs';
 
 const url=`/api/v1/word-course-assets/${'a'.repeat(43)}/site/index.html`;
@@ -149,4 +150,72 @@ test('Explanation appearance takes one second and blurs the complete webpage wit
   assert.match(css,/word-explanation-appear 1s/);assert.match(css,/word-explanation-shade 1s/);
   assert.match(css,/is-word-explaining>iframe/);assert.match(css,/filter:blur\(6px\)/);
   assert.match(css,/prefers-reduced-motion:reduce/);
+});
+
+test('Videos placed after an unanchored subheading or before the first heading bind to their enclosing anchored section',t=>{
+  const h=previewHarness(t,{
+    wordSite:{url,sectionAnchors:{section_a:'sec-a',section_b:'sec-b'}},
+    blocks:[
+      {block_id:'video_top',block_type:'video',content:{media_digest:'1'.repeat(64),caption:'开篇视频'}},
+      {block_id:'section_a',block_type:'heading',heading_level:2,content:'一 序贯违约'},
+      {block_id:'sub_a',block_type:'heading',heading_level:4,content:'一个 6 银行网络'},
+      {block_id:'video_sub',block_type:'video',content:{media_digest:'2'.repeat(64),caption:'节内视频'}},
+      {block_id:'section_b',block_type:'heading',heading_level:2,content:'二 实体经济'},
+    ],
+  });
+  const sent=h.messages.find(item=>item.data.type==='jinke-word-course-explanations');
+  assert.deepEqual(sent.data.sections,[{anchor:'sec-a',title:'一 序贯违约'}]);
+  h.receive({type:'explain',anchor:'sec-a'});
+  assert.match(h.modalContent.innerHTML,/开篇视频/);
+  assert.match(h.modalContent.innerHTML,/节内视频/);
+});
+
+test('Both preview runtimes resolve sidebar explanation badges when headings carry separate IDs inside a section wrapper',()=>{
+  for(const file of ['../../web/word-preview-runtime.js','../../web/student-word-preview-runtime.js']){
+    const runtime=readFileSync(new URL(file,import.meta.url),'utf8');
+    assert.match(runtime,/explanationHeadings/,`${file} should track heading elements for sidebar matching`);
+    assert.match(runtime,/headingFor\(document\.getElementById\(rawAnchor\)\)/,`${file} should match section-wrapper nav links to inner heading lightbulbs`);
+    assert.match(runtime,/#sidebar a\[href\]/,`${file} should cover #sidebar links`);
+  }
+});
+
+test('Student preview bridges knowledge graph state/actions and hides only student inner topbar',t=>{
+  const teacherRuntime=readFileSync(new URL('../../web/word-preview-runtime.js',import.meta.url),'utf8');
+  const studentRuntime=readFileSync(new URL('../../web/student-word-preview-runtime.js',import.meta.url),'utf8');
+  assert.doesNotMatch(teacherRuntime,/data-jinke-student-topbar-hidden/);
+  assert.match(studentRuntime,/data-jinke-student-topbar-hidden="1".*--top: 0px !important/s);
+  assert.match(studentRuntime,/jinke-word-course-open-graph/);
+  assert.match(studentRuntime,/jinke-word-course-query-graph/);
+
+  const previous={window:globalThis.window,document:globalThis.document};
+  const listeners=()=>({events:new Map(),addEventListener(type,callback){if(!this.events.has(type))this.events.set(type,new Set());this.events.get(type).add(callback);},removeEventListener(type,callback){this.events.get(type)?.delete(callback);},emit(type,event={}){for(const callback of this.events.get(type)||[])callback(event);}});
+  const doc={...listeners(),activeElement:null};
+  const win={...listeners()};globalThis.window=win;globalThis.document=doc;
+  const messages=[],graphStates=[];
+  const frame={...listeners(),inert:false,contentWindow:{postMessage:(data,origin)=>messages.push({data,origin})}};
+  const cleanup=mountStudentWordCoursePreview({querySelector:selector=>selector==='[data-word-course-frame]'?frame:null},{...preview,published:true,onKnowledgeGraph:detail=>graphStates.push(detail)});
+  t.after(()=>{cleanup();globalThis.window=previous.window;globalThis.document=previous.document;});
+  assert(messages.some(item=>item.data.type==='jinke-word-course-query-graph'));
+  win.emit('message',{source:frame.contentWindow,origin:'null',data:{source:'jinke-word-course',type:'knowledge-graph',available:true}});
+  win.emit('message',{source:frame.contentWindow,origin:'https://untrusted.example',data:{source:'jinke-word-course',type:'knowledge-graph',available:false}});
+  assert.deepEqual(graphStates,[{available:true}]);
+  cleanup.openKnowledgeGraph();
+  assert.deepEqual(messages.at(-1),{data:{type:'jinke-word-course-open-graph'},origin:'*'});
+});
+
+test('Both runtimes inject layout-adapted Open Lab buttons for chapters 1-8 and bridge open-experiment-lab safely',t=>{
+  for(const file of ['../../web/word-preview-runtime.js','../../web/student-word-preview-runtime.js']){
+    const runtime=readFileSync(new URL(file,import.meta.url),'utf8');
+    assert.match(runtime,/data-jinke-open-lab/,`${file} must inject data-jinke-open-lab button`);
+    assert.match(runtime,/jinke-lab-head-editorial/,`${file} must adapt ch1/2/3/4/6/7 editorial section-head`);
+    assert.match(runtime,/jinke-lab-head-dark/,`${file} must adapt ch5 dark v2-head`);
+    assert.match(runtime,/jinke-lab-head-ch8/,`${file} must adapt ch8 sec-head`);
+    assert.match(runtime,/'lab',\s*'slab',\s*'mlab'/,`${file} must detect #lab, #slab and #mlab`);
+    assert.match(runtime,/readerSkip[\s\S]*\[data-jinke-open-lab\]/,`${file} must exclude Open Lab button from TTS reading`);
+  }
+  const events=[];
+  const h=previewHarness(t,{onOpenExperimentLab:detail=>events.push(detail)});
+  h.receive({type:'open-experiment-lab',anchor:'lab'},{origin:'https://evil.example'});
+  h.receive({type:'open-experiment-lab',anchor:'mlab'});
+  assert.deepEqual(events,[{anchor:'mlab'}]);
 });

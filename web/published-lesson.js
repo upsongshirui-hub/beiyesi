@@ -1,6 +1,6 @@
-import {renderLessonPreview,mountLessonPreview} from './lesson-preview.js?v=20261218-assessment-analytics';
+import {renderLessonPreview,mountLessonPreview} from './lesson-preview.js?v=20261224-video-opt2';
 import {mountLessonReader} from './lesson-reader.js';
-import {hasWordCoursePreview,renderWordCoursePreview,mountWordCoursePreview} from './student-word-course-preview.js?v=20261215-student5';
+import {hasWordCoursePreview,renderWordCoursePreview,mountWordCoursePreview} from './student-word-course-preview.js?v=20261224-video-opt2';
 import {mountWordCourseReader} from './word-course-reader.js?v=20261022-word-reading';
 
 const root=document.querySelector('#lesson-root');
@@ -40,6 +40,10 @@ function submitAssessment(payload){
 
 window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==window.parent)return;
+  if(event.data?.type==='open-knowledge-graph'){
+    cleanup.openKnowledgeGraph?.();
+    return;
+  }
   if(event.data?.type==='jump'){
     const anchor=event.data.anchor;
     if(hasWordCoursePreview(currentPreview)){cleanup.jump?.(anchor,event.data.offset);return;}
@@ -87,12 +91,13 @@ window.addEventListener('message',event=>{
   // Narration audio is served only for sentences listed in this published version.
   const narrationAudioBase=`/api/v1/courses/${encodeURIComponent(courseId)}/narration-audio/`;
   if(hasWordCoursePreview(preview)){
-    const wordPreview={...preview,narrationAudioBase,narrationAudioQuery:mediaQuery,mediaBase,mediaQuery,published:true,onPractice:attempt=>notify('practice',attempt),onPosition:anchor=>notify('position',{anchor}),onReadingWindow:sample=>notify('reading-window',sample)};
+    const wordPreview={...preview,narrationAudioBase,narrationAudioQuery:mediaQuery,mediaBase,mediaQuery,published:true,onPractice:attempt=>notify('practice',attempt),onPosition:anchor=>notify('position',{anchor}),onReadingWindow:sample=>notify('reading-window',sample),onKnowledgeGraph:detail=>notify('knowledge-graph',detail),onOpenExperimentLab:detail=>notify('open-experiment-lab',detail)};
     root.innerHTML=renderWordCoursePreview(wordPreview);
     const unmount=mountWordCoursePreview(root,wordPreview);
     const unmountReader=mountWordCourseReader(root,wordPreview);
     cleanup=()=>{unmountReader();unmount();};
     cleanup.jump=unmount.jump;
+    cleanup.openKnowledgeGraph=unmount.openKnowledgeGraph;
     notify('mounted',{headings:Object.keys(preview.wordSite.sectionAnchors||{}).length});
     return;
   }
@@ -159,6 +164,7 @@ window.addEventListener('message',event=>{
   cleanup.reset=()=>{lastAction=-Infinity;track();};
   cleanup.applyAssessmentState=unmount.applyAssessmentState;
   notify('mounted',{headings:headings.length,experiments:root.querySelectorAll('[data-interactive-resource],[data-computed-lab],[data-experiment]').length,questions:root.querySelectorAll('[data-lesson-answer]').length,notebooks:root.querySelectorAll('[data-python-notebook]').length});
+  notify('knowledge-graph',{available:false});
 });
 
 window.addEventListener('beforeunload',()=>cleanup());

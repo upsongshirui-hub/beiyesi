@@ -2,12 +2,18 @@
 (() => {
   'use strict';
   const XZ = window.__XZ_BASE__ ?? '/xiaozhen';
+  // 绑定打开时的门店，另一标签页换店不能串改当前账本。
+  const store = new URLSearchParams(location.search).get('store');
+  const storeQuery = store ? 'store=' + encodeURIComponent(store) : '';
+  const withStore = url => storeQuery ? url + (url.includes('?') ? '&' : '?') + storeQuery : url;
   const $ = (s, r = document) => r.querySelector(s);
   const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const API = async (p, body) => {
     const url = p.startsWith('/') && !p.startsWith(XZ + '/') ? XZ + p : p;
-    const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
-    const j = await r.json(); if (!r.ok) throw new Error(j.detail || '请求失败'); return j;
+    const r = await fetch(withStore(url), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j) throw new Error(typeof j?.detail === 'string' ? j.detail : `未能读取剧情（${r.status}），请重新打开。`);
+    return j;
   };
   const PORTRAIT = { linxiao: 'linxiao', luo: 'luolaoshi', suqing: 'suqing', mia: 'mia', laogu: 'laogu' };
   const ICON = { prologue: '序', detective: '一', bet: '二', acf: '三', alpha: '四', audition: '五', vault: '六', orders: '七', memo: '八', finale: '终' };
@@ -687,7 +693,7 @@
         <div class="jq-card"><h3 style="font-size:16px;margin-bottom:6px">六维评价</h3><div class="dims"></div>
           <h3 style="font-size:16px;margin:14px 0 6px">如果换一种做法……</h3><table class="jq-alt"><thead><tr><th>做法</th><th>两周利润</th><th>倒掉</th><th>流失</th></tr></thead><tbody></tbody></table>
           <h3 style="font-size:16px;margin:14px 0 6px">结局收集</h3><div class="jq-endings"></div>
-          <div class="jq-actions"><button class="jq-btn" id="again">重玩，试试别的选择</button><a class="jq-btn primary" href="${XZ}/shiyan/kafei${S.xh ? '?xh=' + encodeURIComponent(S.xh) : ''}" style="display:inline-grid;place-items:center;text-decoration:none">进入完整工作台</a></div></div>
+          <div class="jq-actions"><button class="jq-btn" id="again">重玩，试试别的选择</button><a class="jq-btn primary" href="${withStore(`${XZ}/shiyan/kafei?xh=${encodeURIComponent(S.xh)}`)}" style="display:inline-grid;place-items:center;text-decoration:none">进入专项训练 · 预测工作台</a></div></div>
       </div></div>`);
     play.appendChild(box);
     const sums = key => days.reduce((total,day) => total + day[key],0);
@@ -748,10 +754,14 @@
       S.xh = xh; S.view = v;
       $('#gate').hidden = true;
       $('#topStore').textContent = `${v.store_info.name} · ${v.store_info.place}`;
-      $('#toBench').href = `${XZ}/shiyan/kafei?xh=${encodeURIComponent(xh)}`;
+      $('#toBench').href = withStore(`${XZ}/shiyan/kafei?xh=${encodeURIComponent(xh)}`);
       renderMap(v);
       await go(restart ? 'prologue' : v.chapter);
-    } catch (e) { $('#gErr').textContent = e.message; }
+    } catch (e) {
+      $('#gate').hidden = false;
+      $('#gErr').textContent = e.message;
+      $('#gGo').textContent = '重新读取当前进度';
+    }
   }
   $('#gGo').onclick = () => start(false);
   $('#gRe').onclick = () => start(true);

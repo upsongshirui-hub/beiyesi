@@ -43,8 +43,8 @@ def r(x, n=2):
 class Data:
     """一个学生的全部数据（含隐藏的测试集与未来）。"""
 
-    def __init__(self, xuehao: str):
-        g = shuju.generate(xuehao)
+    def __init__(self, xuehao: str, store: str | None = None):
+        g = shuju.generate(xuehao, store)
         self.store = g["store"]
         self.seed = g["seed"]
         self.df = g["sales"].copy()

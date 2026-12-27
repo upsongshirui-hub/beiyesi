@@ -53,7 +53,7 @@ export function Root() {
     return () => window.removeEventListener("jinke-session-expired", expired);
   }, []);
   useEffect(() => {
-    document.title = "贝叶斯 · " + (
+    document.title = "智商博学 · " + (
       location.pathname === "/fuxi" ? "个人知识复习中心" :
       location.pathname.startsWith("/shijian") ? "经管实验" :
       /^\/xueyuan\/(?:xuezhe|huiketing)(?:\/|$)/.test(location.pathname) ? "与大师对话" :

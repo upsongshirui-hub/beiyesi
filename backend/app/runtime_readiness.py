@@ -268,10 +268,10 @@ def inspect_readiness(*, root: Path = ROOT, dsh_status: dict[str, Any] | None = 
         dsh = {"ready": False, "configuration_checked": False,
                "settings_file_present": (config_home / "settings.yaml").is_file(),
                "credentials_file_present": (config_home / ".credentials.yaml").is_file(),
-               "label": "DSH 凭据配置未检查（离线CLI不读取凭据；由认证能力接口检查）"}
+               "label": "教学智能体凭据配置未检查（离线CLI不读取凭据；由认证能力接口检查）"}
     else:
         dsh = {"ready": bool(dsh_status.get("installed") and dsh_status.get("configured") and dsh_status.get("configuration_readable", True)),
-               "configuration_checked": True, "label": "DSH 模型配置/凭据未就绪"}
+               "configuration_checked": True, "label": "教学智能体模型配置/凭据未就绪"}
     modules = python.get("packages", {})
     bailian = _bailian(root)
     checks = {
@@ -279,8 +279,8 @@ def inspect_readiness(*, root: Path = ROOT, dsh_status: dict[str, Any] | None = 
         "python_packages": {"ready": all(modules.get(name) for name in ("docx", "lxml", "playwright")),
                             "missing": [name for name in ("docx", "lxml", "playwright") if not modules.get(name)], "label": "Word Python 依赖（python-docx / lxml / playwright）"},
         "node": {**node, "label": "Node.js >=24.12"},
-        "dsh_packages": {**packages, "label": "DSH / MCP Node 依赖（按 package.json 锁定版本）"},
-        "dsh_binary": {"ready": dsh_bin.is_file(), "label": "DSH lib/bin.js"},
+        "dsh_packages": {**packages, "label": "教学智能体 / MCP Node 依赖（按 package.json 锁定版本）"},
+        "dsh_binary": {"ready": dsh_bin.is_file(), "label": "教学智能体运行组件 lib/bin.js"},
         "dsh_configuration": dsh,
         "rules_v12": {"ready": (rules or root / "docs/prompts/word_authoring_v12.md").is_file(), "label": "v12 制作规则文件"},
         "word_bridge": {"ready": (bridge or root / "tools/dsh/word_runtime.mjs").is_file(), "label": "Word 制作桥 word_runtime.mjs"},
@@ -310,5 +310,5 @@ def inspect_readiness(*, root: Path = ROOT, dsh_status: dict[str, Any] | None = 
             "backend_python": {"path": sys.executable, "version": platform.python_version()},
             "word_authoring": _group(checks), "video": video, "narration": narration,
             "limitations": ["仅检查本地前提，不证明供应商连接、凭据有效、模型权限、余额、生成质量或真实渲染成功。",
-                            "未启动浏览器、Word、DSH、视频/配音任务；未联网或安装依赖。",
-                            "CLI 不加载 .env；使用当前进程环境和配置文件存在性。配音检查针对 DSH → 百炼 CLI 通道，未检查旧直连 SDK 通道。"]}
+                            "未启动浏览器、Word、教学智能体、视频/配音任务；未联网或安装依赖。",
+                            "CLI 不加载 .env；使用当前进程环境和配置文件存在性。配音检查针对教学智能体 → 百炼 CLI 通道，未检查旧直连 SDK 通道。"]}

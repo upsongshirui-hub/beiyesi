@@ -86,7 +86,7 @@ export default function Shelf() {
   return <div className={"ye-rongqi xy-page xy-library" + (selected ? " has-drawer" : "")}>
     <div className="xy-page-top"><Link className="fanhu-lianjie" to="/">← 学习首页</Link><AcademyNav /></div>
     <header className="xy-lib-head">
-      <div><span className="xy-eyebrow">贝叶斯学苑空间 · 理论书架</span><h1>经济学图书馆</h1>
+      <div><span className="xy-eyebrow">智商博学学苑空间 · 理论书架</span><h1>经济学图书馆</h1>
         <p>从一本书走进一种理论。点击书脊，在侧面展开导读、知识点梳理与原文。</p></div>
       {!personal && <label className="xy-searchbox"><Search size={16} /><input aria-label="查找馆藏" placeholder="书名、人物或理论" value={search} onChange={e => setSearch(e.target.value)} /></label>}
     </header>

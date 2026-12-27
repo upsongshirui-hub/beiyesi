@@ -13,7 +13,7 @@ class Settings:
     process_role: str = field(default_factory=lambda: os.getenv('JINKE_PROCESS_ROLE', 'web').strip())
     database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", "sqlite:///./jinke.db"))
     tenant_id: str = field(default_factory=lambda: os.getenv("TENANT_ID", "ee966328-df20-4764-938d-4871025536c0"))
-    tenant_name: str = field(default_factory=lambda: os.getenv("TENANT_NAME", "贝叶斯教学试点"))
+    tenant_name: str = field(default_factory=lambda: os.getenv("TENANT_NAME", "智商博学教学试点"))
     allowed_origins: list[str] = field(default_factory=lambda: [x.strip().rstrip("/") for x in os.getenv("ALLOWED_ORIGINS", "http://127.0.0.1:8000,http://localhost:8000").split(",") if x.strip()])
     cookie_secure: bool = field(default_factory=lambda: os.getenv("COOKIE_SECURE", "false").lower() == "true")
     session_cookie: str = field(default_factory=lambda: os.getenv("SESSION_COOKIE", "jinke_session"))

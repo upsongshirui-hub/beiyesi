@@ -267,7 +267,7 @@ export default function Discussion() {
               <p>
                 围绕课程提问，描述具体情境。未公布的测试答案，请暂时留在自己的答卷里。
               </p>
-              <p>你的私人助教会话与学习记录，不会出现在这里。</p>
+              <p>你与智能助教的对话和学习记录不会显示在这里。</p>
             </div>
           </section>
           <section className="bianlan-kuai">

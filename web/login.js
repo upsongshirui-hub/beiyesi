@@ -1,6 +1,6 @@
 import {initPasswordVisibility} from './password-visibility.js';
 import {requestJson} from './api-response.js';
-import {BRAND} from './brand.js?v=20261031-bayes-phase1';
+import {BRAND} from './brand.js?v=20261222-zsboxue';
 
 document.querySelector('.auth-footer').textContent=`${BRAND.name} ${BRAND.english} · ${BRAND.tagline}`;
 
@@ -36,6 +36,16 @@ const form=document.querySelector('#login-form');
 const hidePasswords=initPasswordVisibility(form);
 const adminLogin=location.pathname==='/admin/login';
 const query=new URLSearchParams(location.search);
+function safeNextTarget(raw){
+  if(!raw)return '';
+  try{
+    const url=new URL(raw,location.origin);
+    if(url.origin!==location.origin)return '';
+    if(!['/','/home','/classrooms','/assignments','/team'].includes(url.pathname))return '';
+    return url.pathname+url.search+url.hash;
+  }catch{return '';}
+}
+const nextTarget=adminLogin?'':safeNextTarget(query.get('next'));
 let role=adminLogin?'admin':(query.get('portal')==='teacher'?'teacher':'student');
 let mode=adminLogin?'login':(query.get('mode')==='activate'?'activate':'login');
 let busy=false, sending=false, challenge=null, resendAt=0;
@@ -145,7 +155,7 @@ form.onsubmit=async event=>{
     if(submittedMode==='activate'){mode='login';form.elements.activation_code.value='';form.elements.password.value='';render();show('账号已激活，请使用刚设置的密码登录。');}
     // Older installations cached /student/ before its entry document revalidated.
     // A fresh document URL after login also leaves any stale module graph behind.
-    else location.assign(({teacher:'/teacher/#dashboard',student:'/student/?_app_reload='+Date.now(),admin:'/admin/'})[result.role]||'/login');
+    else location.assign(nextTarget||({teacher:'/teacher/#dashboard',student:'/student/?_app_reload='+Date.now(),admin:'/admin/'})[result.role]||'/login');
   }catch(error){show(error.message,true);}finally{busy=false;refreshButtons();}
 };
 setInterval(refreshButtons,1000);

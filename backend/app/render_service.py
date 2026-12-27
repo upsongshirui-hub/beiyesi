@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 from .teaching_video_render import (RenderCancelled, RenderOptions, VERSION,
                                     capability_detail, render)
 
-app = FastAPI(title="贝叶斯渲染服务", version=VERSION)
+app = FastAPI(title="智商博学渲染服务", version=VERSION)
 _JOBS: dict[str, dict[str, Any]] = {}
 _LOCK = threading.Lock()
 MAX_TIMEOUT = 3 * 3600

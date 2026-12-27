@@ -1,10 +1,17 @@
 // Deterministic video frames share the lesson's slide renderer and safe markup.
-import {renderNarrationPlayer} from './narration-player.js?v=20261031-bayes-phase1';
+import {renderNarrationPlayer} from './narration-player.js?v=20261224-video-opt2';
+
+const VIDEO_LAYOUT_LABELS={
+  question:'问题导入',statement:'核心观点',formula:'核心公式',points:'核心要点',
+  compare:'对比辨析',steps:'分步推导',figure:'图示讲解',chart:'数据演示',
+  table:'案例演算',summary:'要点小结',
+};
 
 export function paintNarrationVideo(root, scene, sentenceIndex, sceneNumber=1, images={}) {
   root.innerHTML=renderNarrationPlayer({narration:{scenes:[scene]}});
   const slide=root.querySelector('.nar-slide');
-  slide.querySelector('.nar-slide-head span').textContent=`${String(sceneNumber).padStart(2,'0')} · 教学讲解`;
+  const badge=VIDEO_LAYOUT_LABELS[scene?.layout]||'教学讲解';
+  slide.querySelector('.nar-slide-head span').textContent=`${String(sceneNumber).padStart(2,'0')} · ${badge}`;
   const elements=[...slide.querySelectorAll('[data-el]')];
   const find=id=>elements.find(element=>element.dataset.el===id);
   for(const sentence of scene.sentences)for(const action of sentence.actions||[])
@@ -35,5 +42,17 @@ export function paintNarrationVideo(root, scene, sentenceIndex, sceneNumber=1, i
   root.querySelector('[data-nar-caption]').textContent=scene.sentences[sentenceIndex].caption;
   root.querySelector('[data-nar-big-play]').hidden=true;
   const body=slide.querySelector('.nar-slide-body');
-  let fit=1;while(body.scrollHeight>body.clientHeight+2&&fit>.55){fit-=.05;slide.style.setProperty('--fit',fit);}
+  const overlapsSubtitle=()=>{
+    const subRect=subtitle.getBoundingClientRect();
+    if(!subRect.height)return false;
+    const children=[...body.children];
+    if(!children.length)return false;
+    const lastBottom=Math.max(...children.map(el=>el.getBoundingClientRect().bottom));
+    return lastBottom>subRect.top-12;
+  };
+  let fit=1;
+  while(fit>.55&&(slide.scrollHeight>slide.clientHeight+1||body.scrollHeight>body.clientHeight+2||body.scrollWidth>body.clientWidth+1||overlapsSubtitle())){
+    fit=Math.max(.55,Number((fit-.05).toFixed(2)));
+    slide.style.setProperty('--fit',String(fit));
+  }
 }

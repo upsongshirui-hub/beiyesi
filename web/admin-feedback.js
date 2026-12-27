@@ -47,7 +47,7 @@ export function initAdminFeedback({container,api}) {
 
   const dialog = element('dialog',undefined,'admin-feedback-dialog');
   dialog.setAttribute('aria-labelledby','af-detail-title');
-  dialog.innerHTML = `<div class="af-dialog-heading"><div><p class="eyebrow">BAYES / FEEDBACK</p><h2 id="af-detail-title">反馈详情</h2></div><button type="button" class="secondary" id="af-detail-close" aria-label="关闭反馈详情">关闭</button></div>
+  dialog.innerHTML = `<div class="af-dialog-heading"><div><p class="eyebrow">SMART BUSINESS / FEEDBACK</p><h2 id="af-detail-title">反馈详情</h2></div><button type="button" class="secondary" id="af-detail-close" aria-label="关闭反馈详情">关闭</button></div>
     <div id="af-detail-body"></div>`;
   document.body.append(dialog);
   const detailBody = dialog.querySelector('#af-detail-body');

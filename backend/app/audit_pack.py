@@ -246,7 +246,7 @@ def build_audit_pack(request: Request, actor, source_id: str) -> dict[str, Any]:
         "format": AUDIT_FORMAT,
         "schema_version": AUDIT_SCHEMA_VERSION,
         "generated_at": _utc_iso(),
-        "platform": {"name": "贝叶斯", "api_version": "0.1.0"},
+        "platform": {"name": "智商博学", "api_version": "0.1.0"},
         "tenant_id": actor.tenant_id,
         "teacher": {"member_id": actor.id, "display_name": getattr(actor, "display_name", None)},
         "source": _source_meta(item),
@@ -282,7 +282,7 @@ def _section_entries_of(item: dict[str, Any]) -> list[dict[str, Any]]:
 
 VERIFIER_SCRIPT = "\n".join([
     '# -*- coding: utf-8 -*-',
-    '"""校验贝叶斯课程审计包的封印（只需要 Python 标准库）。',
+    '"""校验智商博学课程审计包的封印（只需要 Python 标准库）。',
     '',
     '用法：python verify_seal.py audit-pack.json',
     '"""',

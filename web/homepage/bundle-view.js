@@ -27,7 +27,7 @@ export async function bundleView(id, token='') {
   const fileURL=(p,mode='')=>{const u=new URL(base);u.pathname=base.pathname.replace(/\/?$/,'/')+p.split('/').map(encodeURIComponent).join('/'); if(mode) u.searchParams.set(mode,'1');return u.href;};
   const archive=data.archive && new URL(data.archive,location.origin); const published= !token;
   const main=$('frame'),tools=$('tools'),panel=$('bundle-files'),tabs=$('bundle-tabs');
-  const title=data.title || data.metadata?.title || '学生作品';document.title=`${title} · 贝叶斯作业展示`;$('title').textContent=title;$('meta').textContent=published?'学生作品 · 内容由作者提供':'审核前预览 · 仅展示可公开的文件';
+  const title=data.title || data.metadata?.title || '学生作品';document.title=`${title} · 智商博学作业展示`;$('title').textContent=title;$('meta').textContent=published?'学生作品 · 内容由作者提供':'审核前预览 · 仅展示可公开的文件';
   if(data.author || data.className) $('meta').append(el('span',[data.author,data.className].filter(Boolean).join(' · ')));
   const domains=(data.domains||[]).map(d=>typeof d==='string'?d:d.domain).filter(Boolean);
   if(domains.length)$('meta').append(el('span',`实时数据${data.paused?'（已暂停）':''} · 内容来自 ${domains.join('、')}，未经逐条审核`));

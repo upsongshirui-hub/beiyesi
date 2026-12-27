@@ -326,7 +326,7 @@ async def draft_course_point(course_id: str, body: PointTerm, scene: str, reques
                "sections": [{"title": node.name, "text": node.explanation[:350]} for node in contexts]}
     providers = await asyncio.to_thread(chat_providers,request)
     if not providers:
-        raise AppError(503, "POINT_DRAFT_UNAVAILABLE", "知识点生成需要启用平台助教的 DeepSeek 配置。")
+        raise AppError(503, "POINT_DRAFT_UNAVAILABLE", "知识点生成需要启用平台智能助教的 DeepSeek 配置。")
     settings = getattr(request.app.state, "ai_zhujiao_settings", None)
     throttle(db, actor, "academy-point", settings.ask_per_minute if settings else 8)
     db.rollback()
@@ -601,7 +601,7 @@ async def chat_events(request: Request, *, scholar: dict, catalog, mode: str, me
                     return
                 yield duihua.sse({"type": "delta", "text": piece})
         else:
-            yield duihua.sse({"type": "error", "message": "学者对话需要启用平台助教的 DeepSeek 配置。"})
+            yield duihua.sse({"type": "error", "message": "学者对话需要启用平台智能助教的 DeepSeek 配置。"})
             return
     except duihua.ChatUnavailable as error:
         yield duihua.sse({"type": "error", "message": str(error), "partial": bool(text)})

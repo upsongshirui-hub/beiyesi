@@ -13,6 +13,7 @@
         "backend/tests/test_qmd_outline_scope.py",
         "web/teacher.js",
         "web/teacher.html",
+        "tools/tests/course-flow.test.mjs",
         "tools/verification/auth_browser_smoke.py"
       ],
       "unit": [
@@ -32,12 +33,15 @@
       "paths": [
         "web/word-authoring*",
         "web/course-flow.js",
+        "web/review-feedback.js",
         "web/teacher.js",
         "web/teacher.html",
         "web/workspace.js",
         "web/workspace.html",
         "backend/app/word_authoring.py",
         "backend/app/word_progress.py",
+        "backend/app/dsh_runtime.py",
+        "backend/app/model_providers.py",
         "tools/dsh/word_authoring/*",
         "docs/prompts/word_authoring_v12.md",
         "tests/test_word_authoring_frontend.mjs",
@@ -52,7 +56,9 @@
         "tools/verification/cross_platform_smoke.py",
         "tools/verification/word_tools_smoke.mjs",
         "tools/dsh/word_server_efficient.mjs",
-        "tools/dsh/word_runtime_efficient.mjs"
+        "tools/dsh/word_runtime_efficient.mjs",
+        "tools/dsh/word_runtime_legacy_20261021.mjs",
+        "tools/dsh/runtime.mjs"
       ],
       "unit": [
         "tests/test_word_authoring_frontend.mjs",
@@ -93,8 +99,12 @@
         "web/teacher.js",
         "web/teacher.html",
         "web/theme-jinke.css",
+        "web/teacher-glass.css",
         "web/published-lesson*",
         "web/narration-studio.js",
+        "web/jupyter-lab.*",
+        "web/jupyter-kernel.js",
+        "web/fonts/JinkeCJK-Regular.otf",
         "tools/tests/brand-account.test.mjs"
       ],
       "unit": [
@@ -124,6 +134,9 @@
         "backend/app/teaching_video*",
         "backend/tests/test_narration*",
         "backend/tests/test_course_publication.py",
+        "docs/narration-authoring-rules.md",
+        "tools/mcp/media_server.mjs",
+        "tools/tests/narration-studio.test.mjs",
         "tools/verification/auth_browser_smoke.py"
       ],
       "unit": [
@@ -160,13 +173,20 @@
         "backend/app/course_publication.py",
         "backend/app/classes.py",
         "backend/app/assessments.py",
+        "backend/app/experiments.py",
+        "backend/app/experiment_catalog.py",
+        "backend/app/main.py",
+        "backend/app/web.py",
         "backend/app/word_preview_runtime.py",
         "backend/alembic/versions/20261218_assessment_evidence.py",
-        "backend/ai_zhujiao/luyou.py",
+        "backend/alembic/versions/20261223_experiment_lab.py",
+        "backend/ai_zhujiao/*",
+        "backend/app/model_config.py",
         "backend/tests/test_ai_zhujiao.py",
         "backend/tests/test_ai_zhujiao_throttle.py",
         "backend/tests/test_learning_analytics.py",
         "backend/tests/test_assessment_analytics.py",
+        "backend/tests/test_experiment_lab.py",
         "backend/tests/test_student_course_access.py",
         "backend/tests/test_embedded_atlas.py",
         "backend/tests/test_knowledge_flow.py",
@@ -179,6 +199,10 @@
         "web/teacher.js",
         "web/teacher.html",
         "web/theme-jinke.css",
+        "web/teacher-glass.css",
+        "web/jupyter-lab.*",
+        "web/jupyter-kernel.js",
+        "web/fonts/JinkeCJK-Regular.otf",
         "web/lesson-preview.js",
         "web/word-course-preview.js",
         "tools/verification/browser_smoke.py"
@@ -193,6 +217,7 @@
       "api": [
         "backend/tests/test_learning_analytics.py",
         "backend/tests/test_assessment_analytics.py",
+        "backend/tests/test_experiment_lab.py",
         "backend/tests/test_student_course_access.py",
         "backend/tests/test_embedded_atlas.py",
         "backend/tests/test_knowledge_flow.py",
@@ -244,12 +269,9 @@
       "title": "本地制作依赖、启动与私有/公开交付边界",
       "map": "docs/jinke-engineering/features/deployment-readiness.md",
       "paths": [
-        "Dockerfile",
         "compose.yaml",
         "package.json",
         "package-lock.json",
-        ".gitignore",
-        ".dockerignore",
         "backend/pyproject.toml",
         "backend/requirements-lock.txt",
         "tools/check_runtime.py",
@@ -262,7 +284,6 @@
         "backend/tests/test_page_renderer.py",
         "docs/跨设备部署.md",
         "docs/贝叶斯实施状态.md",
-        "README.md",
         "tools/verification/offline_guard.py",
         "tools/verification/test_workflow_tools.py",
         "tools/jinke_verify.py",
@@ -447,20 +468,26 @@
       "browser": false
     },
     "homepage-motion": {
-      "title": "官网首页校园照片隧道和介绍视频",
+      "title": "官网首页校园照片隧道、视频体验工坊和介绍视频",
       "map": "docs/jinke-engineering/features/homepage-motion.md",
       "paths": [
         "web/homepage/index.html",
         "web/homepage/tunnel-home.*",
-        "web/homepage/data/campus-photos.js",
-        "web/homepage/assets/tunnel/campus/*",
+        "web/homepage/video-studio-home.*",
+        "web/homepage/classrooms.*",
         "web/homepage/preview.js",
         "web/homepage/site-i18n.js",
-        "web/homepage/assets/demo-media.js",
-        "web/homepage/assets/media/*"
+        "web/homepage/assets/media/*",
+        "backend/app/homepage_video.py",
+        "backend/tests/test_homepage_video.py",
+        "docs/jinke-engineering/features/homepage-motion.md",
+        "web/homepage/data/feature-cards.js",
+        "web/homepage/assets/tunnel/card-*.svg"
       ],
       "unit": [],
-      "api": [],
+      "api": [
+        "backend/tests/test_homepage_video.py"
+      ],
       "browser": false
     },
     "site-feedback": {
@@ -485,13 +512,15 @@
         "student/qianduan/yuanma/shijian/*",
         "student/qianduan/yuanma/yingyong/shipei.css",
         "student/qianduan/yuanma/yingyong/tigongqi.tsx",
-        "xiaozhen/frontend/index.html",
-        "xiaozhen/frontend/shiyan/kafei.html",
-        "xiaozhen/frontend/shiyan/yinhang.html",
-        "xiaozhen/frontend/static/js/xiaozhen.js"
+        "backend/xiaozhen_app/*",
+        "backend/tests/test_bayes_town_integration.py",
+        "docs/jinke-engineering/features/student-navigation.md",
+        "xiaozhen/frontend/*"
       ],
       "unit": [],
-      "api": [],
+      "api": [
+        "backend/tests/test_bayes_town_integration.py"
+      ],
       "browser": false
     },
     "student-works": {

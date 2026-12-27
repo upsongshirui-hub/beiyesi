@@ -1,4 +1,4 @@
-import {renderNarrationPlayer,mountNarrationPlayer} from './narration-player.js?v=20261031-bayes-phase1';
+import {renderNarrationPlayer,mountNarrationPlayer} from './narration-player.js?v=20261224-video-opt2';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const valueOf=block=>{
@@ -15,14 +15,23 @@ export function hasWordCoursePreview(preview){
 
 function attachments(preview){
   const sections=new Map();
+  const anchors=preview.wordSite?.sectionAnchors||{};
+  const hasAnchors=Object.keys(anchors).length>0;
   const headings=new Map((preview.blocks||[]).filter(block=>(block.block_type||block.type)==='heading').map(block=>[block.block_id||block.id,{id:block.block_id||block.id,title:textOf(valueOf(block))||'小节'}]));
+  const firstAnchored=[...headings.values()].find(heading=>typeof anchors[heading.id]==='string'&&anchors[heading.id])||null;
   let current={id:'',title:preview.chapterTitle||'课程'};
+  let currentAnchored=firstAnchored;
   for(const block of preview.blocks||[]){
     const type=block.block_type||block.type;
-    if(type==='heading')current={id:block.block_id||block.id,title:textOf(valueOf(block))||'小节'};
+    if(type==='heading'){
+      const id=block.block_id||block.id;
+      current={id,title:textOf(valueOf(block))||'小节'};
+      if(typeof anchors[id]==='string'&&anchors[id])currentAnchored=current;
+    }
     if(type!=='video')continue;
     const config=valueOf(block);
-    const owner=headings.get(config?.section_block_id)||current;
+    const explicit=headings.get(config?.section_block_id);
+    const owner=(explicit&&(!hasAnchors||anchors[explicit.id]))?explicit:(hasAnchors&&currentAnchored?currentAnchored:(explicit||current));
     const digest=String(config?.media_digest||'');
     const local=/^[a-f0-9]{64}$/.test(digest)?`${preview.mediaBase||`/api/v1/source-documents/${encodeURIComponent(preview.sourceDocumentId)}/media/`}${digest}${preview.mediaQuery||''}`:'';
     const raw=String(block.url||config?.url||local);
@@ -56,7 +65,7 @@ export function renderWordCoursePreview(preview){
 
 export function mountWordCoursePreview(root,preview){
   const frame=root.querySelector('[data-word-course-frame]');
-  if(!frame){const empty=()=>{};empty.jump=()=>{};return empty;}
+  if(!frame){const empty=()=>{};empty.jump=()=>{};empty.openKnowledgeGraph=()=>{};return empty;}
   const sections=attachments(preview);
   const select=root.querySelector('[data-word-section]');
   const host=root.querySelector('[data-word-extra-content]');
@@ -68,10 +77,22 @@ export function mountWordCoursePreview(root,preview){
   const closeButton=root.querySelector('[data-word-explanation-close]');
   const anchors=preview.wordSite?.sectionAnchors||{};
   const blockByAnchor=new Map(Object.entries(anchors).map(([id,anchor])=>[anchor,id]));
-  const explanations=new Map(sections.filter(section=>typeof anchors[section.id]==='string'&&anchors[section.id]).map(section=>[anchors[section.id],section]));
+  const explanations=new Map();
+  for(const section of sections){
+    const anchor=anchors[section.id];
+    if(typeof anchor!=='string'||!anchor)continue;
+    const existing=explanations.get(anchor);
+    if(!existing)explanations.set(anchor,{...section,videos:[...section.videos]});
+    else{
+      existing.videos.push(...section.videos);
+      if(!existing.narration&&section.narration)existing.narration=section.narration;
+    }
+  }
   const metadata=[...explanations].map(([anchor,section])=>({anchor,title:section.title}));
   let unmount=()=>{},unmountModal=()=>{},pendingAnchor=null,openAnchor=null,previousFocus=null,restoreFrameFocus=false,disposed=false;
   const sendMetadata=()=>frame.contentWindow?.postMessage({type:'jinke-word-course-explanations',sections:metadata},'*');
+  const queryKnowledgeGraph=()=>frame.contentWindow?.postMessage({type:'jinke-word-course-query-graph'},'*');
+  const openKnowledgeGraph=()=>frame.contentWindow?.postMessage({type:'jinke-word-course-open-graph'},'*');
   let pendingOffset=0;
   const postJump=anchor=>frame.contentWindow?.postMessage({type:'jinke-word-course-jump',anchor,...(pendingOffset?{offset:pendingOffset}:{})},'*');
   const jump=(id,offset=0)=>{
@@ -131,7 +152,9 @@ export function mountWordCoursePreview(root,preview){
   };
   const onMessage=event=>{
     if(event.source!==frame.contentWindow||event.origin!=='null'||event.data?.source!=='jinke-word-course')return;
-    if(event.data.type==='ready'){sendMetadata();return;}
+    if(event.data.type==='ready'){sendMetadata();queryKnowledgeGraph();return;}
+    if(event.data.type==='knowledge-graph'){preview.onKnowledgeGraph?.({available:event.data.available===true});return;}
+    if(event.data.type==='open-experiment-lab'){preview.onOpenExperimentLab?.({anchor:typeof event.data.anchor==='string'?event.data.anchor:'lab'});return;}
     if(event.data.type==='explain'){openExplanation(event.data.anchor,true);return;}
     if(event.data.type==='practice'){
       const {qid,selected}=event.data;
@@ -153,7 +176,7 @@ export function mountWordCoursePreview(root,preview){
     const id=blockByAnchor.get(event.data.anchor);
     if(id)preview.onPosition?.(id);
   };
-  const onLoad=()=>{sendMetadata();if(pendingAnchor)postJump(pendingAnchor);};
+  const onLoad=()=>{sendMetadata();queryKnowledgeGraph();if(pendingAnchor)postJump(pendingAnchor);};
   const locate=()=>jump(sections[Number(select?.value||0)]?.id);
   const button=root.querySelector('[data-word-locate]');
   const openButton=root.querySelector('[data-word-open-explanation]');
@@ -171,7 +194,9 @@ export function mountWordCoursePreview(root,preview){
   window.addEventListener('message',onMessage);
   document.addEventListener('keydown',onKey,true);
   sendMetadata();
+  queryKnowledgeGraph();
   const cleanup=()=>{disposed=true;closeExplanation(false);unmount();pauseVideos(host);select?.removeEventListener('change',showSection);button?.removeEventListener('click',locate);openButton?.removeEventListener('click',openSelected);closeButton?.removeEventListener('click',onClose);overlay?.removeEventListener('click',onBackdrop);details?.removeEventListener('toggle',onToggle);frame.removeEventListener('load',onLoad);window.removeEventListener('message',onMessage);document.removeEventListener('keydown',onKey,true);};
   cleanup.jump=jump;
+  cleanup.openKnowledgeGraph=openKnowledgeGraph;
   return cleanup;
 }

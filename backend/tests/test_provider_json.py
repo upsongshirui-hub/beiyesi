@@ -81,3 +81,51 @@ def test_the_deepseek_adapter_accepts_a_fenced_response(monkeypatch):
     with pytest.raises(ProviderError) as failure:
         asyncio.run(provider.generate_json(system="s", user="u", schema={}, task="interaction_draft_1"))
     assert "invalid JSON" in str(failure.value)
+
+
+def test_bl_provider_isolates_config_key_and_passes_messages_via_stdin(monkeypatch, tmp_path):
+    from app import model_providers
+
+    cfg_dir = tmp_path / "bailian"
+    cfg_dir.mkdir()
+    (cfg_dir / "config.json").write_text(
+        json.dumps({"api_key": "sk-config-own", "base_url": "https://ws.example.invalid"}),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("BAILIAN_CONFIG_DIR", str(cfg_dir))
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "sk-tts-other")
+    monkeypatch.setenv("DASHSCOPE_BASE_URL", "https://tts.example.invalid")
+
+    captured = {}
+
+    class _FakeProcess:
+        returncode = 0
+
+        async def communicate(self, input_bytes=None):
+            captured["stdin"] = input_bytes
+            body = json.dumps({"choices": [{"message": {"content": '{"scenes": []}'}}], "usage": {"total_tokens": 12}})
+            return body.encode("utf-8"), b""
+
+    async def fake_exec(*args, **kwargs):
+        captured["args"] = args
+        captured["env"] = kwargs.get("env") or {}
+        return _FakeProcess()
+
+    monkeypatch.setattr(model_providers.asyncio, "create_subprocess_exec", fake_exec)
+    monkeypatch.setattr(model_providers.shutil, "which", lambda exe: exe)
+
+    result = asyncio.run(
+        model_providers.BlProvider().generate_json(
+            system="系统规则",
+            user="咖啡店涨价",
+            schema={"type": "object"},
+            task="teaching_video_script",
+        )
+    )
+    assert result == {"scenes": []}
+    assert "--messages-file" in captured["args"] and "-" in captured["args"]
+    assert "DASHSCOPE_API_KEY" not in captured["env"]
+    assert "DASHSCOPE_BASE_URL" not in captured["env"]
+    sent = json.loads(captured["stdin"].decode("utf-8"))
+    assert sent[0]["role"] == "system" and "系统规则" in sent[0]["content"]
+    assert sent[1] == {"role": "user", "content": "咖啡店涨价"}

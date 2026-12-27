@@ -15,6 +15,10 @@ export function stopTutorVoice() {
   stopCurrent?.();
 }
 
+function localMandarin(voices: SpeechSynthesisVoice[]) {
+  return voices.find(voice => voice.localService && /^(zh|cmn)(?:[-_](CN|Hans|SG)\b|$)/i.test(voice.lang));
+}
+
 type VoiceOptions = {
   owner: string;
   text: string;
@@ -48,7 +52,9 @@ export function playTutorVoice(options: VoiceOptions) {
   };
   const finish = () => { stop(); options.onEnd?.(); };
   const fail = () => { if (!disposed) { stop(); options.onError?.(); } };
-  const timeout = setTimeout(fail, 12000);
+  // 仅本机确有普通话备选时才缩短等待。计时从需要播放这一句开始，不占用预取时间。
+  const fallback = window.SpeechSynthesisUtterance && localMandarin(window.speechSynthesis?.getVoices() ?? []);
+  const timeout = setTimeout(fail, fallback ? 3_500 : 12_000);
   stopCurrent = stop;
   useTutorVoice.setState({ owner: options.owner, speaking: false, mouth: 0, mode: "idle" });
   void Promise.resolve().then(() => {
@@ -61,7 +67,8 @@ export function playTutorVoice(options: VoiceOptions) {
     if (!isMediaUrl(audio.url) && !audio.url.startsWith("blob:")) throw new Error("Invalid speech URL");
     clearTimeout(timeout);
     stopCurrent = null;
-    stopPlayback = playVoiceSource({ ...options, provider: undefined, audioUrl: audio.url, onEnd: finish, onError: fail });
+    // 在线合成已经按所选语速生成；只有现成录音才需要播放器再次调速。
+    stopPlayback = playVoiceSource({ ...options, rate: 1, provider: undefined, audioUrl: audio.url, onEnd: finish, onError: fail });
     stopCurrent = stop;
   }).catch(fail);
   return stop;
@@ -203,7 +210,8 @@ function playVoiceSource({ owner, text, audioUrl, rate = 1, onEnd, onError }: Vo
       utterance = next;
       next.lang = "zh-CN";
       next.rate = rate;
-      const voice = window.speechSynthesis.getVoices().find((candidate) => candidate.lang.startsWith("zh"));
+      const voices = window.speechSynthesis.getVoices();
+      const voice = localMandarin(voices) ?? voices.find((candidate) => candidate.lang.startsWith("zh"));
       if (voice) next.voice = voice;
       hasBoundaries = false;
       next.onstart = next.onresume = start;
@@ -216,6 +224,7 @@ function playVoiceSource({ owner, text, audioUrl, rate = 1, onEnd, onError }: Vo
       };
       next.onend = () => {
         if (disposed) return;
+        utterance = null; // 自然结束时不再 cancel 整个浏览器语音队列。
         reset();
         if (segment < segments.length) {
           watchdog = setTimeout(fail, 12_000);

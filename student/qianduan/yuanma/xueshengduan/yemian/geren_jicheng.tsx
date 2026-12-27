@@ -78,7 +78,7 @@ export default function PersonalCenter() {
       </header>
       <div className="geren-buju">
         <aside className="geren-cebian">
-          <div className="geren-mingpian"><Avatar size="large" /><h2>{user?.name}</h2><span>贝叶斯 · 学生</span></div>
+          <div className="geren-mingpian"><Avatar size="large" /><h2>{user?.name}</h2><span>智商博学 · 学生</span></div>
           <nav aria-label="个人中心导航">
             <Link to="/geren" className={!nested && !settings ? "active" : ""} aria-current={!nested && !settings ? "page" : undefined}><UserRound size={18} />账号信息<ChevronRight size={15} /></Link>
             <NavLink to="/geren/banji"><GraduationCap size={18} />我的班级<ChevronRight size={15} /></NavLink>
@@ -90,8 +90,8 @@ export default function PersonalCenter() {
         <section className="geren-zhu" aria-label={settings ? "学习设置" : location.pathname.startsWith("/geren/jilu") ? "学习记录" : nested ? "我的班级" : "账号信息"}>
           {nested ? <Outlet /> : settings ? <div className="geren-neirong geren-zhujiao-shezhi">
             <h2>学习设置</h2>
-            <h3>选择陪你学习的助教</h3>
-            <p>助教会在课件右下角陪伴你，点击形象即可展开对话。</p>
+            <h3>选择智能助教形象</h3>
+            <p>点击课件右下角的智能助教，即可展开对话。</p>
             <TutorCharacterSwitch />
             <label className="zhujiao-dongxiao-shezhi">
               <input type="checkbox" checked={motion.enabled} onChange={(event) => motion.select(event.target.checked)} />

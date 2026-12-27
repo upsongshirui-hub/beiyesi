@@ -31,6 +31,9 @@ export function useSpeech(prefs: AiPreferences, character: TutorCharacter) {
   const stopRef = useRef<(() => void) | null>(null);
   const speaker = useMemo(() => createSpeaker(prefs, character), [prefs.speech, prefs.rate, character]);
 
+  // 部分浏览器首次查询只触发异步装载；进课堂时预热列表，不提前发声或合成。
+  useEffect(() => { window.speechSynthesis?.getVoices(); }, []);
+
   useEffect(() => {
     setActive(null);
     setSubtitle("");

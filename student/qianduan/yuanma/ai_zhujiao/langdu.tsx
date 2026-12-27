@@ -253,12 +253,12 @@ export function useLessonReading({ frame, fallback, resolve, onFocusBlock, block
     if (!blocked) blockedRef.current = "";
   }, [blocked, pause]);
 
-  // 老师开始回答或讲解（其他朗读接管声音）时，教材朗读暂停而不是“假装还在播放”。
+  // 智能助教开始回答或讲解（其他朗读接管声音）时，教材朗读暂停而不是“假装还在播放”。
   useEffect(() => {
     if (playingRef.current && owner !== null && owner !== "lesson") {
       stopRef.current = null;
       setPlaying(false);
-      setState((current) => ({ ...current, blocked: "老师正在讲解你的问题，教材朗读已暂停" }));
+      setState((current) => ({ ...current, blocked: "智能助教正在讲解你的问题，教材朗读已暂停" }));
     }
   }, [owner, setPlaying]);
 
@@ -325,7 +325,7 @@ export function ReadingBar({ reading, className }: { reading: LessonReading; cla
         <strong>
           <Headphones size={14} />
           {reading.playing ? "正在朗读：" : "教材朗读 · "}
-          {reading.title || "点击开始，老师读给你听"}
+          {reading.title || "点击正文即可朗读"}
         </strong>
         <small>
           {reading.playing

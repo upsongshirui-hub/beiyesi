@@ -1,3 +1,4 @@
+import { inTown, useTownWindow } from "./chuangkou";
 import { ArrowLeft, ArrowRight, Compass, Lightbulb, Map as MapIcon, MessageCircleQuestion, Send, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -9,13 +10,16 @@ import { prefersReducedMotion } from "@/gongxiang/jichu/dongxiao";
 import { CountUp, Delta, Sheet, SkeletonPage } from "@/gongxiang/sheji/zujian";
 import { Equation, Lines, MarketReport, QuarterReport, sceneFor } from "./changjing";
 import { StoryMapView } from "./ditu";
-import { actOn, askCoach, askHint, startAttempt, usePractice, type ActResult, type AttemptView, type Brief } from "./shuju";
+import { actOn, askCoach, askHint, packageLabel, startAttempt, usePractice, type ActResult, type AttemptView, type Brief } from "./shuju";
 import { VizView } from "./tubiao";
+import { WalletButton } from "./qianbao";
+import { useMarket } from "./shichang";
 import "./yangshi.css";
 
 type Pending = { result: ActResult; next: AttemptView };
 
 export default function PracticePlay() {
+  useTownWindow();
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -27,6 +31,7 @@ export default function PracticePlay() {
   const [retry, setRetry] = useState<ActResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  const economy = useMarket();
   const [changes, setChanges] = useState<Record<string, number>>({});
   const continueRef = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -77,7 +82,7 @@ export default function PracticePlay() {
     setRetry(null);
     if (next.attempt.status === "finished") {
       void qc.invalidateQueries({ queryKey: ["practice"] });
-      navigate(`/shijian/fupan/${next.attempt.id}`);
+      navigate(`/shijian/fupan/${next.attempt.id}`, {replace:inTown});
       return;
     }
     setView(next);
@@ -90,7 +95,7 @@ export default function PracticePlay() {
     catch (e) { toast.error(e instanceof Error ? e.message : "暂时无法给出提示。"); }
   }
 
-  if (error) return <div className="ye-rongqi sj-page"><Link to={"/shijian/" + id} className="sj-back"><ArrowLeft size={15} />返回简报</Link><ErrorView error={error} /></div>;
+  if (error) return <div className="ye-rongqi sj-page"><Link replace={inTown} to={"/shijian/" + id} className="sj-back"><ArrowLeft size={15} />返回简报</Link><ErrorView error={error} /></div>;
   if (!view || brief.isPending) return <SkeletonPage cards={2} label="正在进入实践" />;
   if (brief.error) return <div className="ye-rongqi sj-page"><ErrorView error={brief.error} retry={() => void brief.refetch()} /></div>;
 
@@ -104,12 +109,13 @@ export default function PracticePlay() {
   const feedback = pending?.result.feedback ?? retry?.feedback;
   const detail = pending?.result.detail;
   const hintsLeft = scene.hints - scene.hints_used;
-  const hud = pending?.next.vars ?? view.vars; // 结果一到就更新状态栏，不必等“继续”
-
+  const hud = pending?.next.vars ?? view.vars; // 结果一到就更新状态栏，不必等”继续”
+  const wallet = pending?.next.wallet ?? view.wallet ?? economy.data?.wallet;
   return <div className="sj-play" data-engine={b.engine}>
     <header className="sj-play-top">
-      <Link to={"/shijian/" + id} className="bx-icon-btn" aria-label="返回任务简报"><ArrowLeft size={17} /></Link>
-      <div className="sj-play-title"><small>{b.discipline} · {b.form}</small><b>{b.title}</b></div>
+      <Link replace={inTown} to={"/shijian/" + id} className="bx-icon-btn" aria-label="返回任务简报"><ArrowLeft size={17} /></Link>
+      <WalletButton wallet={wallet} />
+      <div className="sj-play-title"><small>{packageLabel(b, b.form)}</small><b>{b.title}</b></div>
       <ol className="sj-rail" aria-label="章节进度">{chapters.map((c, i) => <li key={c.id} data-state={i < chapterIndex ? "done" : i === chapterIndex ? "now" : "todo"}>
         <i style={i === chapterIndex ? { ["--v" as string]: view.attempt.progress.percent / 100 } : undefined} /><span>{c.title}</span></li>)}</ol>
       <div className="sj-hud" aria-label="经营状态" aria-live="polite">{vars.map(([k, m]) => <div key={k} className="sj-hud-item" data-key={k}>
@@ -133,7 +139,7 @@ export default function PracticePlay() {
             : <p>这一幕暂不支持在当前版本中显示。</p>}
           {feedback && <div className={"sj-feedback" + (pending ? " final" : "")} data-tone={feedback.tone} role="status">
             <div className="sj-feedback-head"><span className="sj-feedback-mark" aria-hidden="true" /><b>{feedback.title}</b>
-              {feedback.concept && <Link className="bx-chip" data-tone="copper" to={"/xueyuan/tupu?node=" + encodeURIComponent(feedback.concept)}>{conceptName(feedback.concept)} ↗</Link>}</div>
+              {feedback.concept && <Link target={inTown ? "_blank" : undefined} rel="noopener" className="bx-chip" data-tone="copper" to={"/xueyuan/tupu?node=" + encodeURIComponent(feedback.concept)}>{conceptName(feedback.concept)} ↗</Link>}</div>
             {feedback.text && <p>{feedback.text}</p>}
           </div>}
           {detail?.report && <QuarterReport report={detail.report} />}
@@ -149,7 +155,7 @@ export default function PracticePlay() {
       <aside className="sj-side" aria-label="资料与提示">
         {b.engine === "ledger" && <section className="sj-side-block"><h2>会计恒等式（万元）</h2><Equation vars={hud} /></section>}
         {scene.concept && <section className="sj-side-block"><h2>这一步用到的概念</h2>
-          <Link className="sj-concept" to={"/xueyuan/tupu?node=" + encodeURIComponent(scene.concept)}><Compass size={15} /><b>{conceptName(scene.concept)}</b><span>在图谱中查看 ↗</span></Link></section>}
+          <Link target={inTown ? "_blank" : undefined} rel="noopener" className="sj-concept" to={"/xueyuan/tupu?node=" + encodeURIComponent(scene.concept)}><Compass size={15} /><b>{conceptName(scene.concept)}</b><span>在图谱中查看 ↗</span></Link></section>}
         {scene.hints > 0 && <section className="sj-side-block"><h2>提示阶梯</h2>
           <ol className="sj-hints">{scene.hint_texts.map((h, i) => <li key={i} className="bx-toast-pop"><span>{["方向", "方法", "示例"][i] ?? "提示"}</span>{h}</li>)}</ol>
           <button type="button" className="bx-btn" data-size="sm" disabled={hintsLeft <= 0 || !!pending} onClick={() => void hint()}>
@@ -168,6 +174,8 @@ export default function PracticePlay() {
       <div className="sj-sheet-body"><StoryMapView map={b.map} visited={view.visited} current={scene.id} choices={view.choices} compact />
         <p className="sj-fine">已走过 {new Set(view.visited).size} 幕。实线是你走过的路，虚线是没有选择的分支。</p></div>
     </Sheet>
+
+
   </div>;
 }
 

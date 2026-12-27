@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
+from functools import partial
 import json
 import logging
 import re
@@ -62,13 +64,24 @@ class CompatibleCompletion:
         self.transport = transport
         self.last_provider = ''
 
+    @asynccontextmanager
+    async def tutor_session(self, deadline=None, review_required=True):
+        """同一问题复用连接和可用的请求格式，不跨学生保留连接状态或改变配置顺序。"""
+        routes = [(provider, self.json_mode) for provider in self.providers]
+        async with httpx.AsyncClient(follow_redirects=False, transport=self.transport, trust_env=False) as client:
+            yield partial(self._complete, client, routes)
+
     async def complete(self, system: str, payload: dict, max_tokens: int = 1600, deadline: float | None = None) -> dict:
+        async with self.tutor_session() as complete:
+            return await complete(system, payload, max_tokens, deadline)
+
+    async def _complete(self, client, routes, system: str, payload: dict, max_tokens: int, deadline: float | None) -> dict:
         """deadline 为事件循环时间；同一次提问的回答与审查共用，切换备用模型也不会超出。"""
-        if not self.providers:
-            raise ZhujiaoFailure('AI 助教尚未配置大模型，请联系管理员在 backend/.env 中设置。', 503, False)
+        if not routes:
+            raise ZhujiaoFailure('智能助教尚未配置大模型，请联系管理员在 backend/.env 中设置。', 503, False)
         loop = asyncio.get_running_loop()
         failure = None
-        for provider in self.providers:
+        for index, (provider, json_mode) in enumerate(routes):
             timeout = self.timeout
             if deadline is not None:
                 remaining = deadline - loop.time()
@@ -77,7 +90,10 @@ class CompatibleCompletion:
                     break
                 timeout = min(timeout, remaining)
             try:
-                result = await self._call(provider, system, payload, max_tokens, timeout)
+                result, used_json = await self._call(client, provider, json_mode, system, payload, max_tokens, timeout)
+                # 复核先走刚才成功的路径；若失败，其余备用模型仍可用。
+                routes.pop(index)
+                routes.insert(0, (provider, used_json))
                 self.last_provider = provider.label
                 return result
             except ZhujiaoFailure as error:
@@ -87,23 +103,20 @@ class CompatibleCompletion:
                     break
         raise failure or ZhujiaoFailure('AI 服务暂时不可用，请稍后重试。')
 
-    async def _call(self, provider: LlmProvider, system: str, payload: dict, max_tokens: int,
-                    timeout: float | None = None) -> dict:
+    async def _call(self, client: httpx.AsyncClient, provider: LlmProvider, json_mode: bool, system: str,
+                    payload: dict, max_tokens: int, timeout: float) -> tuple[dict, bool]:
         body = dict(model=provider.model, max_tokens=max_tokens, temperature=0.3, stream=False, messages=[
             {'role': 'system', 'content': system},
             {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}])
         headers = {'Authorization': 'Bearer ' + provider.api_key} if provider.api_key else {}
         url = provider.base_url + '/chat/completions'
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(timeout or self.timeout, connect=8), follow_redirects=False,
-                                         transport=self.transport, trust_env=False) as client:
-                response = None
-                if self.json_mode:
-                    response = await client.post(url, headers=headers,
-                                                 json={**body, 'response_format': {'type': 'json_object'}})
-                # 部分兼容接口不支持 response_format，去掉后重试一次。
-                if response is None or response.status_code in {400, 422}:
-                    response = await client.post(url, headers=headers, json=body)
+            limits = httpx.Timeout(timeout, connect=min(8, timeout))
+            request_body = {**body, 'response_format': {'type': 'json_object'}} if json_mode else body
+            response = await client.post(url, headers=headers, timeout=limits, json=request_body)
+            if json_mode and response.status_code in {400, 422}:
+                json_mode = False
+                response = await client.post(url, headers=headers, timeout=limits, json=body)
         except httpx.TimeoutException:
             raise ZhujiaoFailure('AI 回复超时，请稍后重试。', 504) from None
         except httpx.HTTPError:
@@ -124,4 +137,4 @@ class CompatibleCompletion:
             raise ZhujiaoFailure('AI 回复格式异常，请重试。', 502) from None
         if not isinstance(content, str):
             raise ZhujiaoFailure('AI 回复格式异常，请重试。', 502)
-        return parse_json_object(content)
+        return parse_json_object(content), json_mode

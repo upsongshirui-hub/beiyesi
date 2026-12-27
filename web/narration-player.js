@@ -8,6 +8,53 @@ const narEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<'
 const narJson=value=>JSON.stringify(value??null).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
 const LAYOUT_NAMES={question:'问题',statement:'观点',formula:'公式',points:'要点',compare:'对比',steps:'步骤',figure:'看图',chart:'数据',table:'例题',summary:'小结'};
 
+// Self-contained vector icon registry for all 28 narration icons so rendered
+// slides & MP4 videos never depend on OS emoji fonts (which Linux servers lack).
+const NAR_SVG_ICONS={
+  '📈':['emerald','<path d="M3 19h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 15l4.5-4.5 3.5 3 6-6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h4v4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'],
+  '📉':['coral','<path d="M3 19h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 8l4.5 4.5 3.5-3 6 6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 16h4v-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'],
+  '📊':['sky','<path d="M3 19h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="5" y="11" width="3.5" height="8" rx="1" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="1.8"/><rect x="10.25" y="6" width="3.5" height="13" rx="1" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="1.8"/><rect x="15.5" y="9" width="3.5" height="10" rx="1" fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="1.8"/>'],
+  '🔍':['sky','<circle cx="10.5" cy="10.5" r="6" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2"/><path d="M15.2 15.2L20 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'],
+  '💡':['amber','<path d="M9 18h6M10 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'],
+  '⚠':['amber','<path d="M12 3.5L21 19.5H3L12 3.5Z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.15" fill="currentColor"/>'],
+  '✅':['emerald','<circle cx="12" cy="12" r="8.5" fill="currentColor" opacity=".15" stroke="currentColor" stroke-width="2"/><path d="M8.4 12.2l2.4 2.5 5-5.3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'],
+  '❌':['coral','<circle cx="12" cy="12" r="8.5" fill="currentColor" opacity=".15" stroke="currentColor" stroke-width="2"/><path d="M9 9l6 6M15 9l-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'],
+  '🧮':['indigo','<rect x="5" y="3.5" width="14" height="17" rx="2.5" fill="currentColor" opacity=".12" stroke="currentColor" stroke-width="2"/><rect x="8" y="6.5" width="8" height="3.2" rx=".8" fill="currentColor" opacity=".28"/><circle cx="8.8" cy="13.2" r="1" fill="currentColor"/><circle cx="12" cy="13.2" r="1" fill="currentColor"/><circle cx="15.2" cy="13.2" r="1" fill="currentColor"/><circle cx="8.8" cy="16.6" r="1" fill="currentColor"/><circle cx="12" cy="16.6" r="1" fill="currentColor"/><circle cx="15.2" cy="16.6" r="1" fill="currentColor"/>'],
+  '📐':['indigo','<path d="M4.5 19.5V4.5l15 15h-15Z" fill="currentColor" opacity=".15" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 15.5v-4.2l4.2 4.2H8.5Z" fill="#fff" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'],
+  '🎯':['coral','<circle cx="12" cy="12" r="8.5" fill="currentColor" opacity=".1" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="4.8" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/>'],
+  '🔁':['mint','<path d="M17 4.5l3 3-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11.5V10a2.5 2.5 0 0 1 2.5-2.5H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 19.5l-3-3 3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12.5V14a2.5 2.5 0 0 1-2.5 2.5H4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'],
+  '⏱':['sky','<path d="M9.5 3h5M12 3v2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="13.5" r="7" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2"/><path d="M12 13.5l3-2.5M12 13.5V9.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'],
+  '📦':['amber','<path d="M12 3.5L20 7.8v8.4L12 20.5 4 16.2V7.8L12 3.5Z" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 7.8L12 12l8-4.2M12 12v8.5" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'],
+  '🛒':['mint','<path d="M3.5 5h2.3l2.1 9.5h9.8l2-6.8H7.2" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="18.2" r="1.4" fill="currentColor"/><circle cx="16.5" cy="18.2" r="1.4" fill="currentColor"/>'],
+  '🏪':['amber','<path d="M4 9.5l1.3-5h13.4l1.3 5a2.3 2.3 0 0 1-4.2 1.2 2.3 2.3 0 0 1-3.8 0 2.3 2.3 0 0 1-3.8 0A2.3 2.3 0 0 1 4 9.5Z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M5.5 11.5v8h13v-8M10 19.5v-5h4v5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'],
+  '💰':['amber','<circle cx="12" cy="12" r="8.5" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2"/><path d="M9 7.8L12 11.4l3-3.6M8.8 12.2h6.4M8.8 14.8h6.4M12 11.4v5.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'],
+  '🧪':['indigo','<path d="M9.5 4h5M10.5 4v5.2L5.8 17.5A2 2 0 0 0 7.5 20.5h9a2 2 0 0 0 1.7-3l-4.7-8.3V4" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.2 15h7.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],
+  '📚':['mint','<path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h12.5v15H7a2.5 2.5 0 0 0-2.5 2.5V6.5Z" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 16.5h12.5M9 8.2h7M9 11.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],
+  '🧠':['indigo','<path d="M9.5 5a3 3 0 0 0-3 3 2.8 2.8 0 0 0-1.8 4.8A3 3 0 0 0 7 18h2.5a2.5 2.5 0 0 0 2.5-2.5V7.5A2.5 2.5 0 0 0 9.5 5Z" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14.5 5a3 3 0 0 1 3 3 2.8 2.8 0 0 1 1.8 4.8A3 3 0 0 1 17 18h-2.5a2.5 2.5 0 0 1-2.5-2.5V7.5A2.5 2.5 0 0 1 14.5 5Z" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'],
+  '❓':['mint','<circle cx="12" cy="12" r="8.5" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.15" fill="currentColor"/>'],
+  '🔗':['sky','<path d="M10.5 13.5l3-3M9 15l-1.8 1.8a3.2 3.2 0 1 1-4.5-4.5L4.5 10.5M15 9l1.8-1.8a3.2 3.2 0 1 1 4.5 4.5L19.5 13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'],
+  '🌊':['sky','<path d="M3 10c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15.2c2-2 4-2 6 0s4 2 6 0 4-2 6 0" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>'],
+  '🎲':['indigo','<rect x="4.5" y="4.5" width="15" height="15" rx="3" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="9" r="1.15" fill="currentColor"/><circle cx="15" cy="9" r="1.15" fill="currentColor"/><circle cx="12" cy="12" r="1.15" fill="currentColor"/><circle cx="9" cy="15" r="1.15" fill="currentColor"/><circle cx="15" cy="15" r="1.15" fill="currentColor"/>'],
+  '🧩':['mint','<path d="M9.5 4.5a2 2 0 1 1 4 0h3a1.5 1.5 0 0 1 1.5 1.5v3a2 2 0 1 1 0 4v3a1.5 1.5 0 0 1-1.5 1.5h-3a2 2 0 1 0-4 0h-3A1.5 1.5 0 0 1 5 16v-3a2 2 0 1 0 0-4V6a1.5 1.5 0 0 1 1.5-1.5h3Z" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'],
+  '📏':['sky','<rect x="3" y="8" width="18" height="8" rx="1.6" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2"/><path d="M7 8v3.2M10.5 8v2.2M14 8v3.2M17.5 8v2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],
+  '🗂':['amber','<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4.2l1.8 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10Z" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7.5 12h9M7.5 15.2h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],
+  '👩‍🏫':['emerald','<rect x="3.5" y="4.5" width="17" height="11" rx="2" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2"/><path d="M8 19.5h8M12 15.5v4M7.5 9.5h5M7.5 12.2h3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'],
+  '👩🏫':['emerald','<rect x="3.5" y="4.5" width="17" height="11" rx="2" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2"/><path d="M8 19.5h8M12 15.5v4M7.5 9.5h5M7.5 12.2h3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'],
+};
+const NAR_FALLBACK_ICON=['mint','<path d="M12 3.5l2.1 5.9L20 11.5l-5.9 2.1L12 19.5l-2.1-5.9L4 11.5l5.9-2.1L12 3.5Z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'];
+const normalizeIconKey=raw=>String(raw??'').trim().replace(/[\uFE0E\uFE0F]/g,'');
+function renderNarIcon(raw,cls='nar-icon'){
+  const key=normalizeIconKey(raw);
+  if(!key)return '';
+  const [tone,body]=NAR_SVG_ICONS[key]||NAR_SVG_ICONS[key.replace(/\u200D/g,'')]||NAR_FALLBACK_ICON;
+  return `<span class="${cls} nar-icon-${tone}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" focusable="false">${body}</svg></span>`;
+}
+const NAR_INLINE_EMOJI_RE=new RegExp('(?:'+Object.keys(NAR_SVG_ICONS).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')[\\uFE0E\\uFE0F]?','g');
+function replaceInlineIcons(escapedHtml){
+  if(!escapedHtml)return '';
+  return escapedHtml.replace(NAR_INLINE_EMOJI_RE,match=>renderNarIcon(match,'nar-icon nar-icon-inline'));
+}
+
 export function narrationDuration(scenes){
   return (scenes||[]).reduce((total,scene)=>total+(scene.sentences||[]).reduce((sum,sentence)=>sum+(Number(sentence.duration_ms)||0),0),0);
 }
@@ -25,30 +72,38 @@ function markedText(value,phrases){
     if(!safe||!html.includes(safe))continue;
     html=html.split(safe).join(`<span class="nar-mark" data-mark="${narEscape(phrase)}">${safe}</span>`);
   }
-  return html;
+  return html.replace(/(<[^>]+>)|([^<]+)/g,(m,tag,text)=>tag||replaceInlineIcons(text));
 }
 
 function elementHtml(element,phrases){
-  const id=narEscape(element.id),icon=element.icon?`<span class="nar-icon" aria-hidden="true">${narEscape(element.icon)}</span>`:'';
+  const id=narEscape(element.id),icon=renderNarIcon(element.icon);
   const text=markedText(element.text||'',phrases),label=markedText(element.label||'',phrases),detail=markedText(element.detail||'',phrases);
   const latex=element.latex?`<span class="nar-latex" data-latex="${narEscape(element.latex)}">${narEscape(element.latex)}</span>`:'';
   switch(element.kind){
-    case 'heading':return `<h3 class="nar-el nar-headline" data-el="${id}">${icon}${text||label}</h3>`;
-    case 'note':case 'text':return `<p class="nar-el nar-note" data-el="${id}">${icon}${text||label}${detail?` <span class="nar-detail">${detail}</span>`:''}</p>`;
-    case 'formula':return `<div class="nar-el nar-formula" data-el="${id}">${label?`<span class="nar-formula-label">${label}</span>`:''}${latex||`<span class="nar-formula-text">${text}</span>`}${latex&&text?`<span class="nar-formula-note">${text}</span>`:''}</div>`;
-    case 'token':return `<div class="nar-el nar-token" data-el="${id}">${latex?latex:`<strong>${label||text}</strong>`}${latex||label?`<span>${latex?label||text:text}</span>`:''}</div>`;
+    case 'heading':return `<h3 class="nar-el nar-headline" data-el="${id}">${icon}<span class="nar-headline-text">${text||label}</span></h3>`;
+    case 'note':case 'text':return `<p class="nar-el nar-note" data-el="${id}">${icon}<span class="nar-note-text">${text||label}${detail?` <span class="nar-detail">${detail}</span>`:''}</span></p>`;
+    case 'formula':{
+      const note=text||detail;
+      return `<div class="nar-el nar-formula" data-el="${id}">${label?`<span class="nar-formula-label">${icon}<span>${label}</span></span>`:''}${latex||`<span class="nar-formula-text">${note}</span>`}${latex&&note?`<span class="nar-formula-note">${note}</span>`:''}</div>`;
+    }
+    case 'token':{
+      const head=latex||`<strong>${label||text}</strong>`;
+      const sub=latex?(label||text):(label?text:'');
+      const extra=sub&&detail&&detail!==sub?`<span class="nar-token-detail">${detail}</span>`:(!sub&&detail?`<span class="nar-token-label">${detail}</span>`:'');
+      return `<div class="nar-el nar-token" data-el="${id}">${head}${sub?`<span class="nar-token-label">${sub}</span>`:''}${extra}</div>`;
+    }
     case 'card':return `<article class="nar-el nar-card" data-el="${id}">${icon}${label?`<h4>${label}</h4>`:''}${text?`<p>${text}</p>`:''}${detail?`<p class="nar-detail">${detail}</p>`:''}</article>`;
     case 'step':return `<li class="nar-el nar-step" data-el="${id}">${label?`<strong>${label}</strong>`:''}<span>${text||detail}</span></li>`;
     case 'row':return `<tr class="nar-el nar-row" data-el="${id}"><th>${label}</th><td>${text||detail}</td></tr>`;
     case 'value':{
       // A value without a number is just a label: show it as a chip, never as "0".
-      if(!Number.isFinite(element.from_value)&&!Number.isFinite(element.value))return `<span class="nar-el nar-chip" data-el="${id}">${icon}${label||text}</span>`;
+      if(!Number.isFinite(element.from_value)&&!Number.isFinite(element.value))return `<span class="nar-el nar-chip" data-el="${id}">${icon}<span>${label||text}</span></span>`;
       const from=Number.isFinite(element.from_value)?element.from_value:element.value;
       return `<div class="nar-el nar-stat" data-el="${id}" data-from="${from}" data-unit="${narEscape(element.unit||'')}"><strong data-value>${from}${narEscape(element.unit||'')}</strong>${label?`<span>${label}</span>`:''}</div>`;
     }
     case 'bar':return '';
     case 'image':return `<figure class="nar-el nar-image" data-el="${id}"><div class="nar-image-frame"><img data-asset="${narEscape(element.asset_path||'')}" alt="${narEscape(element.label||'教材原图')}"><span class="nar-hotspot" data-hotspot hidden></span></div>${label?`<figcaption>${label}</figcaption>`:''}</figure>`;
-    default:return `<p class="nar-el nar-note" data-el="${id}">${text||label}</p>`;
+    default:return `<p class="nar-el nar-note" data-el="${id}">${icon}<span class="nar-note-text">${text||label}</span></p>`;
   }
 }
 
@@ -75,15 +130,16 @@ function sceneBody(scene){
   const html=kinds=>elements.filter(element=>kinds.includes(element.kind)).map(element=>elementHtml(element,phrases.get(element.id)||[])).join('');
   const headline=html(['heading']),notes=html(['note','text']),cards=html(['card']),formulas=html(['formula']),tokens=html(['token']);
   const stats=html(['value']),steps=html(['step']),rows=html(['row']),images=html(['image']),chart=chartHtml(elements.filter(element=>element.kind==='bar'));
+  const table=rows?`<table class="nar-r nar-r-table"><tbody>${rows}</tbody></table>`:'';
   const region=(name,content,tag='div')=>content?`<${tag} class="nar-r nar-r-${name}">${content}</${tag}>`:'';
-  const side=region('headline',headline)+region('stats',stats)+region('cards',cards)+region('notes',notes);
+  const side=region('headline',headline)+region('formula',formulas)+region('stats',stats)+region('cards',cards)+table+region('notes',notes);
   switch(scene.layout){
     case 'figure':return `<div class="nar-split">${region('figure',images)}<div class="nar-split-side">${side}${region('tokens',tokens)}</div></div>`;
     case 'chart':return `<div class="nar-split nar-split-chart">${region('chart',chart)}<div class="nar-split-side">${side}${region('tokens',tokens)}</div></div>`;
-    case 'formula':return region('headline',headline)+region('formula',formulas)+region('tokens',tokens)+region('stats',stats)+region('cards',cards)+region('notes',notes);
-    case 'steps':return region('headline',headline)+region('steps',steps,'ol')+region('cards',cards)+region('notes',notes);
-    case 'table':return region('headline',headline)+region('stats',stats)+(rows?`<table class="nar-r nar-r-table"><tbody>${rows}</tbody></table>`:'')+region('notes',notes)+region('cards',cards);
-    default:return region('headline',headline)+region('formula',formulas)+region('stats',stats)+region('cards',cards)+region('steps',steps,'ol')+region('tokens',tokens)+region('figure',images)+region('notes',notes)+(chart?region('chart',chart):'');
+    case 'formula':return region('headline',headline)+region('formula',formulas)+region('tokens',tokens)+region('stats',stats)+region('cards',cards)+table+region('notes',notes);
+    case 'steps':return region('headline',headline)+region('formula',formulas)+region('steps',steps,'ol')+region('cards',cards)+table+region('notes',notes);
+    case 'table':return region('headline',headline)+region('formula',formulas)+region('stats',stats)+table+region('notes',notes)+region('cards',cards);
+    default:return region('headline',headline)+region('formula',formulas)+region('stats',stats)+region('cards',cards)+table+region('steps',steps,'ol')+region('tokens',tokens)+region('figure',images)+region('notes',notes)+(chart?region('chart',chart):'');
   }
 }
 
@@ -109,7 +165,7 @@ export function renderNarrationPlayer({narration,audioBase=''}){
     ${scenes.map(sceneHtml).join('')}
     <div class="nar-subtitle" data-nar-subtitle hidden><span data-nar-caption></span></div>
     <button type="button" class="nar-big-play" data-nar-big-play aria-label="开始播放讲解">▶</button>
-    <span class="nar-brand">贝叶斯 · 智慧讲解</span>
+    <span class="nar-brand">智商博学 · 智慧讲解</span>
   </div>
   <div class="nar-chapters" role="group" aria-label="场景进度">${chapters}</div>
   <div class="nar-controls">

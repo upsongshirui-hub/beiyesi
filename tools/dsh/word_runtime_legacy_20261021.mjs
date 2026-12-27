@@ -49,7 +49,7 @@ try {
   const rules = readFileSync(ws.pathFor('input/rules_v12.md'), 'utf8');
   if (!rules.trim()) throw Object.assign(Error('v12规则文件为空'), {code: 'WORD_RULES_MISSING'});
   ws.pathFor('input/source.docx');
-  if (!existsSync(BIN)) throw Object.assign(Error('缺少 DSH 运行时'), {code: 'DSH_NOT_INSTALLED'});
+  if (!existsSync(BIN)) throw Object.assign(Error('缺少教学智能体运行时'), {code: 'DSH_NOT_INSTALLED'});
   function readYaml(path) {return existsSync(path) ? yaml.load(readFileSync(path, 'utf8')) || {} : {};}
   const settings = readYaml(join(SOURCE_HOME, 'settings.yaml'));
   const credentials = readYaml(join(SOURCE_HOME, '.credentials.yaml'));
@@ -61,7 +61,7 @@ try {
   const keyRef = connection.apiKeyEnv || (provider === 'deepseek-official' ? 'DEEPSEEK_API_KEY' : '');
   const refs = credentials.refs || credentials;
   secrets = [...Object.values(refs), ...Object.entries(process.env).filter(([name]) => /KEY|TOKEN|PASSWORD|SECRET/i.test(name)).map(([, value]) => value)];
-  if (!keyRef || !(process.env[keyRef]?.trim() || refs[keyRef]?.trim())) throw Object.assign(Error('请检查 DSH 已配置的模型凭据'), {code: 'DSH_CREDENTIAL_MISSING'});
+  if (!keyRef || !(process.env[keyRef]?.trim() || refs[keyRef]?.trim())) throw Object.assign(Error('请检查教学智能体已配置的模型凭据'), {code: 'DSH_CREDENTIAL_MISSING'});
   const id = randomUUID();
   activity = createRuntimeActivity(ws.root, request.stage, 'word-' + id);
   const runRoot = join(process.env.JINKE_DSH_JOBS_DIR || join(ROOT, 'backend/data/dsh-jobs'), 'word-' + id);
@@ -110,7 +110,7 @@ try {
   finished.catch(() => {});
   function fail(error) {for (const waiter of pending.values()) waiter.reject(error); pending.clear(); rejectTurn(error);}
   child.once('error', fail);
-  child.once('exit', code => {if (!terminal) fail(Object.assign(Error(`DSH任务提前退出（${code}）`), {code: 'DSH_CRASH'}));});
+  child.once('exit', code => {if (!terminal) fail(Object.assign(Error(`教学智能体任务提前退出（${code}）`), {code: 'DSH_CRASH'}));});
   createInterface({input: child.stderr}).on('line', line => {diagnostics.push(redact(line)); if (diagnostics.length > 80) diagnostics.shift();});
   createInterface({input: child.stdout}).on('line', line => {
     let frame; try {frame = JSON.parse(line);} catch {return;}
@@ -120,11 +120,11 @@ try {
     activity.event(event);
     if (event.type === 'assistant/message') {const u = data.usage || {}; usage.prompt_tokens += Number(u.inputTokens ?? u.input_tokens ?? u.prompt_tokens ?? 0); usage.completion_tokens += Number(u.outputTokens ?? u.output_tokens ?? u.completion_tokens ?? 0);}
     if (event.type === 'tool/call') {const name = data.call?.name || data.toolName || data.name; if (name) evidence.tools.push(name);}
-    if (event.type === 'turn/end') {terminal = data.reason; if (terminal?.kind === 'completed') complete(); else rejectTurn(Object.assign(Error(terminal?.error?.message || `DSH未完成：${terminal?.kind}`), {code: terminal?.error?.code || 'DSH_RUN_FAILED'}));}
+    if (event.type === 'turn/end') {terminal = data.reason; if (terminal?.kind === 'completed') complete(); else rejectTurn(Object.assign(Error(terminal?.error?.message || `教学智能体未完成：${terminal?.kind}`), {code: terminal?.error?.code || 'DSH_RUN_FAILED'}));}
   });
   function send(method, params) {return new Promise((done, reject) => {
     const id = ++nextId;
-    const timer = setTimeout(() => {pending.delete(id); reject(Object.assign(Error(`DSH ${method}超时`), {code: 'DSH_TIMEOUT'}));}, method === 'session/prompt' ? timeoutMs : 60000);
+    const timer = setTimeout(() => {pending.delete(id); reject(Object.assign(Error(`教学智能体 ${method} 超时`), {code: 'DSH_TIMEOUT'}));}, method === 'session/prompt' ? timeoutMs : 60000);
     timers.add(timer);
     pending.set(id, {resolve: value => {clearTimeout(timer); done(value);}, reject: error => {clearTimeout(timer); reject(error);}});
     child.stdin.write(JSON.stringify({jsonrpc: '2.0', id, method, params}) + '\n');
@@ -134,16 +134,16 @@ try {
     if (reason) {
       clearInterval(watchdog);
       fail(Object.assign(Error(reason === 'idle'
-        ? `DSH 连续 ${Math.round(idleMs / 60000)} 分钟没有新制作活动，已保存产物可供继续`
-        : 'DSH 本阶段达到总运行上限，已保存产物可供继续'), {code: reason === 'idle' ? 'DSH_IDLE_TIMEOUT' : 'DSH_TIMEOUT'}));
+        ? `教学智能体连续 ${Math.round(idleMs / 60000)} 分钟没有新制作活动，已保存产物可供继续`
+        : '教学智能体本阶段达到总运行上限，已保存产物可供继续'), {code: reason === 'idle' ? 'DSH_IDLE_TIMEOUT' : 'DSH_TIMEOUT'}));
     }
   }, 1000);
   timers.add(watchdog);
   await send('initialize', {cwd: ws.root, provider, model, ...(request.max_tokens ? {maxTokens: request.max_tokens} : {})});
-  activity.update('initialized', 'DSH 已初始化，正在提交制作任务');
+  activity.update('initialized', '教学智能体已初始化，正在提交制作任务');
   await send('session/prompt', {sessionId: evidence.session_id, contentBlocks: [{type: 'text', text: '执行当前阶段，先检查input/context.json与真实文件，持续完成后通过submit_result提交。\n当前任务数据：' + JSON.stringify({context: request.context || {}, previous_review: request.previous_review || null, revision_request: request.revision_request || '', resume: request.resume || null})}]});
   await finished;
-  if (!existsSync(resultPath)) throw Object.assign(Error('DSH未通过工具提交结果'), {code: 'DSH_RESULT_MISSING'});
+  if (!existsSync(resultPath)) throw Object.assign(Error('教学智能体未通过工具提交结果'), {code: 'DSH_RESULT_MISSING'});
   const ledgerPath = join(ws.root, 'evidence', id, 'tools.jsonl');
   const actual = readEvidence(ledgerPath);
   if (!actual.some(row => row.tool === 'submit_result' && row.ok)) throw Object.assign(Error('未找到实际结果提交工具证据'), {code: 'DSH_RESULT_MISSING'});

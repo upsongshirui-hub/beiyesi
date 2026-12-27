@@ -1,7 +1,7 @@
 import {initPasswordVisibility} from './password-visibility.js';
-import {BRAND} from './brand.js?v=20261031-bayes-phase1';
-import {initAdminFeedback} from './admin-feedback.js?v=20261118-site-feedback';
-import {wordReadinessMessage} from './word-authoring.js?v=20261208-word-readiness';
+import {BRAND} from './brand.js?v=20261222-zsboxue';
+import {initAdminFeedback} from './admin-feedback.js?v=20261222-zsboxue';
+import {wordReadinessMessage} from './word-authoring.js?v=20261222-narration-agent';
 
 document.title = `${BRAND.name} ${BRAND.english} · 管理控制台`;
 const portalLogin = '/admin/login';
@@ -17,7 +17,7 @@ let apiSettingsCache = null;
 const SECTION_META = {
   overview: {title: '平台管理工作台', subtitle: '集中查看账号态势、官网反馈、平台接口就绪状态与近期操作记录。'},
   members: {title: '账号与名单管理', subtitle: '创建教师与学生账号、批量导入花名册、签发一次性激活码与管理状态。'},
-  apis: {title: '平台 API 配置中心', subtitle: '统一调节课程生成模型、AI 助教与学苑对话、语音合成 TTS 与视觉媒体的全部外部接口。'},
+  apis: {title: '平台 API 配置中心', subtitle: '统一调节课程生成模型、智能助教与学苑对话、语音合成 TTS 与视觉媒体的全部外部接口。'},
   feedback: {title: '官网意见与反馈', subtitle: '查看并处理来自官网「问卷与反馈」的问题报告与改进建议。'},
   audit: {title: '系统操作审计', subtitle: '追踪账号创建、状态变更、密码修改与平台 API 配置更新记录。'},
 };
@@ -216,12 +216,12 @@ function buildWorkspaceSkeleton() {
       <div class="kpi-grid" id="overview-kpis">
         <article class="kpi-card"><span class="kpi-label">平台账号总数</span><strong class="kpi-value" id="kpi-members">—</strong><span class="kpi-meta" id="kpi-members-meta">加载中…</span></article>
         <article class="kpi-card"><span class="kpi-label">待激活账号</span><strong class="kpi-value" id="kpi-pending">—</strong><span class="kpi-meta">需签发一次性激活码</span></article>
-        <article class="kpi-card"><span class="kpi-label">API 配置状态</span><strong class="kpi-value" id="kpi-apis">—</strong><span class="kpi-meta" id="kpi-apis-meta">核心模型 / 助教 / 语音 / 媒体</span></article>
+        <article class="kpi-card"><span class="kpi-label">API 配置状态</span><strong class="kpi-value" id="kpi-apis">—</strong><span class="kpi-meta" id="kpi-apis-meta">核心模型 / 智能助教 / 语音 / 媒体</span></article>
         <article class="kpi-card"><span class="kpi-label">未处理官网反馈</span><strong class="kpi-value" id="kpi-feedback">—</strong><span class="kpi-meta">来自官网意见与一分钟问卷</span></article>
       </div>
       <div class="quick-grid">
         <button type="button" class="quick-card" data-jump="members:create"><strong>＋ 新建与批量导入账号</strong><span>创建教师/学生账号或上传 Excel 花名册</span></button>
-        <button type="button" class="quick-card" data-jump="apis"><strong>⚙ 调整全站 API 服务</strong><span>统一管理大模型、助教、TTS 与视觉 OCR</span></button>
+        <button type="button" class="quick-card" data-jump="apis"><strong>⚙ 调整全站 API 服务</strong><span>统一管理大模型、智能助教、TTS 与视觉 OCR</span></button>
         <button type="button" class="quick-card" data-jump="feedback"><strong>✉ 处理官网反馈与问卷</strong><span>查看问题报告、填写内部备注并更新状态</span></button>
         <a class="quick-card" href="/admin/academy"><strong>🏛 进入学苑内容管理 ↗</strong><span>管理学者档案、经典原著书架与知识图谱</span></a>
       </div>
@@ -595,11 +595,11 @@ function renderTutorTab(data) {
   const t = data.tutor_llm;
   const activeHtml = t.active_providers.length
     ? t.active_providers.map(name => `<span class="chain-tag">${esc(name)}</span>`).join('')
-    : '<span class="status-pill is-warn">暂无可用提供方（学生端 AI 助教 / 学苑对话不可用）</span>';
+    : '<span class="status-pill is-warn">暂无可用提供方（学生端智能助教 / 学苑对话不可用）</span>';
   return `
     <div class="card">
       <div class="api-banner ${t.ready ? 'is-ok' : 'is-warn'}" role="status">
-        ${t.ready ? `AI 助教与学苑对话已就绪，按优先级自动容灾切换（当前生效 ${t.active_providers.length} 家）。` : '当前未配置任何可用的 AI 助教大模型密钥，请至少填写以下任意一家模型接口。'}
+        ${t.ready ? `智能助教与学苑对话已就绪，按优先级自动容灾切换（当前生效 ${t.active_providers.length} 家）。` : '当前未配置任何可用的智能助教大模型密钥，请至少填写以下任意一家模型接口。'}
       </div>
       <div class="row" style="margin-bottom:16px"><span class="muted" style="font-size:13px">当前生效模型链：</span><div class="active-chain">${activeHtml}</div></div>
       <form id="api-form-tutor_llm" class="stack" autocomplete="off">
@@ -607,7 +607,7 @@ function renderTutorTab(data) {
           <label>调度优先级（逗号分隔）<input name="providers_order" value="${esc(t.providers_order)}" autocomplete="off" maxlength="240"></label>
           <label>单次模型超时（秒）<input type="number" step="1" min="5" max="300" name="llm_timeout" value="${esc(t.llm_timeout)}" required></label>
         </div>
-        <label class="checkbox-inline"><input type="checkbox" name="review_enabled"${t.review_enabled ? ' checked' : ''}>启用助教回答边界二次审查（提升课件口径一致性）</label>
+        <label class="checkbox-inline"><input type="checkbox" name="review_enabled"${t.review_enabled ? ' checked' : ''}>启用智能助教回答边界二次审查（提升课件口径一致性）</label>
         <div class="api-domain-grid">
           <div class="api-subcard">
             <div class="api-subcard-head"><h3>自定义 OpenAI 兼容端点</h3>${renderStatusPill(Boolean(t.custom_base_url && t.custom_model), '未启用')}</div>
@@ -645,8 +645,8 @@ function renderTutorTab(data) {
           </div>
         </div>
         <div class="api-footer-bar">
-          <span class="muted" style="font-size:12.5px">提示：DeepSeek 助教与学苑学者对话直接共用「核心课程模型 → DeepSeek」配置；保存后立即生效。</span>
-          <button type="submit">保存助教与对话接口</button>
+          <span class="muted" style="font-size:12.5px">提示：DeepSeek 智能助教与学苑学者对话直接共用「核心课程模型 → DeepSeek」配置；保存后立即生效。</span>
+          <button type="submit">保存智能助教与对话接口</button>
         </div>
       </form>
     </div>`;

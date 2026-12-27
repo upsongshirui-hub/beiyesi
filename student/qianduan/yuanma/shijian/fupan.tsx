@@ -1,3 +1,4 @@
+import { inTown, useTownWindow } from "./chuangkou";
 import { ArrowLeft, ArrowRight, Check, Copy, MessagesSquare, RotateCcw, X as Cross } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -9,6 +10,7 @@ import { MarketChart, ProfitHistory } from "./tubiao";
 import "./yangshi.css";
 
 export default function PracticeReview() {
+  useTownWindow();
   const { attempt = "" } = useParams();
   const navigate = useNavigate();
   const query = usePractice<Review>("/shijian/attempts/" + attempt + "/review");
@@ -22,7 +24,7 @@ export default function PracticeReview() {
   const sims = r.rounds.filter((x): x is SimReport => "quarter" in x);
   const markets = r.rounds.filter((x): x is MarketResult => "efficiency" in x);
   async function again() {
-    try { const v = await startAttempt(pkg.id, { assignment_id: r.attempt.assignment_id, restart: true }); navigate(`/shijian/${pkg.id}/zuo?attempt=${v.attempt.id}`); }
+    try { const v = await startAttempt(pkg.id, { assignment_id: r.attempt.assignment_id, restart: true }); navigate(`/shijian/${pkg.id}/zuo?attempt=${v.attempt.id}`, {replace:inTown}); }
     catch (e) { toast.error(e instanceof Error ? e.message : "暂时无法重新开始。"); }
   }
   function copy() {
@@ -31,14 +33,14 @@ export default function PracticeReview() {
     void navigator.clipboard?.writeText(text).then(() => toast.success("复盘已复制，可放进作品集"));
   }
   return <div className="ye-rongqi sj-page sj-review">
-    <Link to={"/shijian/" + pkg.id} className="sj-back"><ArrowLeft size={15} />{pkg.title}</Link>
+    <Link replace={inTown} to={"/shijian/" + pkg.id} className="sj-back"><ArrowLeft size={15} />{pkg.title}</Link>
     <section className="sj-review-hero" data-tone={r.ending.tone}>
       <div className="sj-review-ending">
         <p className="sj-kicker">结局 · {r.endings.findIndex(e => e.id === r.ending.id) + 1}/{r.endings.length}</p>
         <h1>{r.ending.title}</h1>
         <p>{r.ending.text}</p>
         <div className="sj-review-actions">
-          {salon && <Link className="bx-btn" data-kind="primary" to={`/xueyuan/xuezhe/${salon.slug}?question=${encodeURIComponent(salon.question)}`}><MessagesSquare size={15} />带着问题去会客厅</Link>}
+          {salon && <Link target={inTown ? "_blank" : undefined} rel="noopener" className="bx-btn" data-kind="primary" to={`/xueyuan/xuezhe/${salon.slug}?question=${encodeURIComponent(salon.question)}`}><MessagesSquare size={15} />带着问题去会客厅</Link>}
           <button className="bx-btn" onClick={() => void again()}><RotateCcw size={14} />再走一次，换一种选择</button>
           <button className="bx-btn" data-kind="ghost" onClick={copy}><Copy size={14} />复制复盘</button>
         </div>
@@ -69,7 +71,7 @@ export default function PracticeReview() {
     <section className="bx-panel sj-review-moments"><h2>关键时刻</h2>
       <ol className="bx-timeline">{r.moments.map((m, i) => <li key={i} data-tone={m.tone === "good" ? "good" : m.tone === "bad" ? "bad" : m.tone === "warn" ? "warn" : undefined}>
         <b>{m.title}</b><p>{m.text}</p>
-        {m.concept && <Link className="bx-chip" data-tone="copper" to={"/xueyuan/tupu?node=" + encodeURIComponent(m.concept)}>{r.concepts.find(c => c.id === m.concept)?.name ?? m.concept} ↗</Link>}
+        {m.concept && <Link target={inTown ? "_blank" : undefined} rel="noopener" className="bx-chip" data-tone="copper" to={"/xueyuan/tupu?node=" + encodeURIComponent(m.concept)}>{r.concepts.find(c => c.id === m.concept)?.name ?? m.concept} ↗</Link>}
       </li>)}</ol>
     </section>
 
@@ -86,10 +88,10 @@ export default function PracticeReview() {
       <section className="bx-panel"><h2>沉淀到图谱</h2>
         <p className="sj-fine">这些概念已在知识图谱中标为“在实践中用过”。</p>
         <ul className="sj-review-concepts">{r.concepts.map(c => <li key={c.id}>
-          <Link to={"/xueyuan/tupu?node=" + encodeURIComponent(c.id)}>{c.name}</Link>
+          <Link target={inTown ? "_blank" : undefined} rel="noopener" to={"/xueyuan/tupu?node=" + encodeURIComponent(c.id)}>{c.name}</Link>
           <span>{c.results.map((ok, i) => ok ? <Check key={i} size={13} className="ok" aria-label="答对" /> : <Cross key={i} size={13} className="no" aria-label="答错" />)}</span>
         </li>)}</ul>
-        <Link className="sj-link" to="/xueyuan/tupu">打开学科知识图谱 <ArrowRight size={13} /></Link>
+        <Link target={inTown ? "_blank" : undefined} rel="noopener" className="sj-link" to="/xueyuan/tupu">打开学科知识图谱 <ArrowRight size={13} /></Link>
       </section>
       <section className="bx-panel"><h2>我的反思</h2>
         {r.reflections.map(x => <blockquote key={x.scene} className="sj-reflection"><small>{x.prompt}</small><p>{x.text}</p></blockquote>)}

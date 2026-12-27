@@ -6,8 +6,13 @@ test('progress activity follows actual protocol events without retaining model t
   let time = 1000;
   const activity = createRuntimeActivity('', 'making', 'session-1', {now: () => time, write: false});
   assert.equal(activity.snapshot().network_verified, false);
+  assert.match(activity.snapshot().label, /教学智能体/);
+  assert.doesNotMatch(activity.snapshot().label, /DSH/i);
   activity.update('initialized', '已初始化');
   time = 2000;
+  activity.event({type: 'step/start', seq: 0, data: {}});
+  assert.match(activity.snapshot().label, /教学智能体/);
+  assert.doesNotMatch(activity.snapshot().label, /DSH/i);
   const response = {type: 'assistant/message', seq: 1, data: {message: {source: {kind: 'model'}, content: [{text: 'private model content'}]}}};
   activity.event(response);
   activity.event(response);
@@ -17,12 +22,17 @@ test('progress activity follows actual protocol events without retaining model t
   assert.match(activity.snapshot().label, /运行实验/);
   activity.event({type: 'tool/result', seq: 3, data: {message: {content: [{type: 'tool-result', callId: 'call-1', isError: true}]}}});
   assert.equal(activity.snapshot().action, 'tool_failed');
+  assert.match(activity.snapshot().label, /教学智能体/);
+  assert.doesNotMatch(activity.snapshot().label, /DSH/i);
   assert.equal(activity.snapshot().tool_completed_count, 1);
   assert.doesNotMatch(JSON.stringify(activity.snapshot()), /private|secret|arguments|content/);
   const before = activity.snapshot().last_activity_at;
   time = 3000;
   activity.event({type: 'session/title', data: {title: 'cosmetic change'}});
   assert.equal(activity.snapshot().last_activity_at, before, 'cosmetic events are not work heartbeats');
+  activity.event({type: 'turn/end', seq: 4, data: {reason: {kind: 'completed'}}});
+  assert.match(activity.snapshot().label, /教学智能体已提交本阶段结果/);
+  assert.doesNotMatch(activity.snapshot().label, /DSH/i);
 });
 
 test('only genuine activity extends idle budget, and it never extends the hard limit', () => {

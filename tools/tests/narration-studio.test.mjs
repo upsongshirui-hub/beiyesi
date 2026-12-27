@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {sectionsNeedingWork,summarizeEstimate,confirmableNarrations,sentenceAudioQueue,summarizeAutoRedo,voiceUsage,createNarrationStudio} from '../../web/narration-studio.js';
+import {sectionsNeedingWork,summarizeEstimate,confirmableNarrations,sentenceAudioQueue,summarizeAutoRedo,voiceUsage,previewNarrationsForStudio,createNarrationStudio} from '../../web/narration-studio.js';
 
-function studioHarness(t,{sources,sections,history=[],respond}={}){
+function studioHarness(t,{sources,sections,history=[],respond,loadPublication}={}){
   const calls=[],notices=[],timers=new Map();let nextTimer=0,html='';
   const previous={setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout};
   globalThis.setTimeout=callback=>{timers.set(++nextTimer,callback);return nextTimer;};
@@ -26,7 +26,7 @@ function studioHarness(t,{sources,sections,history=[],respond}={}){
     if(path===`/resource-revisions/${sourceId}`)return {revision_id:'saved_video_revision'};
     throw new Error('Unexpected request '+path);
   };
-  const studio=createNarrationStudio({api,content,esc,notify:(message,error)=>notices.push({message,error}),icon:()=>'',openDialog(){},dialog:{},dialogBody:{}});
+  const studio=createNarrationStudio({api,content,esc,notify:(message,error)=>notices.push({message,error}),icon:()=>'',openDialog(){},dialog:{},dialogBody:{},...(loadPublication?{loadPublication}:{})});
   t.after(()=>{studio.leave();globalThis.setTimeout=previous.setTimeout;globalThis.clearTimeout=previous.clearTimeout;});
   return {studio,content,calls,notices,source,sourceId,
     async click(attribute,value){const button={dataset:{[attribute]:value},disabled:false};const key=attribute.replace(/[A-Z]/g,char=>'-'+char.toLowerCase());await studio.onClick({target:{closest:selector=>selector.split(',').includes(`[data-${key}]`)?button:null}});},
@@ -45,6 +45,22 @@ test('a completed Word course is available in narration before its section index
 test('unfinished Word courses do not appear as ready courses for narration',async t=>{
   const h=studioHarness(t,{sources:[{source_document_id:'pending',status:'directory_confirmed',latest_word_authoring_job:{job_id:'wa_pending',status:'running'}}]});
   await h.studio.mount('pending');assert.match(h.content.innerHTML,/还没有可制作讲解的课程/);assert(!h.calls.some(call=>call.method==='POST'));
+});
+
+test('entering narration agent while another course is still generating selects a ready course instead of failing',async t=>{
+  const h=studioHarness(t,{
+    sources:[
+      {source_document_id:'pending_job',filename:'正在生成.docx',status:'directory_confirmed',latest_word_authoring_job:{job_id:'wa_pending',status:'running'}},
+      {source_document_id:'source_word',filename:'已完成课程.docx',chapter_title:'第1章 贝叶斯基础',status:'resources_ready',latest_word_authoring_job:{job_id:'wa_approved',status:'succeeded'}},
+    ],
+    loadPublication:async()=>({status:'published',version:'v20261222'}),
+  });
+  await h.studio.mount('pending_job');
+  assert.equal(h.studio.state.sourceId,'source_word');
+  assert.match(h.content.innerHTML,/第1章 贝叶斯基础/);
+  assert.match(h.content.innerHTML,/已发布/);
+  assert.match(h.content.innerHTML,/下一步：预览与发布（更新版本）/);
+  assert.doesNotMatch(h.content.innerHTML,/正在生成\.docx/);
 });
 
 test('section video creation uses confirmed narration, polls its real job and saves it only in the selected section',async t=>{
@@ -273,4 +289,54 @@ test('sections without a voice do not count as a mixture',()=>{
     assert.deepEqual(voiceUsage(value),{voices:[],mixed:false});
   }
   assert.deepEqual(voiceUsage([{narration:null},{},{narration:{voice:{}}}]).voices,[]);
+});
+
+test('studio preview merges an unconfirmed section narration alongside confirmed sections without status filtering',()=>{
+  const confirmed=[{section_block_id:'sec_six',section_title:'实体经济的网络传播',scenes:[{id:'s6',title:'旧讲解',sentences:[]}]}];
+  const draft={section_block_id:'sec_three',section_title:'序贯违约：把级联变成可计算的递推',status:'review_required',scenes:[{id:'s3',title:'新讲解',sentences:[]}]};
+  const merged=previewNarrationsForStudio(confirmed,draft);
+  assert.deepEqual(merged.map(item=>item.section_block_id),['sec_six','sec_three']);
+  assert.equal(Object.hasOwn(merged[1],'status'),false);
+  const updated=previewNarrationsForStudio(confirmed,{section_block_id:'sec_six',section_title:'实体经济的网络传播（已改）',status:'review_required',scenes:[{id:'s6_new',title:'改后讲解',sentences:[]}]});
+  assert.equal(updated.length,1);
+  assert.equal(updated[0].scenes[0].id,'s6_new');
+  assert.deepEqual(previewNarrationsForStudio(confirmed,{section_block_id:'sec_empty',scenes:[]}).map(item=>item.section_block_id),['sec_six']);
+});
+
+test('clicking student preview in narration studio includes the current unconfirmed Word section so its lightbulb and sidebar badge render',async t=>{
+  const dialogs=[];
+  const url=`/api/v1/word-course-assets/${'z'.repeat(43)}/site/index.html`;
+  const confirmedNarration={section_block_id:'section_two',section_title:'第二小节',scenes:[{id:'sc2',title:'已确认',sentences:[{id:'s2',caption:'旧讲稿',audio_hash:'a'.repeat(64),duration_ms:1000}]}]};
+  const pendingRecord={id:'nar_one',source_document_id:'source_word',section_block_id:'section_one',section_title:'第一小节',status:'review_required',scenes:[{id:'sc1',title:'待确认场景',sentences:[{id:'s1',caption:'新讲稿',audio_hash:'b'.repeat(64),duration_ms:1000}]}]};
+  const calls=[],notices=[];let html='';
+  const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const content={get innerHTML(){return html;},set innerHTML(value){html=value;},querySelector:()=>null,querySelectorAll:()=>[]};
+  const source={head_revision_id:'rev1',qmd:{course_title:'课程',chapter_title:'章节',audience:'本科生',learning_objectives:[],blocks:[{block_id:'section_one',block_type:'heading',heading_level:2,content:'第一小节'},{block_id:'section_two',block_type:'heading',heading_level:2,content:'第二小节'}]},word_site:{snapshotId:'ws',entry:'site/index.html',sectionAnchors:{section_one:'sec-1',section_two:'sec-2'}}};
+  const api=async(path,options)=>{
+    calls.push({path,...options});
+    if(path==='/source-documents')return {items:[{source_document_id:'source_word',filename:'教材.docx',status:'resources_ready'}]};
+    if(path==='/source-documents/source_word/narration-sections')return {items:[{section_block_id:'section_one',title:'第一小节',level:2,characters:100,narration:{narration_id:'nar_one',status:'review_required',status_label:'待确认',dubbed:1}},{section_block_id:'section_two',title:'第二小节',level:2,characters:100,narration:{narration_id:'nar_two',status:'ready',status_label:'已确认',dubbed:1}}],voice_options:[]};
+    if(path==='/narration-auto-redo')return null;
+    if(path==='/source-documents/source_word/teaching-video-jobs')return {items:[]};
+    if(path==='/narrations/nar_one')return {narration:pendingRecord,view:{stale:false}};
+    if(path==='/source-documents/source_word')return source;
+    if(path==='/source-documents/source_word/narration-playback')return {narrations:[confirmedNarration],audio_base:'/api/v1/source-documents/source_word/narration-audio/'};
+    if(path==='/source-documents/source_word/word-course-preview')return {wordSite:{...source.word_site,url}};
+    throw new Error('Unexpected '+path);
+  };
+  const dialog={classList:{add(){},remove(){}},addEventListener(){}};
+  const dialogBody={querySelector:()=>null};
+  const studio=createNarrationStudio({api,content,esc,notify:(message,error)=>notices.push({message,error}),icon:()=>'',openDialog:(title,body)=>dialogs.push({title,body}),dialog,dialogBody});
+  t.after(()=>studio.leave());
+  await studio.mount('source_word');
+  const openBtn={dataset:{narOpen:'nar_one'},disabled:false};
+  await studio.onClick({target:{closest:sel=>sel==='[data-nar-open]'?openBtn:null}});
+  const previewBtn={dataset:{},disabled:false};
+  await studio.onClick({target:{closest:sel=>sel==='[data-nar-lesson-preview]'?previewBtn:null}});
+  assert.equal(dialogs.length,1);
+  assert.match(dialogs[0].title,/当前小节待确认/);
+  assert.match(dialogs[0].body,/2 个小节/);
+  assert.match(dialogs[0].body,/第一小节/);
+  assert.match(dialogs[0].body,/第二小节/);
+  assert(notices.some(item=>item.message.includes('待确认')));
 });

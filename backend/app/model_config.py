@@ -554,7 +554,7 @@ def save_admin_api_settings(
             bad = [p for p in parts if p not in ALLOWED_TUTOR_PROVIDERS]
             if not parts or bad:
                 raise AppError(422, "INVALID_PROVIDER_ORDER", f"模型优先级列表包含未支持项：{', '.join(bad) or '空'}")
-            custom_url = _validate_url(v.custom_base_url, "自定义助教服务地址", required=False)
+            custom_url = _validate_url(v.custom_base_url, "自定义智能助教服务地址", required=False)
             updates["AI_ZHUJIAO_LLM_PROVIDERS"] = ",".join(dict.fromkeys(parts))
             updates["AI_ZHUJIAO_LLM_BASE_URL"] = custom_url
             updates["AI_ZHUJIAO_LLM_MODEL"] = _clean_env_value(v.custom_model)

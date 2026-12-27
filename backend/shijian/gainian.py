@@ -7,7 +7,7 @@ def C(cid, name, x, y, english, summary, explanation, conditions, illustration, 
                 conditions=conditions, illustration=illustration, misconception=misconception, question=question,
                 choices=choices, answer=answer, feedback=feedback, hint=hint, formula=formula, importance=importance,
                 levels=dict(intro=intro, advanced=advanced), source="extension",
-                evidence=[dict(title="贝叶斯实践场", location="教学转述")])
+                evidence=[dict(title="智商博学实践场", location="教学转述")])
 
 
 CONCEPTS = [

@@ -1,7 +1,7 @@
 """小镇数据工厂 · 栖木咖啡三家门店日销量 + 老顾咖啡豆收购价。
 
 思路：先生成整个小镇共用的"世界驱动因素"（天气、学苑校历、法定节假日、旅游季、休渔期），
-再由驱动因素推出各店销量。同一个学号永远得到同一份数据（平行年份），不同学号数字不同、结构相同。
+再由驱动因素推出各店销量。同一个学号在同一门店永远得到同一份数据（平行年份），不同学号数字不同、结构相同。
 
 公开给学生的数据：2023-01-01 至 2025-12-31（1096 天）。
 另生成 2026-01-01 至 2026-01-31 作为"隐藏的未来"，只用于备忘录之后的 14 天模拟营业，不下发。
@@ -57,7 +57,7 @@ def seed_of(xuehao: str) -> int:
 
 
 def store_of(xuehao: str) -> str:
-    """按学号尾号分店：0–3 主店(A)，4–6 露台(B)，7–9 档口(C)；尾号不是数字时按哈希分配。"""
+    """未选店时按学号尾号确定默认门店：0–3 主店(A)，4–6 露台(B)，7–9 档口(C)；尾号不是数字时按哈希分配。"""
     last = xuehao.strip()[-1:] if xuehao.strip() else "0"
     d = int(last) if last.isdigit() else seed_of(xuehao) % 10
     return "A" if d <= 3 else ("B" if d <= 6 else "C")
@@ -173,10 +173,12 @@ def bean_price(idx: pd.DatetimeIndex, rng: np.random.Generator) -> pd.DataFrame:
     return pd.DataFrame({"date": idx, "price": np.round(p, 2)})
 
 
-def generate(xuehao: str) -> dict:
+def generate(xuehao: str, store: str | None = None) -> dict:
     rng = np.random.default_rng(seed_of(xuehao))
     w = make_world(rng)
-    store = store_of(xuehao)
+    store = store_of(xuehao) if store is None else store
+    if store not in STORES:
+        raise ValueError("未知门店")
     df = store_series(store, w, rng)
     bean = bean_price(w.idx, rng)
     vis = df["date"] <= pd.Timestamp(END)

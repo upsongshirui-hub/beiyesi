@@ -365,9 +365,19 @@ def test_caption_must_not_copy_phonetic_reading_text():
 
     assert caption_needs_symbols("阿 C F 观察相隔 k 期的两期有多相关。", "阿 C F 观察相隔 k 期的两期有多相关。") is True
     assert caption_needs_symbols("斐 k 表示偏自相关。", "斐 k 表示偏自相关。") is True
+    assert caption_needs_symbols("贝塔系数衡量风险。", "贝塔系数衡量风险。") is True
+    assert caption_needs_symbols("德尔塔表示变化量。", "德尔塔表示变化量。") is True
     assert caption_needs_symbols("T F I D F 权重怎么算？", "T F I D F 权重怎么算？") is True
-    # 正常口语句：字幕与朗读相同是对的
+    # 正常口语句与含“德/贝/阿/欧/兰/斐”等常用字的商科中文不能被误判为注音读法
     assert caption_needs_symbols("先想一个问题。", "先想一个问题。") is False
+    for normal in (
+        "道德风险会影响合同激励。",
+        "去肯德基还是看电影要算机会成本。",
+        "阿里巴巴与贝叶斯决策都是经典商业案例。",
+        "欧元汇率波动和兰花门店租金不能算沉没成本。",
+        "这个商学院案例成绩斐然。",
+    ):
+        assert caption_needs_symbols(normal, normal) is False, normal
     # 已经回写符号：不该报错
     assert caption_needs_symbols("阿 C F 观察相隔 k 期的两期有多相关。", "ACF 观察相隔 k 期的两期有多相关。") is False
 

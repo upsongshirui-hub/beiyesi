@@ -24,6 +24,6 @@ export function CourseActivities({ course, link, compact = false, active }: {
 
 export function ActivityUnavailable({ title, back }: { title: string; back: string }) {
   return <div className="ye-rongqi"><EmptyView title={title + "暂未开放"}
-    description="当前可以阅读课件和向助教提问。其他学习任务开放后会显示在课程目录中。"
+    description="当前可以阅读课件和向智能助教提问。其他学习任务开放后会显示在课程目录中。"
     action={<Button asChild><Link to={back}>回到课件</Link></Button>} /></div>;
 }

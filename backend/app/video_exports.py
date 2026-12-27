@@ -143,7 +143,7 @@ def build_pptx(folder: Path, title: str, scenes: list[dict[str, Any]], out_path:
     template_slide_rels = parts.get("ppt/slides/_rels/slide1.xml.rels", b"").decode("utf-8")
     match = re.search(r'Target="(\.\./slideLayouts/slideLayout\d+\.xml)"', template_slide_rels)
     layout_target = match.group(1) if match else "../slideLayouts/slideLayout7.xml"
-    parts["ppt/slides/slide1.xml"] = _title_slide(title, "贝叶斯 · 教学视频导出").encode("utf-8")
+    parts["ppt/slides/slide1.xml"] = _title_slide(title, "智商博学 · 教学视频导出").encode("utf-8")
 
     added: dict[str, bytes] = {}
     slide_rels: list[str] = []
@@ -196,7 +196,7 @@ details{{background:var(--surface);border:1px solid var(--line);border-radius:10
 summary{{cursor:pointer;font-weight:600}}ul{{margin:8px 0 0;padding-left:18px}}
 a{{color:var(--brand)}}.clip{{display:block;margin:6px 0}}
 </style></head><body><div class="wrap">
-<h1>{title}</h1><p class="muted">离线包 · 由贝叶斯教学平台导出 · 包含成片、字幕、片段与逐屏画面</p>
+<h1>{title}</h1><p class="muted">离线包 · 由智商博学教学平台导出 · 包含成片、字幕、片段与逐屏画面</p>
 <video controls preload="metadata" src="teaching-video.mp4"></video>
 <details open><summary>字幕</summary><p><a href="subtitles.srt">subtitles.srt</a></p></details>
 <details><summary>片段（可插入课件）</summary><ul>{clips}</ul></details>

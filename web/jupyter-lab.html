@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Jupyter 实验台 · 智商博学</title>
+  <link rel="icon" href="/portal-assets/homepage/assets/brand.svg?v=20261222-zsboxue" type="image/svg+xml">
+  <link rel="stylesheet" href="/portal-assets/jupyter-lab.css?v=20261223-jupyter-lab3">
+</head>
+<body class="jlab-body">
+  <header class="jlab-topbar" role="banner">
+    <div class="jlab-topbar-left">
+      <button type="button" class="jlab-btn jlab-btn-ghost jlab-back-btn" id="jlab-back-btn" aria-label="返回教学网页">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        <span>返回教学网页</span>
+      </button>
+      <div class="jlab-brand" aria-label="智商博学 Jupyter 实验台">
+        <span class="jlab-jupyter-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="11" stroke="#f37626" stroke-width="2.2" stroke-dasharray="18 5 10 5"/><circle cx="7.2" cy="7.2" r="2.2" fill="#287a61"/><circle cx="21" cy="20.6" r="2.4" fill="#f37626"/><circle cx="20.5" cy="7.4" r="1.7" fill="#5e6d66"/></svg>
+        </span>
+        <div class="jlab-title-group">
+          <div class="jlab-title-row">
+            <span class="jlab-chapter-pill" id="jlab-chapter-pill">实验台</span>
+            <h1 class="jlab-title" id="jlab-title">正在载入 Jupyter 实验台…</h1>
+          </div>
+          <p class="jlab-subtitle" id="jlab-subtitle">Python 3 (Pyodide) 交互式笔记本编译器</p>
+        </div>
+      </div>
+    </div>
+    <div class="jlab-topbar-right">
+      <span class="jlab-mode-badge" id="jlab-mode-badge" hidden></span>
+      <span class="jlab-kernel-pill" id="jlab-kernel-pill" role="status" aria-live="polite">
+        <i class="jlab-dot" aria-hidden="true"></i>
+        <span id="jlab-kernel-text">内核待命 · Python 3</span>
+      </span>
+      <button type="button" class="jlab-btn jlab-btn-primary" id="jlab-submit-btn" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <span>提交本章实验</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="jlab-toolbar" role="toolbar" aria-label="笔记本工具栏">
+    <div class="jlab-toolbar-group">
+      <button type="button" class="jlab-tool-btn" id="jlab-toggle-sidebar" aria-expanded="true" title="展开/收起实验任务与大纲">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        <span>任务与检查点</span>
+      </button>
+      <span class="jlab-sep" aria-hidden="true"></span>
+      <button type="button" class="jlab-tool-btn jlab-tool-accent" id="jlab-run-all" title="按顺序运行全部代码单元">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4.8v14.4L13.5 12 5 4.8zm8.5 0v14.4L22 12l-8.5-7.2z"/></svg>
+        <span>全部运行</span>
+      </button>
+      <button type="button" class="jlab-tool-btn" id="jlab-stop-kernel" disabled title="中断当前运行的 Python 代码">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        <span>停止</span>
+      </button>
+      <button type="button" class="jlab-tool-btn" id="jlab-restart-kernel" title="重启 Python 内核并清空变量与输出">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>重启内核</span>
+      </button>
+      <span class="jlab-sep" aria-hidden="true"></span>
+      <button type="button" class="jlab-tool-btn" id="jlab-add-code" title="在末尾添加新的 Python 代码单元">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>代码单元</span>
+      </button>
+      <button type="button" class="jlab-tool-btn" id="jlab-add-md" title="在末尾添加 Markdown 笔记单元">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+        <span>笔记单元</span>
+      </button>
+    </div>
+    <div class="jlab-toolbar-group jlab-toolbar-right">
+      <button type="button" class="jlab-tool-btn" id="jlab-save-btn" title="保存当前笔记本草稿">
+        <span>保存草稿</span>
+      </button>
+      <button type="button" class="jlab-tool-btn" id="jlab-reset-btn" title="恢复为本章初始实验代码">
+        <span>重置初始代码</span>
+      </button>
+      <button type="button" class="jlab-tool-btn" id="jlab-export-ipynb" title="下载标准 Jupyter .ipynb 文件">
+        <span>导出 .ipynb</span>
+      </button>
+      <label class="jlab-tool-btn jlab-file-label" title="导入本地 .ipynb 笔记本">
+        <span>导入 .ipynb</span>
+        <input type="file" id="jlab-import-ipynb" accept=".ipynb,application/json" hidden>
+      </label>
+    </div>
+  </div>
+
+  <div class="jlab-shell" id="jlab-shell">
+    <aside class="jlab-sidebar" id="jlab-sidebar" aria-label="实验进度与质量检查点">
+      <section class="jlab-side-card">
+        <div class="jlab-side-head">
+          <h2>实验进度与质量</h2>
+          <span class="jlab-tier-badge" id="jlab-tier-badge">未开始</span>
+        </div>
+        <div class="jlab-score-grid">
+          <div class="jlab-score-box">
+            <span class="jlab-score-label">步骤进度</span>
+            <strong class="jlab-score-val" id="jlab-progress-val">0%</strong>
+            <small id="jlab-cells-val">0 / 0 必做</small>
+          </div>
+          <div class="jlab-score-box">
+            <span class="jlab-score-label">质量评估</span>
+            <strong class="jlab-score-val" id="jlab-quality-val">—</strong>
+            <small id="jlab-runs-val">尚未运行</small>
+          </div>
+        </div>
+        <div class="jlab-meter" aria-hidden="true"><i id="jlab-progress-bar" style="width:0%"></i></div>
+        <p class="jlab-sync-hint" id="jlab-sync-hint">打开实验台后，运行结果将自动同步进度</p>
+      </section>
+
+      <section class="jlab-side-card">
+        <div class="jlab-side-head">
+          <h2>自动质量检查点</h2>
+          <span class="jlab-cp-ratio" id="jlab-cp-ratio">0 / 0</span>
+        </div>
+        <ul class="jlab-cp-list" id="jlab-cp-list">
+          <li class="jlab-cp-empty">正在读取检查点…</li>
+        </ul>
+      </section>
+
+      <section class="jlab-side-card">
+        <div class="jlab-side-head">
+          <h2>单元目录</h2>
+          <span class="jlab-cp-ratio" id="jlab-outline-count">0 格</span>
+        </div>
+        <nav class="jlab-outline" id="jlab-outline" aria-label="Notebook 单元格导航"></nav>
+      </section>
+    </aside>
+
+    <main class="jlab-main" id="jlab-main" tabindex="-1">
+      <div class="jlab-banner" id="jlab-banner" hidden></div>
+      <div class="jlab-shortcut-hint">
+        <span>快捷键：</span>
+        <kbd>Shift</kbd> + <kbd>Enter</kbd> 运行并跳至下一格 ·
+        <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> 运行当前格 ·
+        <kbd>Tab</kbd> 插入 4 空格 ·
+        支持 <code>numpy</code> / <code>pandas</code> / <code>matplotlib</code> / <code>scipy</code> / <code>scikit-learn</code> / <code>networkx</code> 自由编写运行
+      </div>
+      <div class="jlab-cells" id="jlab-cells" aria-live="off">
+        <div class="jlab-loading">正在加载实验台与初始代码…</div>
+      </div>
+      <div class="jlab-bottom-add" id="jlab-bottom-add" hidden>
+        <button type="button" class="jlab-btn jlab-btn-outline" data-add-cell="code">+ 添加 Python 代码单元格</button>
+        <button type="button" class="jlab-btn jlab-btn-outline" data-add-cell="markdown">+ 添加 Markdown 笔记单元格</button>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="jlab-dialog" id="jlab-submit-dialog" aria-labelledby="jlab-submit-title">
+    <form method="dialog" class="jlab-dialog-form" id="jlab-submit-form">
+      <header class="jlab-dialog-head">
+        <h2 id="jlab-submit-title">提交本章实验成果</h2>
+        <button type="button" class="jlab-icon-close" id="jlab-submit-close" aria-label="关闭">×</button>
+      </header>
+      <div class="jlab-dialog-body">
+        <div class="jlab-submit-summary" id="jlab-submit-summary"></div>
+        <label class="jlab-field">
+          <span>实验结论 / 关键发现（可选，将展示给授课教师）</span>
+          <textarea id="jlab-student-note" rows="4" maxlength="2000" placeholder="例如：写出你在本实验中的关键发现、参数调整后的变化，以及结论的适用边界…"></textarea>
+        </label>
+        <p class="jlab-submit-tip">提交会留存当前全部代码单元、文本输出与自动检查点核验结果；你可以继续修改并重新提交，系统按最新提交更新质量记录。</p>
+      </div>
+      <footer class="jlab-dialog-foot">
+        <button type="button" class="jlab-btn jlab-btn-outline" id="jlab-submit-cancel">再检查一下</button>
+        <button type="submit" class="jlab-btn jlab-btn-primary" id="jlab-submit-confirm">确认提交实验</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="jlab-toast" id="jlab-toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/portal-assets/jupyter-lab.js?v=20261223-jupyter-lab3"></script>
+</body>
+</html>

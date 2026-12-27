@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import AiTeacherPanel from "./mianban";
 import "./yangshi.css";
 
-/** 将当前课堂、段落与引用定位接入 AI 助教。 */
+/** 将当前课堂、段落与引用定位接入智能助教。 */
 export default function StudentAiTeacher({ lesson, onCitation }: {
   lesson: Lesson;
   onCitation: (id: string) => void;
@@ -35,9 +35,9 @@ export default function StudentAiTeacher({ lesson, onCitation }: {
           useClassroom.getState().showAssistant(false);
           requestAnimationFrame(() => document.getElementById("ketang-zhujiao-rukou")?.focus({ preventScroll: true }));
         },
-        onInteract: () => useClassroom.getState().pause("正在向老师提问"),
-        onRead: () => useClassroom.getState().pause("正在听老师讲解"),
-        onBusyChange: (busy) => useClassroom.getState().block("asking", busy, busy ? "正在向老师提问" : ""),
+        onInteract: () => useClassroom.getState().pause("正在向智能助教提问"),
+        onRead: () => useClassroom.getState().pause("正在听智能助教讲解"),
+        onBusyChange: (busy) => useClassroom.getState().block("asking", busy, busy ? "正在向智能助教提问" : ""),
       }}
     />
   );

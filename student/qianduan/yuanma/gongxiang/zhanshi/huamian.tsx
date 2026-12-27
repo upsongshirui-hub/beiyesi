@@ -214,7 +214,7 @@ export function ShowcaseVisual({ slide }: { slide: ShowcaseSlide }) {
               ? "把好奇变成一次实验"
               : "循着联系，拓宽视野"}
         </span>
-        <span>贝叶斯 · 交互式学习</span>
+        <span>智商博学 · 交互式学习</span>
       </div>
     </div>
   );

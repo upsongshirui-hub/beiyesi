@@ -540,6 +540,6 @@
   .published-classroom .published-classroom-bar strong { order: -1; flex-basis: 100%; max-width: 100%; }
   .published-classroom .published-reading-location { flex: 1 1 105px; order: 0; }
   .published-classroom .published-reading-count { margin-left: 0; }
-  .published-classroom .published-classroom-bar > button:last-child { margin-left: auto; }
+  .published-classroom .published-classroom-bar .published-tutor-btn:last-child { margin-left: auto; }
   .published-classroom .published-langdu .langdu-zhuangtai { min-width: 128px; }
 }
