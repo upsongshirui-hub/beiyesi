@@ -111,7 +111,7 @@ def environment(scratch):
       QMD_STORAGE_DIR=str(scratch/'materials'),MEDIA_STORAGE_DIR=str(scratch/'media'),OCR_QUEUE_DIR=str(scratch/'ocr'),
       JINKE_VERIFY_PROJECT=str(ROOT),JINKE_VERIFY_OFFLINE='1',JINKE_MODEL_TRANSPORT='api',JINKE_MEDIA_TRANSPORT='api',JINKE_TOOL_TRANSPORT='direct',
       JINKE_VERIFY_SCRATCH=str(scratch),CREDENTIALS_PATH=str(scratch/'no-credentials.json'),NODE_OPTIONS='',
-      TEMP=str(scratch),TMP=str(scratch))
+      TEMP=str(scratch),TMP=str(scratch),TMPDIR=str(scratch))
     return env
 
 

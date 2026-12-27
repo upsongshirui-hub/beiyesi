@@ -19,7 +19,7 @@ from tools.verification import browser_smoke
     [
         ("web/teacher.js", set(verify.catalog()["features"])),
         ("web/learning-analytics.js", {"student-analytics"}),
-        (".\\web\\course-flow.js", {"textbook-confirmation", "word-authoring", "narration-publication"}),
+        (".\\web\\course-flow.js", {"textbook-confirmation", "word-authoring", "course-preview", "narration-publication"}),
     ],
 )
 def test_changed_paths_select_shared_and_related_features(path, expected):

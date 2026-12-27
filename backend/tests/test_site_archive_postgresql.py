@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import inspect
 
-from app.database_transfer import TransferError
+from app.database_transfer import TransferError, expected_metadata
 from app import site_archive as site
 from test_postgresql_transfer import postgres
 from test_site_archive import archive_fixture
@@ -22,7 +22,7 @@ def test_real_postgresql_restore_backup_and_sqlite_roundtrip(tmp_path,postgres):
     assert not destination.exists()
     site.restore(archive,destination,target_url=url,apply=True)
     assert site.check_restored(archive,destination,target_url=url)['all_checksums_match']
-    assert len(inspect(postgres).get_table_names()) == 30
+    assert len(inspect(postgres).get_table_names()) == len(expected_metadata(True, True).tables)
     from app.config import Settings
     from app.main import create_app
     from fastapi.testclient import TestClient

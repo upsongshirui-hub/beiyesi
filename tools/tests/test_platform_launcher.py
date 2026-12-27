@@ -46,9 +46,11 @@ class LauncherTests(unittest.TestCase):
                 self.assertEqual(launcher.dependency_plan()[1:], (False, True))
 
     def test_windows_browser_opens_the_verified_local_url_in_a_visible_window(self):
-        with patch.object(launcher.os, "name", "nt"), \
+        path_cls = type(Path())
+        with patch.object(launcher, "Path", path_cls), \
+                patch.object(launcher.os, "name", "nt"), \
                 patch.dict(os.environ, {"ProgramFiles(x86)": "C:/Program Files (x86)"}), \
-                patch.object(launcher.Path, "is_file", return_value=True), \
+                patch.object(path_cls, "is_file", return_value=True), \
                 patch.object(launcher.subprocess, "Popen") as popen, \
                 patch.object(launcher.webbrowser, "open") as default_browser:
             self.assertTrue(launcher.open_platform_browser("http://127.0.0.1:8000/login"))
