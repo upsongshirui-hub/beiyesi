@@ -164,7 +164,7 @@ register('set_work_plan', '固定本次制作的成果与检查点清单，进�
       if (ids.has(task.id) || !planUnits[task.group].includes(task.unit)) throw Error('工作清单存在重复ID或不匹配的检查类型');
       ids.add(task.id);
       if (task.path) {
-        if (ws.relative(ws.pathFor(task.path)) !== task.path) throw Error('工作清单路径必须使用规范的相对路径');
+        if (task.path.includes('\\') || ws.relative(ws.pathFor(task.path)) !== task.path) throw Error('工作清单路径必须使用规范的相对路径');
         if (task.unit === 'source_extract' && task.path !== 'input/source.docx') throw Error('教材检查路径必须为 input/source.docx');
         if (task.group !== 'source' && !task.path.startsWith('output/')) throw Error('成果路径必须在output内');
         if (task.group === 'lesson' && !task.path.toLowerCase().endsWith('.docx')) throw Error('教案路径必须是DOCX');
